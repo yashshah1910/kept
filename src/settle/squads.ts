@@ -58,13 +58,20 @@ export async function connection(): Promise<Connection> {
  * Look on chain for a vault transaction whose memo names this period, so a crash between proposing and
  * writing the local ledger (or a wiped data folder) cannot produce a second payment for the same period.
  */
-/** Every vault transaction (index) among the multisig's last `lookback` whose memo names this period. */
-export async function periodIndexesOnChain(s: SquadsState, periodId: string, lookback = 500): Promise<string[]> {
+/**
+ * Every vault transaction (index and memo) among the multisig's last `lookback` that pays a period of this
+ * mandate overlapping [start, end): one per period, and none overlapping, or the same days could be paid twice.
+ */
+export async function overlappingOnChain(s: SquadsState, mandateId: string, start: number, end: number, lookback = 500): Promise<Array<{ index: string; memo: string }>> {
   const conn = await connection();
   const ms = await multisig.accounts.Multisig.fromAccountAddress(conn, new PublicKey(s.multisig));
   const last = BigInt(ms.transactionIndex.toString());
-  const out: string[] = [];
-  for (let i = last; i > 0n && last - i < BigInt(lookback); i--) if ((await memoOf(s, i))?.startsWith(`kept:v1 ${periodId} `)) out.push(i.toString());
+  const out: Array<{ index: string; memo: string }> = [];
+  for (let i = last; i > 0n && last - i < BigInt(lookback); i--) {
+    const memo = await memoOf(s, i);
+    const p = memo ? /^kept:v1 ([^:\s]+):(\S+)\/(\S+) /.exec(memo) : null;
+    if (p && p[1] === mandateId && Date.parse(p[2]) < end && Date.parse(p[3]) > start) out.push({ index: i.toString(), memo: memo! });
+  }
   return out;
 }
 

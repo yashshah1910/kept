@@ -63,6 +63,14 @@ const ok = (cond: boolean, msg: string) => {
 console.log(`Report ${r.mandate?.id} ${r.period?.start} → ${r.period?.end}`);
 if ((r.version ?? 1) < 2) console.log("       (format version 1: made before every input was cited, so some checks below will fail)");
 
+// 0. A payable report covers exactly one settlement period, aligned to UTC midnight. Any other window is a
+// preview (npm run settle -- --from/--to): fine to check, never payable, and --chain rejects it.
+const periodLen = (r.mandate?.settlement_period_hours ?? 24) * 3600_000;
+const pStart = Date.parse(r.period?.start), pEnd = Date.parse(r.period?.end);
+const isSettlementPeriod = pStart % periodLen === 0 && pEnd - pStart === periodLen;
+if (!isSettlementPeriod) console.log(`       PREVIEW: ${r.period?.start} → ${r.period?.end} is not one whole ${periodLen / 3600_000} h settlement period. It can be checked but never paid; verify --chain rejects it.`);
+if (args.includes("--chain")) ok(isSettlementPeriod, `the report covers exactly one ${periodLen / 3600_000} h settlement period, aligned to UTC midnight`);
+
 // 1. Report hash.
 const recomputed = hashReport(JSON.parse(raw, (_k, v) => v));
 ok(recomputed === r.sha256, `report sha256 ${r.sha256 ?? "(missing)"}${recomputed === r.sha256 ? "" : ` (recomputed ${recomputed})`}`);
@@ -371,15 +379,16 @@ if ((args.includes("--chain") || args.includes("--anchors")) && chainLines.lengt
       ok((await multisigMembers(msAddr)).includes(agent), `the agent key is a member of multisig ${msAddr} on devnet`);
     }
     const pub = await publishedAnchors(agent);
-    const { conflicts, anchored } = checkAgainstPublished(chainLines, pub);
+    const { conflicts, anchored, reachesEnd } = checkAgainstPublished(chainLines, pub, pEnd);
     for (const c of conflicts.slice(0, 3)) console.log(`       run ${c.run}: devnet says head ${c.head.slice(0, 16)}… (${c.sig.slice(0, 16)}…), the chain says otherwise`);
     ok(pub.length > 0 && conflicts.length === 0, pub.length ? `${pub.length} evidence-chain heads the agent published on devnet agree with the chain` : "the agent has published no evidence-chain heads on devnet");
+    ok(reachesEnd, `the chain reaches a head the agent published after the period ended (so no run in the period can be left out or swapped)`);
     const late = [...citedRuns].filter((run) => !anchored(run));
     ok(late.length === 0, late.length ? `${late.length} of ${citedRuns.size} runs behind this report were not anchored on devnet within ${ANCHOR_LAG_MS / 3600_000} h (first: run ${Math.min(...late)})` : `all ${citedRuns.size} runs behind this report were anchored on devnet within ${ANCHOR_LAG_MS / 3600_000} h of collection`);
   }
 }
 if (args.includes("--chain")) {
-  const { findPeriodOnChain, loadState, periodIndexesOnChain, vaultTxOf } = await import("../settle/squads.ts");
+  const { findPeriodOnChain, loadState, overlappingOnChain, vaultTxOf } = await import("../settle/squads.ts");
   const periodId = `${r.mandate.id}:${r.period.start}/${r.period.end}`;
   const s = loadState(BASE);
   const ledgerFile = join(BASE, "settlements", `${r.mandate.id}.json`);
@@ -391,9 +400,10 @@ if (args.includes("--chain")) {
   else if (mismatch) ok(false, "squads-devnet.json names a different multisig, payee or mint than the mandate");
   else {
     if (!ms?.multisig) console.log("       (the mandate does not name a multisig yet, so the one in squads-devnet.json is taken as given)");
-    // One payment per period: no second vault transaction may name it (a duplicate could pay twice).
-    const named = await periodIndexesOnChain(s, periodId);
-    ok(named.length <= 1, named.length > 1 ? `${named.length} vault transactions on devnet name ${periodId} (#${named.join(", #")})` : "no other vault transaction on devnet names this period (last 500 checked)");
+    // One payment per period, and no other proposal for an overlapping window (the same days paid twice).
+    const named = await overlappingOnChain(s, r.mandate.id, pStart, pEnd);
+    for (const x of named.slice(0, 3)) console.log(`       #${x.index}: ${x.memo.slice(0, 120)}`);
+    ok(named.length <= 1 && named.every((x) => x.memo.startsWith(`kept:v1 ${periodId} `)), named.length > 1 || named.some((x) => !x.memo.startsWith(`kept:v1 ${periodId} `)) ? `${named.length} vault transactions on devnet pay windows overlapping this period` : "no other vault transaction on devnet pays a period overlapping this one (last 500 checked)");
     const idx = entry?.transactionIndex || (await findPeriodOnChain(s, periodId));
     const tx = idx ? await vaultTxOf(s, BigInt(idx)) : null;
     if (!tx) ok(false, `no vault transaction on devnet for ${periodId}`);
