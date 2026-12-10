@@ -117,8 +117,25 @@ function overview(id: string) {
     ledger: existsSync(ledgerP) ? JSON.parse(readFileSync(ledgerP, "utf8")) : {},
     squads: loadState(),
     period: { start: new Date(start).toISOString(), end: new Date(end).toISOString(), period_start: new Date(cur.periodStart).toISOString(), period_end: new Date(cur.periodEnd).toISOString(), hours: m.settlement_period_hours ?? 24 },
+    notices: readNotices(25),
     inventory: final.inventory ? { ...final.inventory, series: final.inventory.series.slice(-288) } : null,
   };
+}
+
+/** The agent's latest notices, newest first, from data/notices.log. */
+function readNotices(n: number) {
+  const p = join(DATA_DIR, "notices.log");
+  if (!existsSync(p)) return [];
+  return readFileSync(p, "utf8")
+    .split(/^--- /m)
+    .filter(Boolean)
+    .map((chunk) => {
+      const [head, ...rest] = chunk.split("\n");
+      const m = /^(\S+) \[(\w+)\]/.exec(head);
+      return { at: m?.[1] ?? null, level: m?.[2] ?? "info", text: rest.join("\n").trim() };
+    })
+    .slice(-n)
+    .reverse();
 }
 
 function league() {

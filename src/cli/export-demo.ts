@@ -8,11 +8,11 @@
  *  - prices, pools, inventory and transfers for the window;
  *  - raw gzipped responses for mandate tokens, prices and wallet balances, so evidence links and `npm run verify` work
  *    (not raw wallet transfers, and no counterparty address below the alert size: those are other people's wallets);
- *  - investigations, reports and settlement ledgers.
+ *  - investigations, reports and settlement ledgers, the public Squads addresses, and the agent's notices and log.
  * No secrets live in data/ (keys are in keys/ and .env), and raw URLs are stored with keys stripped.
  */
 import { DatabaseSync } from "node:sqlite";
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { DATA_DIR, ROOT } from "../env.ts";
 import { SCHEMA } from "../store.ts";
@@ -73,6 +73,16 @@ db.exec("VACUUM");
 db.close();
 
 for (const d of ["investigations", "reports", "settlements"]) if (existsSync(join(DATA_DIR, d))) cpSync(join(DATA_DIR, d), join(out, d), { recursive: true });
+// Public multisig addresses (no keys) and what the agent did and said, so the replay shows the loop and the chain.
+for (const f of ["squads-devnet.json", "notices.log", "agent.log", "heartbeat.json"]) if (existsSync(join(DATA_DIR, f))) cpSync(join(DATA_DIR, f), join(out, f));
+// Investigations of incidents outside the window would point at samples the replay does not have.
+const idir = join(out, "investigations");
+if (existsSync(idir))
+  for (const m of readdirSync(idir))
+    for (const f of readdirSync(join(idir, m))) {
+      const inc = JSON.parse(readFileSync(join(idir, m, f), "utf8")).incident;
+      if (!inc || inc.start < from || inc.end > to) rmSync(join(idir, m, f));
+    }
 // Reports outside the window would fail `verify` for missing raw files: keep only those inside it.
 const rdir = join(out, "reports");
 if (existsSync(rdir))

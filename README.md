@@ -87,7 +87,7 @@ CoinGecko keeps no history of order-book depth, so Kept builds its own: every fi
 ```bash
 npm install
 npm run demo        # dashboard at http://localhost:4747 on recorded data in demo-data/ (marked REPLAY)
-npm run verify -- demo-data/reports/kmno-illustrative/<period>.json   # with KEPT_DATA_DIR=demo-data
+npm run verify -- demo-data/reports/kmno-illustrative/<period>.json   # re-checks a report against the recorded raw data
 ```
 
 `demo-data/` is a replay of real collected CoinGecko data, made with `npm run export-demo`. It includes Claude's investigations and the settlement reports. Traders' wallet addresses are left out.

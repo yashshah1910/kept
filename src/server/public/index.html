@@ -39,6 +39,12 @@ select { font: inherit; background: var(--card); color: var(--ink); border: 1px 
 section { margin-top: 38px; }
 section > h2 { font: 600 21px/1.2 var(--serif); margin: 0 0 4px; }
 section > p.sub { margin: 0 0 14px; color: var(--ink-2); font-size: 14px; }
+.feed { list-style: none; margin: 0; padding: 6px 14px; }
+.feed li { padding: 8px 0 8px 12px; border-bottom: 1px solid var(--rule); border-left: 3px solid var(--ok); margin-left: -12px; font-size: 13px; }
+.feed li.warn { border-left-color: var(--excused); } .feed li.alert { border-left-color: var(--breach); }
+.feed li:last-child { border-bottom: 0; }
+.feed .when { color: var(--ink-3); font: 12px var(--mono, monospace); margin-right: 10px; }
+.feed details { margin-top: 4px; } .feed summary { cursor: pointer; color: var(--ink-3); font-size: 12px; }
 .card { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; }
 table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 th { text-align: left; font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); padding: 10px 12px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
@@ -115,6 +121,12 @@ dialog button { font: inherit; background: none; border: 1px solid var(--rule); 
   <p class="disclaimer" id="disclaimer" hidden>These are example market-making terms applied to real CoinGecko venue data. Kept does not say who, if anyone, makes markets in this token. Findings describe venues below the mandate's thresholds, not anyone's intent.</p>
 
   <div class="stats" id="stats"></div>
+
+  <section>
+    <h2>Agent activity</h2>
+    <p class="sub">What the agent did and said on its own, newest first: investigations, loaned-inventory alerts and settlements. The same notices go to Telegram, Discord or Slack when configured.</p>
+    <div class="card scroll" style="max-height:320px"><ul class="feed" id="feed"></ul></div>
+  </section>
 
   <section>
     <h2>Venues now</h2>
@@ -206,7 +218,7 @@ async function render() {
     ["Incidents", String(f.incidents.length), `${inv} investigated · ${d.unresolved.length} open`],
     ["Payable so far", `$${f.payout.payable.toLocaleString(undefined, { maximumFractionDigits: 2 })}`, `of $${f.payout.retainer_usdc.toLocaleString()} retainer · ${pct(f.payout.fraction, 1)}`],
   ].map(([k, v, s]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
-  renderGrid(d); renderHeat(f, m); renderIncidents(d); renderInventory(d); renderSettle(d);
+  renderFeed(d); renderGrid(d); renderHeat(f, m); renderIncidents(d); renderInventory(d); renderSettle(d);
   $("#hash").textContent = `period ${hhmm(f.period.start)} → ${hhmm(f.period.end)}`;
   if (d.period) $("#settlesub").textContent = `Payable retainer for the current ${d.period.hours}h settlement period so far (${hhmm(d.period.period_start)} → ${hhmm(d.period.period_end)} UTC, scored ${hhmm(d.period.start)} → ${hhmm(d.period.end)}), after corroborated verdicts. Each period is settled once it closes. The agent can only propose the payment in Squads; two humans approve.`;
 }
@@ -276,6 +288,15 @@ function renderIncidents(d) {
       ${f ? `<h3>${mdToHtml(f.headline, v.facts).replace(/^<p>|<\/p>$/g, "")}</h3><div class="notice">${mdToHtml(f.notice_markdown, v.facts)}</div>` : v?.error ? `<p class="dim">${esc(v.error)}</p>` : `<p class="dim">Run <code>npm run investigate</code> to have Claude look into it.</p>`}${trace}</div>`;
   }).join("");
   el.querySelectorAll(".fact").forEach((s) => { s.onmousemove = (e) => showTip(e, s.dataset.tip); s.onmouseleave = hideTip; if (s.dataset.f) s.onclick = () => openRaw(s.dataset.f); });
+}
+
+function renderFeed(d) {
+  const el = $("#feed");
+  if (!d.notices?.length) { el.innerHTML = `<li class="dim">No notices yet. Start the agent with <code>scripts/collector.sh start</code>.</li>`; return; }
+  el.innerHTML = d.notices.map((n) => {
+    const [title, ...body] = n.text.split("\n");
+    return `<li class="${esc(n.level)}"><span class="when">${n.at ? `${n.at.slice(5, 10)} ${hhmm(n.at)}` : ""}</span><strong>${esc(title.replace(/^\S+\s/, ""))}</strong>${body.join("\n").trim() ? `<details><summary>details</summary><div class="notice">${esc(body.join("\n").trim()).replace(/\n/g, "<br>")}</div></details>` : ""}</li>`;
+  }).join("");
 }
 
 function renderInventory(d) {
