@@ -21,7 +21,8 @@
     "verify": "node --no-warnings=ExperimentalWarning --import tsx src/cli/verify.ts",
     "dashboard": "node --no-warnings=ExperimentalWarning --import tsx src/server/index.ts",
     "test": "node --no-warnings=ExperimentalWarning --import tsx --test test/*.test.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "tamper": "node --no-warnings=ExperimentalWarning --import tsx src/cli/tamper.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
