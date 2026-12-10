@@ -80,6 +80,7 @@ CoinGecko keeps no history of order-book depth, so Kept builds its own: every fi
 - **Squads v4 multisig on devnet** (`@sqds/multisig`, program `SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf`) holds the retainer. The agent proposes a pro-rata payment as a vault transaction (`vaultTransactionCreate` + `proposalCreate`). Humans approve and execute it.
 - **SPL Token**: a 6-decimal test USDC mint, `transferChecked` from the vault's token account to the payee's.
 - **SPL Memo**: the payment carries `kept:v1 <mandate>:<period> pay=<amount> sha256=<report hash>`, linking the on-chain payment to the exact report that justified it.
+- **Evidence anchors**: about once an hour the agent key signs an SPL Memo `kept:anchor v1 run=<n> head=<sha256>`, the head of a hash chain over every raw CoinGecko response collected so far. `verify --chain` reads these back, so stored responses can't be edited or invented after the fact.
 - **Solana DEX venues** (Orca, Meteora, Raydium) are measured alongside CEX venues through CoinGecko tickers and onchain pool data.
 
 ## Quick look, no keys needed
@@ -158,13 +159,14 @@ npm run squads -- execute <index>                    # payee receives the test U
 
 ```bash
 npm run verify -- data/reports/kmno-illustrative/<report>.json           # re-derive the payable amount from the raw responses
-npm run verify -- data/reports/kmno-illustrative/<report>.json --chain   # also decode the devnet vault transaction
-npm run tamper -- data/reports/kmno-illustrative/<report>.json           # fourteen forgeries that recompute score and hash; verify must catch each
+npm run verify -- data/reports/kmno-illustrative/<report>.json --chain   # also check published evidence-chain heads and the devnet vault transaction
+npm run tamper -- data/reports/kmno-illustrative/<report>.json           # sixteen forgeries that recompute score and hash; verify must catch each
 ```
 
 `verify` doesn't take the report's word for anything. It:
 
 - re-hashes the report and every raw CoinGecko response it cites;
+- finds every cited response, with the same hash, in the run the collector chained it into (`data/anchors.jsonl`, below);
 - checks the mandate against `config/mandates/<id>.yaml`;
 - finds each sample's ticker in the cited response, checking exchange, pair, fetch time, `last_fetch_at`, spread, ±2% depth both sides and volume, and re-matches pinned DEX pools against the same run's GeckoTerminal pools response;
 - checks every "Kept was sampling" slot and SOL/BTC price (value and time) against its cited response;
@@ -172,11 +174,13 @@ npm run tamper -- data/reports/kmno-illustrative/<report>.json           # fourt
 - requires the excused slots to be exactly those of the applied verdicts. Each verdict needs an unchanged, hash-named investigation file, and the exchange-wide corroboration is run again from the other tokens' cited responses, with the same code the agent used;
 - then re-scores the period and compares uptime and the payable amount.
 
-With `--chain` it decodes the Squads vault transaction. The memo must carry the report's hash, and there must be exactly one transfer: the payable amount of the test-USDC mint, from the vault to the market maker's account.
+With `--chain` it also reads the evidence-chain heads the agent published on devnet. Each must agree with the chain, and every run behind the report must have been anchored within two hours of collection. Then it decodes the Squads vault transaction. The memo must carry the report's hash, and there must be exactly one transfer: the payable amount of the test-USDC mint, from the vault to the market maker's account.
 
-`npm run tamper` edits a copy of a report fourteen ways, each a route to higher pay for the market maker: forging an "excused" investigation (and relabelling or planting other tokens' responses to corroborate it), pointing a breaching venue's samples at a healthy venue's ticker, dropping a whole run, backdating data and so on. It recomputes the score and hash each time, says whether the forgery would have raised pay on that report, and shows that `verify` rejects every copy. It also checks that the untouched report passes.
+`npm run tamper` edits a copy of a report sixteen ways, each a route to higher pay for the market maker: rewriting the stored responses themselves, forging an "excused" investigation (and relabelling or planting other tokens' responses to corroborate it), pointing a breaching venue's samples at a healthy venue's ticker, dropping a whole run, backdating data and so on. It recomputes the score and hash each time, says whether the forgery would have raised pay on that report, and shows that `verify` rejects every copy. It also checks that the untouched report passes.
 
-What `verify` cannot prove is that the raw responses came from CoinGecko, because CoinGecko doesn't sign them. The on-chain memo fixes the report, and with it every response's hash, at the moment of the proposal.
+**The evidence chain.** After every run the collector appends a line to `data/anchors.jsonl` with the run's file list and hashes, chained to the line before (`head = sha256(prev + digest)`). About once an hour the agent signs the latest head into a devnet memo (`kept:anchor v1 run=… head=…`). Whoever runs Kept can edit its files, so the chain on disk proves nothing alone. A head on devnet, with the block time Solana gave it, fixes every response of every run up to it. Responses fabricated or edited later can't be put back into those runs, and a rebuilt chain can't be published with an earlier block time. `tamper` shows both: edited responses are caught offline, while a rebuilt chain (`rechain`) is caught only against published heads. Until the devnet setup is done and the agent has published heads, `tamper` reports that forgery as open, not caught.
+
+What `verify` cannot prove is that the raw responses came from CoinGecko, because CoinGecko doesn't sign them. Published heads prove the responses existed within two hours of collection, and the payment memo fixes the report at the moment of the proposal.
 
 ### 5. Dashboard
 
@@ -193,7 +197,7 @@ npm run dashboard               # http://localhost:4747
 | 0:45 to 1:05 | Mandate file, then the *Uptime by venue* heatmap | "This is the mandate: spread, depth on each side, uptime, the longest allowed outage. Each column is a 5-minute sample. Red bands are breaches." |
 | 1:05 to 1:45 | Incident card, expand the agent trace | "A breach over 30 minutes goes to Claude. It checks whether the exchange was degraded for the other tokens Kept tracks there, whether KMNO held up on other venues, whether SOL or BTC moved, and the news. Then it decides: excused, breach, or needs a human. An 'excused' only moves money if code confirms it: at least three other tokens on that exchange degraded at the same time. On Poloniex too few tracked tokens trade for that, so KMNO's breaches there stay the market maker's." Hover a figure in the notice to show its source. "Claude cannot type a number. Every figure is a reference that code fills from stored data, and a notice with a stray digit is rejected." |
 | 1:45 to 2:25 | The agent's settlement notice for the first full UTC day Kept collected, then the terminal: `npm run squads -- approve <i> agent`, then the two approvals and `execute` | "At midnight UTC the day closed. The agent scored it, and proposed the payment in Squads on its own: uptime gives X% of the retainer, Y is withheld, here's why. Watch the agent try to approve its own proposal: the chain refuses. Two humans approve and execute, and the market maker is paid for the uptime delivered." Show the memo on the explorer, with the report's sha256. |
-| 2:25 to 2:45 | Terminal: `npm run verify -- <report> --chain`, then `npm run tamper -- <report>` | "Nobody has to trust Kept. verify re-derives the amount from the raw CoinGecko responses and decodes the transfer on chain. tamper forges the report fourteen ways, recomputing the hash each time, and every one fails." |
+| 2:25 to 2:45 | Terminal: `npm run verify -- <report> --chain`, then `npm run tamper -- <report>` | "Nobody has to trust Kept. verify re-derives the amount from the raw CoinGecko responses and decodes the transfer on chain. tamper forges the report sixteen ways, recomputing the hash each time, and every one fails, including a rebuilt evidence chain, against the heads the agent published on devnet." |
 | 2:45 to 3:00 | *League table* | "The same standard mandate across ten Solana tokens: who gets the liquidity they pay for. Everything runs from the README in a few commands, on CoinGecko data." |
 
 ## Data notes and limits
