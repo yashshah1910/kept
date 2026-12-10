@@ -23,6 +23,9 @@ let detectedPlan: Plan | undefined;
 export function plan(): Plan {
   if (!process.env.COINGECKO_API_KEY) return "public";
   if (detectedPlan) return detectedPlan;
+  // COINGECKO_BASE_URL (a pro-api. host means a Pro/Analyst key) wins; COINGECKO_PLAN is the fallback.
+  const host = (() => { try { return new URL(process.env.COINGECKO_BASE_URL ?? "").host; } catch { return ""; } })();
+  if (host) return host.startsWith("pro-api.") ? "pro" : "demo";
   return process.env.COINGECKO_PLAN === "pro" ? "pro" : "demo";
 }
 
