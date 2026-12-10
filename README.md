@@ -155,21 +155,22 @@ npm run squads -- execute <index>                    # payee receives the test U
 ```bash
 npm run verify -- data/reports/kmno-illustrative/<period>.json           # re-derive the payable amount from the raw responses
 npm run verify -- data/reports/kmno-illustrative/<period>.json --chain   # also decode the devnet vault transaction
-npm run tamper -- data/reports/kmno-illustrative/<period>.json           # seven forgeries that recompute score and hash; verify must catch each
+npm run tamper -- data/reports/kmno-illustrative/<period>.json           # eleven forgeries that recompute score and hash; verify must catch each
 ```
 
 `verify` doesn't take the report's word for anything. It:
 
 - re-hashes the report and every raw CoinGecko response it cites;
 - checks the mandate against `config/mandates/<id>.yaml`;
-- finds each sample's ticker in the cited response, checking exchange, pair, spread, ±2% depth both sides and volume, and re-matches pinned DEX pools against the same run's GeckoTerminal pools response;
-- checks every "Kept was sampling" slot and SOL/BTC price against its cited response;
-- requires the excused slots to be exactly those of the applied verdicts, each backed by an unchanged investigation file;
+- finds each sample's ticker in the cited response, checking exchange, pair, fetch time, `last_fetch_at`, spread, ±2% depth both sides and volume, and re-matches pinned DEX pools against the same run's GeckoTerminal pools response;
+- checks every "Kept was sampling" slot and SOL/BTC price (value and time) against its cited response;
+- requires every stored tickers and price response in the period to be cited, so none can be dropped to hide a bad run;
+- requires the excused slots to be exactly those of the applied verdicts. Each verdict needs an unchanged, hash-named investigation file, and the exchange-wide corroboration is run again from the other tokens' cited responses, with the same code the agent used;
 - then re-scores the period and compares uptime and the payable amount.
 
 With `--chain` it decodes the Squads vault transaction. The memo must carry the report's hash, and there must be exactly one transfer: the payable amount of the test-USDC mint, from the vault to the market maker's account.
 
-`npm run tamper` edits a copy of a report seven ways, each meant to raise the market maker's pay (for example, pointing a breaching venue's samples at a healthy venue's ticker, or excusing slots with no verdict). It recomputes the score and hash each time, and shows that `verify` rejects every copy. It also checks that the untouched report passes.
+`npm run tamper` edits a copy of a report eleven ways, each a route to higher pay for the market maker: forging an "excused" investigation, pointing a breaching venue's samples at a healthy venue's ticker, dropping a whole run, backdating data and so on. It recomputes the score and hash each time, says whether the forgery would have raised pay on that report, and shows that `verify` rejects every copy. It also checks that the untouched report passes.
 
 What `verify` cannot prove is that the raw responses came from CoinGecko, because CoinGecko doesn't sign them. The on-chain memo fixes the report, and with it every response's hash, at the moment of the proposal.
 

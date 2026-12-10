@@ -2,14 +2,16 @@
  * npm run tamper -- <report.json>
  *
  * Shows that `verify` catches a forger who edits a report AND recomputes its score and hash. Each
- * forgery below raises (or tries to raise) the market maker's pay, then re-scores the period and
- * re-hashes the report so check 1 passes; `verify` must still fail on the inputs.
+ * forgery is a way to raise the market maker's pay (whether it does depends on the report's data:
+ * the output says which), then re-scores the period and re-hashes the report so check 1 passes;
+ * `verify` must still fail on the inputs.
  * Forged copies go to a temp folder; the original report is not touched.
  * Exit code 0 only if every forgery is caught.
  */
 import "../env.ts";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, symlinkSync, mkdirSync, existsSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, symlinkSync, mkdirSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { hashReport, type Report } from "../report.ts";
@@ -28,7 +30,43 @@ const base = resolve(dirname(file), "..", "..");
 /** The venues to flatter: those with the most breaches. */
 const worst = (r: Report) => r.score.venues.filter((v) => v.counts.breach > 0).map((v) => v.venue);
 
-const FORGERIES: Record<string, { what: string; apply: (r: Report) => void }> = {
+const step = (r: Report) => r.mandate.sample_interval_min * 60_000;
+
+const FORGERIES: Record<string, { what: string; apply: (r: Report, tmp: string) => void }> = {
+  verdict: {
+    what: "add a forged 'excused' investigation for each breaching venue, hashed, with a claimed corroboration",
+    apply: (r, tmp) => {
+      r.verdicts ??= [];
+      for (const v of r.score.venues) if (worst(r).includes(v.venue)) {
+        const start = v.slots[0].slot, end = new Date(Date.parse(v.slots.at(-1)!.slot) + step(r)).toISOString();
+        const incident = { venue: v.venue, start, end, minutes: (Date.parse(end) - Date.parse(start)) / 60_000, slots: v.slots.length };
+        const body = JSON.stringify({ kind: "kept.investigation", mandate_id: r.mandate.id, incident, finding: { classification: "excused", confidence: "high", headline: "Exchange-wide outage", notice_markdown: "", cause: "forged" } });
+        const sha256 = createHash("sha256").update(body).digest("hex");
+        const rel = join("investigations", "forged", `${sha256}.json`);
+        writeFileSync(join(tmp, rel), body);
+        r.verdicts.push({ venue: v.venue, start, end, classification: "excused", applied: true, file: rel, sha256, corroboration: { ok: true, basis: "forged", fetch_ids: [] } });
+        r.context!.excused_slots[v.venue] = v.slots.map((s) => s.slot);
+      }
+    },
+  },
+  droprun: {
+    what: "drop one whole run: its responses, its samples and its sampling slot",
+    apply: (r) => {
+      const slot = r.context!.monitor_slots.at(-1)!;
+      const t0 = Date.parse(slot);
+      for (const v of r.score.venues) for (const s of v.slots) if (s.sample && Date.parse(s.sample.sampled_at) >= t0 && Date.parse(s.sample.sampled_at) < t0 + step(r)) delete s.sample;
+      for (const [id, e] of Object.entries(r.evidence)) if (/\/tickers/.test(e.url) && Date.parse(e.fetched_at) >= t0 && Date.parse(e.fetched_at) < t0 + step(r)) delete r.evidence[Number(id)];
+      r.context!.monitor_slots = r.context!.monitor_slots.filter((x) => x !== slot);
+    },
+  },
+  backdate: {
+    what: "backdate the breaching venues' last_fetch_at so their breaches read as stale data",
+    apply: (r) => { for (const v of r.score.venues) if (worst(r).includes(v.venue)) for (const s of v.slots) if (s.sample) s.sample.last_fetch_at = new Date(Date.parse(s.sample.sampled_at) - 86_400_000).toISOString(); },
+  },
+  timeshift: {
+    what: "move the breaching venues' samples one slot later in time",
+    apply: (r) => { for (const v of r.score.venues) if (worst(r).includes(v.venue)) for (const s of v.slots) if (s.sample) s.sample.sampled_at = new Date(Date.parse(s.sample.sampled_at) + step(r)).toISOString(); },
+  },
   swap: {
     what: "point breaching venues' samples at a healthy venue's ticker in the same response",
     apply: (r) => {
@@ -76,7 +114,10 @@ const FORGERIES: Record<string, { what: string; apply: (r: Report) => void }> = 
 
 // Forged copies live in a temp tree that links to the real raw evidence and investigations, as verify expects.
 const tmp = mkdtempSync(join(tmpdir(), "kept-tamper-"));
-for (const d of ["raw", "investigations", "settlements"]) if (existsSync(join(base, d))) symlinkSync(join(base, d), join(tmp, d));
+for (const d of ["raw", "settlements"]) if (existsSync(join(base, d))) symlinkSync(join(base, d), join(tmp, d));
+// investigations/ is a real folder here (linking each mandate's folder), so a forged file can be added beside them.
+mkdirSync(join(tmp, "investigations", "forged"), { recursive: true });
+if (existsSync(join(base, "investigations"))) for (const d of readdirSync(join(base, "investigations"))) symlinkSync(join(base, "investigations", d), join(tmp, "investigations", d));
 const dir = join(tmp, "reports", "forged");
 mkdirSync(dir, { recursive: true });
 
@@ -92,11 +133,11 @@ try {
 }
 const before = JSON.parse(original) as Report;
 console.log(`Original: ${fromMicro(BigInt(before.score.payout.payable_micro as unknown as string)).toFixed(2)} USDC payable; verify passes it.\n`);
-let missed = 0;
+let missed = 0, raising = 0;
 for (const [name, f] of Object.entries(FORGERIES)) {
   const r = JSON.parse(original) as Report;
   if (!r.context) { console.error("report has no scoring context; make a fresh one with npm run settle"); process.exit(2); }
-  f.apply(r);
+  f.apply(r, tmp);
   const samples = new Map<string, Sample[]>();
   for (const v of r.score.venues) samples.set(v.venue, v.slots.flatMap((s) => (s.sample ? [s.sample] : [])));
   const excused = new Map(Object.entries(r.context.excused_slots).map(([k, xs]) => [k, new Set(xs)]));
@@ -112,8 +153,11 @@ for (const [name, f] of Object.entries(FORGERIES)) {
   } catch (e: any) {
     caught = String(e.stdout ?? "").split("\n").find((l) => l.includes("FAIL"))?.replace(/^\s*FAIL\s*/, "") ?? "failed";
   }
-  console.log(`${caught ? "caught" : "MISSED"}  ${name.padEnd(9)} ${f.what}\n         forged pay ${fromMicro(r.score.payout.payable_micro).toFixed(2)} USDC; ${caught ? `verify: ${caught}` : "verify passed it"}\n`);
+  const forged = r.score.payout.payable_micro, real = BigInt(before.score.payout.payable_micro as unknown as string);
+  const effect = forged > real ? `raises pay to ${fromMicro(forged).toFixed(2)} USDC` : forged === real ? "pay-neutral on this report's data" : `lowers pay here (${fromMicro(forged).toFixed(2)} USDC)`;
+  if (forged > real) raising++;
+  console.log(`${caught ? "caught" : "MISSED"}  ${name.padEnd(10)} ${f.what}\n            ${effect}; ${caught ? `verify: ${caught}` : "verify passed it"}\n`);
 }
 rmSync(tmp, { recursive: true, force: true });
-console.log(missed ? `${missed} forgery(ies) got past verify.` : "Every forgery was caught.");
+console.log(missed ? `${missed} forgery(ies) got past verify.` : `Every forgery was caught (${raising} of ${Object.keys(FORGERIES).length} would have raised pay on this report).`);
 process.exit(missed ? 1 : 0);
