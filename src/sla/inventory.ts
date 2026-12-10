@@ -60,6 +60,18 @@ export function balanceOf(json: any, mint: string): number | null {
   return Number.isFinite(bal) ? bal : null;
 }
 
+/** A wallet's transfers of `mint` from a CoinGecko wallet-transfers response. Shared by the collector and verify. */
+export function transfersOf(json: any, wallet: string, mint: string, mandateId: string): TransferRow[] {
+  const out: TransferRow[] = [];
+  for (const t of json?.data ?? []) {
+    const a = t.attributes ?? {};
+    if (a.token_address && a.token_address !== mint) continue;
+    const direction = a.direction === "in" ? "in" : "out";
+    out.push({ id: `${mandateId}:${t.id}`, tx_hash: a.tx_hash ?? null, block_ts: a.block_timestamp, wallet, direction, amount: Number(a.amount), counterparty: (direction === "out" ? a.to_address : a.from_address) ?? null });
+  }
+  return out;
+}
+
 export function scoreInventory(
   loan: Loan,
   samples: InventorySample[],

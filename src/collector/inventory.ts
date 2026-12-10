@@ -4,7 +4,7 @@
  * Other plans: Solana RPC getTokenAccountsByOwner for balances only (SOLANA_RPC_URL, read-only).
  */
 import * as cg from "../cg.ts";
-import { balanceOf } from "../sla/inventory.ts";
+import { balanceOf, transfersOf } from "../sla/inventory.ts";
 import { db, saveRaw, tx } from "../store.ts";
 import { listMandates, loadMandate } from "../sla/mandate.ts";
 import type { Mandate } from "../sla/types.ts";
@@ -55,13 +55,8 @@ async function collectMandate(runId: number, m: Mandate, errors: string[]): Prom
         const fid = saveRaw(runId, "wallet_transfers", m.coin_id, r, rows.length);
         const ins = d.prepare(`INSERT OR IGNORE INTO transfers(id, fetch_id, mandate_id, wallet, mint, tx_hash, block_ts, direction, amount, counterparty)
           VALUES (?,?,?,?,?,?,?,?,?,?)`);
-        for (const t of rows) {
-          const a = t.attributes ?? {};
-          if (a.token_address && a.token_address !== m.mint) continue;
-          const dir = a.direction === "in" ? "in" : "out";
-          const counterparty = dir === "out" ? (a.to_address ?? null) : (a.from_address ?? null);
-          ins.run(`${m.id}:${t.id}`, fid, m.id, wallet, m.mint, a.tx_hash ?? null, a.block_timestamp, dir, Number(a.amount), counterparty);
-        }
+        for (const t of transfersOf(r.json, wallet, m.mint, m.id))
+          ins.run(t.id, fid, m.id, wallet, m.mint, t.tx_hash, t.block_ts, t.direction, t.amount, t.counterparty);
       });
     } catch (e) {
       errors.push(`inventory ${m.id} transfers: ${(e as Error).message}`);

@@ -106,6 +106,9 @@ export function buildReport(m: Mandate, start: number, end: number, excused?: Ma
     const inv = loadInventory(m, start, end);
     inventory = scoreInventory(m.loan, inv.samples, inv.transfers, start, end, m.sample_interval_min);
     for (const s of inv.samples) if (s.fetch_id) ids.add(s.fetch_id);
+    // Every transfers response that could list a transfer in the period (up to the slot after it, as far
+    // as it exists yet), so verify can re-derive the transfer alerts, or at least tell none was left out.
+    for (const x of db().prepare(`SELECT id FROM fetches WHERE coin_id = ? AND kind = 'wallet_transfers' AND fetched_at >= ? AND fetched_at < ?`).all(m.coin_id, new Date(start).toISOString(), new Date(end + m.sample_interval_min * 60_000).toISOString()) as any[]) ids.add(x.id);
   }
   const evidence: Record<number, Evidence> = {};
   if (ids.size) {
