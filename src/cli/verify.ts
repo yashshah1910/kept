@@ -33,7 +33,7 @@ import { DATA_DIR, ROOT } from "../env.ts";
 import { canonical, hashReport, type Report } from "../report.ts";
 import { fromMicro, incidentsFrom, outageSlots, scorePeriod } from "../sla/score.ts";
 import { loadMandate } from "../sla/mandate.ts";
-import { balanceOf, scoreInventory, type InventoryScore } from "../sla/inventory.ts";
+import { balanceOf, scoreInventory, transfersOf, type InventoryScore, type TransferRow } from "../sla/inventory.ts";
 import { matchPools, normalizeTickers } from "../collector/normalize.ts";
 import { BASELINE_HOURS, decide, exchangeOf, windowsFromResponses, type TickersResponse } from "../settle/corroborate.ts";
 import { contextFromPrices } from "../sla/load.ts";
@@ -78,15 +78,18 @@ ok(recomputed === r.sha256, `report sha256 ${r.sha256 ?? "(missing)"}${recompute
 
 // 2. Raw evidence.
 const ev = Object.values(r.evidence ?? {});
-let evOk = 0, evMissing = 0;
+let evOk = 0, evMissing = 0, evWithheld = 0;
 for (const e of ev) {
   const abs = resolve(BASE, e.raw_path);
+  // Transfers responses list other people's wallets, so a published copy leaves them out; their hashes
+  // stay bound by the evidence chain (checked in 2c), and the transfer alerts are then not re-derived.
+  if (/-wallet_transfers\.json\.gz$/.test(e.raw_path) && !existsSync(abs)) { evWithheld++; continue; }
   if (relative(BASE, abs).startsWith("..") || !existsSync(abs)) { evMissing++; continue; }
   const h = createHash("sha256").update(gunzipSync(readFileSync(abs)).toString("utf8")).digest("hex");
   if (h === e.sha256) evOk++;
   else ok(false, `raw response ${e.raw_path} does not match its recorded sha256`);
 }
-ok(evOk + evMissing === ev.length, `${evOk} of ${ev.length} cited CoinGecko responses re-hash to their recorded sha256`);
+ok(evOk + evMissing + evWithheld === ev.length, `${evOk} of ${ev.length} cited CoinGecko responses re-hash to their recorded sha256${evWithheld ? ` (${evWithheld} wallet-transfers responses withheld from this folder for privacy)` : ""}`);
 if (evMissing) ok(false, `${evMissing} cited raw responses are missing from ${BASE}`);
 
 // 2b. An evidence entry's url and time are claims; the file's own path (written by the collector as
@@ -340,26 +343,48 @@ if (r.context) {
   ok(verdictBad === 0 && key(want) === key(r.context.excused_slots), `excused slots are exactly those of the ${(r.verdicts ?? []).filter((v) => v.applied).length} applied verdict(s), each backed by its investigation file and re-corroborated from cited data`);
 }
 
-// 3e. Loaned inventory: balances re-read from the cited wallet responses, the floor and its alerts recomputed.
+// 3e. Loaned inventory: balances re-read from the cited wallet responses, the floor recomputed, and the
+// transfer alerts re-derived from the cited transfers responses where this folder has them.
 let invAgain: InventoryScore | undefined;
-if (r.inventory && r.mandate.loan) {
+if (r.mandate.loan) {
   const loan = r.mandate.loan;
   const pS = Date.parse(r.period.start), pE = Date.parse(r.period.end);
-  const balEv = Object.values(r.evidence ?? {}).filter((e) => /-wallet_balances\.json\.gz$/.test(e.raw_path));
-  const samples = balEv.flatMap((e) => {
-    const wallet = /\/wallets\/([^/]+)\/balances/.exec(e.url)?.[1];
-    const j = rawJson(e.fetch_id);
-    return wallet && j ? [{ wallet, mint: r.mandate.mint, sampled_at: e.fetched_at, balance: balanceOf(j, r.mandate.mint), fetch_id: e.fetch_id } as any] : [];
-  });
-  const again = scoreInventory(loan, samples, [], pS, pE, r.mandate.sample_interval_min);
-  if (balEv.length) invAgain = { ...again, alerts: [...again.alerts, ...r.inventory.alerts.filter((a) => a.kind !== "below_floor")] };
-  const uncitedBal = rawFilesOnDisk(r.mandate.coin_id, /-wallet_balances\.json\.gz$/, pS, pE).filter((f) => !balEv.some((e) => e.raw_path === f));
-  const sameSeries = canonical(again.series) === canonical(r.inventory.series);
-  const floorAlerts = (a: InventoryScore) => canonical(a.alerts.filter((x) => x.kind === "below_floor"));
-  if (!balEv.length && r.inventory.series.length) console.log("       (balances were read over Solana RPC, which leaves no stored response: not re-checked)");
-  else
-    ok(sameSeries && again.covered === r.inventory.covered && again.below_floor_slots === r.inventory.below_floor_slots && floorAlerts(again) === floorAlerts(r.inventory) && again.floor === r.inventory.floor && uncitedBal.length === 0,
-      `loaned-inventory balances in ${again.covered} slots, the floor and its alerts match the cited wallet responses${uncitedBal.length ? `; ${uncitedBal.length} stored balance responses are not cited` : ""} (transfer alerts are not re-checked: transfer responses carry traders' addresses and are not shipped)`);
+  const isKind = (k: string) => (e: { raw_path: string }) => new RegExp(`-${k}\\.json\\.gz$`).test(e.raw_path);
+  const balEv = Object.values(r.evidence ?? {}).filter(isKind("wallet_balances"));
+  const trEv = Object.values(r.evidence ?? {}).filter(isKind("wallet_transfers"));
+  // What was stored, by the chain and the disk: the report cannot opt out by citing nothing.
+  const balStored = rawFilesOnDisk(r.mandate.coin_id, /-wallet_balances\.json\.gz$/, pS, pE);
+  // Up to the slot after the period, but not past when the report was made (later fetches did not exist yet).
+  const trStored = rawFilesOnDisk(r.mandate.coin_id, /-wallet_transfers\.json\.gz$/, pS, Math.min(pE + r.mandate.sample_interval_min * 60_000, Date.parse(r.generated_at ?? r.period.end)));
+  const uncitedBal = balStored.filter((f) => !balEv.some((e) => e.raw_path === f));
+  const uncitedTr = trStored.filter((f) => !trEv.some((e) => e.raw_path === f));
+  if (!r.inventory) ok(false, "the mandate lends tokens to the market maker but the report has no loaned-inventory section");
+  else if (!balEv.length && !balStored.length) console.log("       (no wallet-balance response was stored for the period: balances were read over Solana RPC, which leaves none, so they are not re-checked)");
+  else {
+    const samples = balEv.flatMap((e) => {
+      const wallet = /\/wallets\/([^/]+)\/balances/.exec(e.url)?.[1];
+      const j = rawJson(e.fetch_id);
+      return wallet && j ? [{ wallet, mint: r.mandate.mint, sampled_at: e.fetched_at, balance: balanceOf(j, r.mandate.mint), fetch_id: e.fetch_id } as any] : [];
+    });
+    // Transfers: union of every cited response (a transfer can appear in several), by id.
+    const trJson = trEv.map((e) => ({ e, j: rawJson(e.fetch_id) }));
+    const trReadable = trJson.every((x) => x.j);
+    const transfers = new Map<string, TransferRow>();
+    if (trReadable) for (const { e, j } of trJson) { const w = /\/wallets\/([^/]+)\/transfers/.exec(e.url)?.[1]; if (w) for (const t of transfersOf(j, w, r.mandate.mint, r.mandate.id)) transfers.set(t.id, t); }
+    const again = scoreInventory(loan, samples, [...transfers.values()], pS, pE, r.mandate.sample_interval_min);
+    const transferAlerts = (a: InventoryScore) => canonical(a.alerts.filter((x) => x.kind !== "below_floor"));
+    invAgain = trReadable ? again : { ...again, alerts: [...again.alerts, ...r.inventory.alerts.filter((a) => a.kind !== "below_floor")] };
+    const floorAlerts = (a: InventoryScore) => canonical(a.alerts.filter((x) => x.kind === "below_floor"));
+    ok(canonical(again.series) === canonical(r.inventory.series) && again.covered === r.inventory.covered && again.slots === r.inventory.slots && again.below_floor_slots === r.inventory.below_floor_slots && floorAlerts(again) === floorAlerts(r.inventory) && again.floor === r.inventory.floor && uncitedBal.length === 0,
+      `loaned-inventory balances in ${again.covered} of ${again.slots} slots and the floor alerts match the cited wallet responses${uncitedBal.length ? `; ${uncitedBal.length} stored balance responses are not cited` : ", and every stored one is cited"}`);
+    if (trReadable)
+      ok(transferAlerts(again) === transferAlerts(r.inventory) && same(again.outflow_total, r.inventory.outflow_total) && uncitedTr.length === 0,
+        `transfer alerts and outflows match the ${trEv.length} cited transfers responses${uncitedTr.length ? `; ${uncitedTr.length} stored transfers responses are not cited` : ""}`);
+    else {
+      ok(uncitedTr.length === 0, `every stored transfers response is cited (${trEv.length})`);
+      console.log(`       (transfer alerts not re-derived: the transfers responses carry traders' addresses and are not in this folder; their hashes are in the evidence chain)`);
+    }
+  }
 }
 
 // 3d. Re-score from those inputs.
