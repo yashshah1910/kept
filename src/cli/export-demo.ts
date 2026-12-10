@@ -116,6 +116,7 @@ if (existsSync(rdir))
       const rep = JSON.parse(readFileSync(join(rdir, m, f), "utf8"));
       for (const v of rep.verdicts ?? []) keepSnaps.add(v.file);
       for (const e of Object.values(rep.evidence ?? {}) as Array<{ raw_path: string }>) {
+        if (/-wallet_transfers\.json\.gz$/.test(e.raw_path)) continue; // other people's addresses: never shipped
         const src = join(DATA_DIR, e.raw_path), dst = join(out, e.raw_path);
         if (existsSync(src) && !existsSync(dst)) { mkdirSync(dirname(dst), { recursive: true }); cpSync(src, dst); copied++; }
       }

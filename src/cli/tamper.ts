@@ -204,6 +204,17 @@ const FORGERIES: Record<string, { what: string; apply: (r: Report, tmp: string) 
       inv.covered = inv.slots = inv.series.length;
     },
   },
+  noinventory: {
+    what: "stop citing the wallet-balance responses (as if read over RPC), then report full coverage and no alerts",
+    apply: (r) => {
+      for (const [id, e] of Object.entries(r.evidence)) if (/-wallet_(balances|transfers)\.json\.gz$/.test(e.raw_path)) delete r.evidence[Number(id)];
+      const inv = r.inventory;
+      if (!inv) return;
+      inv.covered = inv.slots;
+      inv.alerts = [];
+      inv.below_floor_slots = 0;
+    },
+  },
   droprun: {
     what: "drop one whole run: its responses, its samples and its sampling slot",
     apply: (r) => { dropRun(r, r.context!.monitor_slots.at(-1)!); },
