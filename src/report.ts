@@ -1,0 +1,108 @@
+/** Build a period report: the scored SLA plus the evidence behind every figure. */
+import { createHash } from "node:crypto";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { DATA_DIR } from "./env.ts";
+import { db } from "./store.ts";
+import { loadMarketContext, loadSamples, dataRange } from "./sla/load.ts";
+import { incidentsFrom, scorePeriod, slotStart, fromMicro } from "./sla/score.ts";
+import type { Mandate, Outage, PeriodScore } from "./sla/types.ts";
+
+export interface Evidence { fetch_id: number; url: string; fetched_at: string; sha256: string; raw_path: string }
+
+export interface Report {
+  kind: "kept.sla_report";
+  version: 1;
+  generated_at: string;
+  mandate: Mandate;
+  period: { start: string; end: string };
+  score: PeriodScore;
+  incidents: Outage[];
+  evidence: Record<number, Evidence>;
+  attribution: "Data provided by CoinGecko (coingecko.com)";
+  sha256?: string;
+}
+
+export function defaultPeriod(m: Mandate): { start: number; end: number } {
+  const r = dataRange(m.coin_id);
+  if (!r.first) throw new Error(`No samples stored for ${m.coin_id} yet. Run the collector first.`);
+  const iv = m.sample_interval_min;
+  const start = slotStart(Date.parse(r.first), iv);
+  const end = slotStart(Date.parse(r.last!), iv) + iv * 60_000;
+  return { start, end };
+}
+
+export function buildReport(m: Mandate, start: number, end: number): Report {
+  const samples = loadSamples(m, start, end);
+  const ctx = loadMarketContext(start, end);
+  const score = scorePeriod(m, samples, start, end, ctx);
+  const ids = new Set<number>();
+  for (const v of score.venues) for (const s of v.slots) if (s.sample?.fetch_id) ids.add(s.sample.fetch_id);
+  const evidence: Record<number, Evidence> = {};
+  if (ids.size) {
+    const rows = db().prepare(`SELECT id, url, fetched_at, sha256, raw_path FROM fetches WHERE id IN (${[...ids].join(",")})`).all() as any[];
+    for (const r of rows) evidence[r.id] = { fetch_id: r.id, url: r.url, fetched_at: r.fetched_at, sha256: r.sha256, raw_path: r.raw_path };
+  }
+  return {
+    kind: "kept.sla_report", version: 1, generated_at: new Date().toISOString(), mandate: m,
+    period: { start: new Date(start).toISOString(), end: new Date(end).toISOString() },
+    score, incidents: incidentsFrom(score, m.incident_min_minutes), evidence,
+    attribution: "Data provided by CoinGecko (coingecko.com)",
+  };
+}
+
+const replacer = (_k: string, v: unknown) => (typeof v === "bigint" ? v.toString() : v);
+
+/** Canonical JSON (sorted keys, bigint as string). */
+export function canonical(x: unknown): string {
+  const sort = (v: any): any =>
+    Array.isArray(v) ? v.map(sort) : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sort(v[k])])) : v;
+  return JSON.stringify(sort(JSON.parse(JSON.stringify(x, replacer))));
+}
+
+/** Hash of everything except the hash itself and the generation time, so a re-run on the same data matches. */
+export function hashReport(r: Report): string {
+  const { sha256: _, generated_at: __, ...rest } = r;
+  return createHash("sha256").update(canonical(rest)).digest("hex");
+}
+
+export function saveReport(r: Report): string {
+  r.sha256 = hashReport(r);
+  const dir = join(DATA_DIR, "reports", r.mandate.id);
+  mkdirSync(dir, { recursive: true });
+  const p = join(dir, `${r.period.start.replace(/[:.]/g, "")}_${r.period.end.replace(/[:.]/g, "")}.json`);
+  writeFileSync(p, JSON.stringify(r, replacer, 2));
+  return p;
+}
+
+export function summarize(r: Report): string {
+  const s = r.score;
+  const pct = (x: number | null) => (x === null ? "  n/a" : `${(x * 100).toFixed(1).padStart(5)}%`);
+  const usd = (x: number | null) => (x === null ? "n/a" : `$${Math.round(x).toLocaleString("en-US")}`);
+  const lines = [
+    `${r.mandate.name}${r.mandate.illustrative ? "  [ILLUSTRATIVE TERMS]" : ""}`,
+    `Period ${r.period.start} → ${r.period.end}`,
+    "",
+    "venue                         uptime   cover  ok/breach/exc/nodata   med spread  med min depth  longest outage  wash",
+  ];
+  for (const v of s.venues) {
+    const c = v.counts;
+    lines.push(
+      [
+        v.venue.padEnd(28),
+        pct(v.uptime),
+        pct(v.coverage),
+        `${c.ok}/${c.breach}/${c.excused}/${c.no_data}`.padEnd(21),
+        (v.median_spread_pct === null ? "n/a" : v.median_spread_pct.toFixed(2) + "%").padStart(10),
+        usd(v.median_min_depth_usd).padStart(13),
+        `${v.longest_outage_min} min`.padStart(14),
+        v.wash_flag ? "FLAG" : "",
+      ].join("  "),
+    );
+  }
+  lines.push("", `Blended uptime ${pct(s.uptime)}   evidence coverage ${pct(s.coverage)}   incidents ${r.incidents.length}`);
+  for (const l of s.payout.lines) lines.push(`  ${l}`);
+  lines.push(`Payable ${fromMicro(s.payout.payable_micro).toFixed(6)} of ${s.payout.retainer_usdc} USDC, withheld ${fromMicro(s.payout.withheld_micro).toFixed(6)}`);
+  lines.push("", r.attribution);
+  return lines.join("\n");
+}

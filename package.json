@@ -11,7 +11,8 @@
   "scripts": {
     "collect": "node --no-warnings=ExperimentalWarning --import tsx src/collector/run.ts",
     "collect:loop": "node --no-warnings=ExperimentalWarning --import tsx src/collector/run.ts --loop",
-    "test": "node --no-warnings=ExperimentalWarning --import tsx --test test/*.test.ts",
+    "score": "node --no-warnings=ExperimentalWarning --import tsx src/cli/score.ts",
+    "test":"node --no-warnings=ExperimentalWarning --import tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
