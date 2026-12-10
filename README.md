@@ -48,7 +48,7 @@ The first sample Kept stored shows why this matters. On 10 Dec 2026 at 19:20 UTC
 
 ### Guardrails
 
-- The agent's key is a Squads member with **Initiate permission only**. Two human members (threshold 2) hold Vote and Execute. `npm run squads -- approve <i> agent` shows the chain refusing the agent's vote.
+- The agent's key is a Squads member with **Initiate permission only**, and the code path that proposes loads only that key. On this devnet demo the approver keys sit in `./keys` (gitignored) so one person can play both approvers; in real use the two approvers are other people's wallets, for example in the Squads app. Two human members (threshold 2) hold Vote and Execute. `npm run squads -- approve <i> agent` shows the chain refusing the agent's vote.
 - `DRY_RUN=1` is the default: `npm run settle` prints the plan and proposes nothing until `DRY_RUN=0`.
 - Settlement code refuses any RPC endpoint whose genesis hash is not devnet's.
 - Payable never exceeds the retainer and is rounded down.
