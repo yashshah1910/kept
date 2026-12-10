@@ -15,12 +15,12 @@
  *       investigation file is present, unchanged (sha256) and says what the report says;
  *     then re-score the period from those inputs and compare uptime and the payable amount;
  *  4. with --chain, check the evidence chain against the heads the agent published on devnet (every run
- *     behind the report anchored within two hours of collection), and decode the Squads vault
+ *     behind the report anchored within an hour of collection), and decode the Squads vault
  *     transaction for the period on devnet: its memo carries
  *     this report's hash, and its one token transfer moves exactly the payable amount of the test
  *     USDC mint from the vault to the market maker.
  * What it cannot prove: that the raw responses came from CoinGecko (they are not signed). Published
- * chain heads prove the responses existed within two hours of collection; the payment memo pins the
+ * chain heads prove the responses existed within an hour of collection; the payment memo pins the
  * report at the time of the proposal.
  * Exit code 0 only if every check passes.
  */
@@ -31,7 +31,7 @@ import { dirname, join, resolve, relative } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { DATA_DIR, ROOT } from "../env.ts";
 import { canonical, hashReport, type Report } from "../report.ts";
-import { fromMicro, outageSlots, scorePeriod } from "../sla/score.ts";
+import { fromMicro, incidentsFrom, outageSlots, scorePeriod } from "../sla/score.ts";
 import { loadMandate } from "../sla/mandate.ts";
 import { balanceOf, scoreInventory, type InventoryScore } from "../sla/inventory.ts";
 import { matchPools, normalizeTickers } from "../collector/normalize.ts";
@@ -341,6 +341,7 @@ if (r.context) {
 }
 
 // 3e. Loaned inventory: balances re-read from the cited wallet responses, the floor and its alerts recomputed.
+let invAgain: InventoryScore | undefined;
 if (r.inventory && r.mandate.loan) {
   const loan = r.mandate.loan;
   const pS = Date.parse(r.period.start), pE = Date.parse(r.period.end);
@@ -351,6 +352,7 @@ if (r.inventory && r.mandate.loan) {
     return wallet && j ? [{ wallet, mint: r.mandate.mint, sampled_at: e.fetched_at, balance: balanceOf(j, r.mandate.mint), fetch_id: e.fetch_id } as any] : [];
   });
   const again = scoreInventory(loan, samples, [], pS, pE, r.mandate.sample_interval_min);
+  if (balEv.length) invAgain = { ...again, alerts: [...again.alerts, ...r.inventory.alerts.filter((a) => a.kind !== "below_floor")] };
   const uncitedBal = rawFilesOnDisk(r.mandate.coin_id, /-wallet_balances\.json\.gz$/, pS, pE).filter((f) => !balEv.some((e) => e.raw_path === f));
   const sameSeries = canonical(again.series) === canonical(r.inventory.series);
   const floorAlerts = (a: InventoryScore) => canonical(a.alerts.filter((x) => x.kind === "below_floor"));
@@ -374,7 +376,10 @@ if (r.context) {
   const base = scorePeriod(r.mandate, samplesByVenue, Date.parse(r.period.start), Date.parse(r.period.end), contextFromPrices(r.context.prices), new Map(), up);
   const retainerMicro = base.payout.payable_micro + base.payout.withheld_micro;
   const shift = reclassShift(base.payout.payable_micro, re.payout.payable_micro, retainerMicro);
-  const need = requiredApprovals(r.mandate, r, unresolvedIn(r), shift).filter((x) => !(r.approvals ?? []).includes(x.flag));
+  // From what verify re-derived, not from what the report says about itself (basis, incidents, coverage).
+  const derived = { ...r, score: re, incidents: incidentsFrom(re, r.mandate.incident_min_minutes), inventory: invAgain ?? r.inventory } as Report;
+  ok(canonical(derived.incidents) === canonical(r.incidents) && re.payout.basis === r.score.payout.basis, `the report's ${r.incidents.length} incidents and its pay basis (${r.score.payout.basis}) are what the re-scoring finds`);
+  const need = requiredApprovals(r.mandate, derived, unresolvedIn(derived), shift).filter((x) => !(r.approvals ?? []).includes(x.flag));
   const needFlags = [...new Set(need.map((x) => x.flag))];
   if (isSettlementPeriod) ok(need.length === 0, need.length ? `guardrails tripped without a human override in the report: ${needFlags.join(", ")}` : `every guardrail the report trips carries a human override in it${r.approvals?.length ? ` (${r.approvals.join(", ")})` : " (none tripped)"}`);
   else if (need.length) console.log(`       (as a settlement this window would need a human to pass ${needFlags.join(", ")})`);
@@ -406,7 +411,7 @@ if ((args.includes("--chain") || args.includes("--anchors")) && chainLines.lengt
     ok(pub.length > 0 && conflicts.length === 0, pub.length ? `${pub.length} evidence-chain heads the agent published on devnet agree with the chain` : "the agent has published no evidence-chain heads on devnet");
     ok(reachesEnd, `the chain reaches a head the agent published after the period ended (so no run in the period can be left out or swapped)`);
     const late = [...citedRuns].filter((run) => !anchored(run));
-    ok(late.length === 0, late.length ? `${late.length} of ${citedRuns.size} runs behind this report were not anchored on devnet within ${ANCHOR_LAG_MS / 3600_000} h (first: run ${Math.min(...late)})` : `all ${citedRuns.size} runs behind this report were anchored on devnet within ${ANCHOR_LAG_MS / 3600_000} h of collection`);
+    ok(late.length === 0, late.length ? `${late.length} of ${citedRuns.size} runs behind this report were not anchored on devnet within ${ANCHOR_LAG_MS / 60_000} min (first: run ${Math.min(...late)})` : `all ${citedRuns.size} runs behind this report were anchored on devnet within ${ANCHOR_LAG_MS / 60_000} min of collection`);
   }
 }
 if (args.includes("--chain")) {
