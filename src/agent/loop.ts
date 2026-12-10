@@ -1,0 +1,219 @@
+/**
+ * npm run agent [-- --once]
+ *
+ * The autonomous loop. Ninety seconds after each 5-minute collection it, for every mandate:
+ *  1. scores the open period and the latest closed, unsettled period;
+ *  2. sends Claude every incident that is new, failed before, or has run on (it re-investigates
+ *     an open incident each time it grows by another hour, and once it ends), within an hourly budget;
+ *  3. posts each verdict notice, each loaned-inventory alert, and each incident it cannot investigate;
+ *  4. when a settlement period closes, plans it and goes through the guarded settle() path:
+ *     a devnet Squads proposal when DRY_RUN=0 and nothing blocks it, otherwise a notice saying why not.
+ * It never passes a human's --accept-* or --approve-* flag. State (what was already sent) lives in
+ * data/agent-state.json, so a restart does not repeat notices.
+ */
+import { appendFileSync, existsSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { DATA_DIR, ROOT } from "../env.ts";
+import { spawn } from "node:child_process";
+import { listMandates, loadMandate } from "../sla/mandate.ts";
+import { buildReport, currentPeriod, latestClosedPeriod } from "../report.ts";
+import { fromMicro } from "../sla/score.ts";
+import type { Mandate, Outage } from "../sla/types.ts";
+import { investigate, loadInvestigation, type Investigation } from "./investigate.ts";
+import { planSettlement, readLedger } from "../settle/plan.ts";
+import { settle } from "../settle/propose.ts";
+import { channels, notify, type Notice } from "./notify.ts";
+import { shortAddr } from "../sla/inventory.ts";
+
+const LOG = join(DATA_DIR, "agent.log");
+const STATE = join(DATA_DIR, "agent-state.json");
+const LOCK = join(DATA_DIR, "agent.lock");
+const INTERVAL_MS = 5 * 60_000;
+const OFFSET_MS = 90_000;
+const BUDGET_PER_HOUR = Number(process.env.KEPT_MAX_INVESTIGATIONS_PER_HOUR ?? 4);
+const REGROW_MIN = 60;
+
+interface State { sent: Record<string, string>; investigations: string[]; authBackoffUntil?: string }
+
+function log(msg: string) {
+  const line = `${new Date().toISOString()} ${msg}`;
+  console.log(line);
+  appendFileSync(LOG, line + "\n");
+}
+
+function loadAgentState(): State {
+  return existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : { sent: {}, investigations: [] };
+}
+function saveAgentState(s: State) {
+  writeFileSync(STATE + ".tmp", JSON.stringify(s, null, 2));
+  renameSync(STATE + ".tmp", STATE);
+}
+
+const hhmm = (iso: string) => iso.slice(11, 16);
+const label = (m: Mandate) => `${m.symbol}${m.illustrative ? " (illustrative mandate)" : ""}`;
+
+/** Pure: does this incident need (another) investigation? */
+export function needsInvestigation(inc: Outage, prev: Investigation | null, periodEnd: string): boolean {
+  if (!prev || prev.error || !prev.finding) return true;
+  if (prev.incident.end === inc.end) return false;
+  const ended = inc.end < periodEnd;
+  const grownMin = (Date.parse(inc.end) - Date.parse(prev.incident.end)) / 60_000;
+  return ended || grownMin >= REGROW_MIN;
+}
+
+const isAuthError = (e?: string) => !!e && /authentication|api[_ ]?key|401|unauthori[sz]ed|credential/i.test(e);
+
+async function send(state: State, key: string, n: Notice) {
+  if (state.sent[key]) return;
+  const failures = await notify(n);
+  state.sent[key] = new Date().toISOString();
+  saveAgentState(state);
+  log(`notice ${key}${failures.length ? ` (delivery: ${failures.join(", ")})` : ""}`);
+}
+
+/** An incident Kept cannot investigate right now: said once, with rule-engine figures only. */
+async function openNotice(state: State, m: Mandate, inc: Outage, why: string) {
+  await send(state, `open:${m.id}:${inc.venue}:${inc.start}`, {
+    level: "warn",
+    title: `${label(m)}: ${inc.venue} below the mandate since ${hhmm(inc.start)} UTC`,
+    body: `${inc.minutes} min so far (${inc.slots} samples). ${why}. Until it is investigated it counts as unresolved and blocks settlement.`,
+  });
+}
+
+async function handleIncidents(m: Mandate, incidents: Outage[], periodEnd: string, state: State) {
+  for (const inc of incidents.sort((a, b) => b.minutes - a.minutes)) {
+    const prev = loadInvestigation(m, inc);
+    if (!needsInvestigation(inc, prev, periodEnd)) continue;
+    const now = Date.now();
+    state.investigations = state.investigations.filter((t) => now - Date.parse(t) < 3600_000);
+    const backoff = state.authBackoffUntil && Date.parse(state.authBackoffUntil) > now;
+    if (backoff || state.investigations.length >= BUDGET_PER_HOUR) {
+      await openNotice(state, m, inc, backoff ? "The investigator has no Anthropic credential yet, so this incident waits for one" : "The hourly investigation budget is spent; it is queued");
+      continue;
+    }
+    log(`investigating ${m.id} ${inc.venue} ${inc.start} → ${inc.end} (${inc.minutes} min)`);
+    state.investigations.push(new Date().toISOString());
+    saveAgentState(state);
+    const inv = await investigate(m, inc);
+    if (inv.error) {
+      log(`investigation failed: ${inv.error.slice(0, 200)}`);
+      if (isAuthError(inv.error)) {
+        state.authBackoffUntil = new Date(Date.now() + 3600_000).toISOString();
+        saveAgentState(state);
+        await send(state, `noauth:${new Date().toISOString().slice(0, 13)}`, {
+          level: "warn",
+          title: "Kept investigator: no Anthropic credential",
+          body: "Incidents are detected and scored, but Claude cannot investigate them until ANTHROPIC_API_KEY is set in .env (or `ant auth login` is run). Retrying in an hour.",
+        });
+      }
+      await openNotice(state, m, inc, isAuthError(inv.error) ? "The investigator has no Anthropic credential yet, so this incident waits for one" : "The investigation failed and will be retried");
+      continue;
+    }
+    const f = inv.finding!;
+    const verdict = { mm_breach: "MM breach", excused: "Excused", needs_human: "Needs a human" }[f.classification];
+    await send(state, `inv:${m.id}:${inc.venue}:${inc.start}:${inc.end}`, {
+      level: f.classification === "mm_breach" ? "alert" : f.classification === "needs_human" ? "warn" : "info",
+      title: `${label(m)}: ${inc.venue} ${hhmm(inc.start)}–${hhmm(inc.end)} UTC · ${verdict} (${f.confidence} confidence)`,
+      body: `${inv.rendered_headline}\n\n${inv.rendered_notice}`,
+    });
+  }
+}
+
+/** Watchdog: if the collector's heartbeat is stale and its process is gone, start it again. */
+function checkCollector() {
+  const hb = join(DATA_DIR, "heartbeat.json");
+  const pidf = join(DATA_DIR, "collector.pid");
+  const age = existsSync(hb) ? Date.now() - Date.parse(JSON.parse(readFileSync(hb, "utf8")).finishedAt) : Infinity;
+  if (age < 11 * 60_000) return;
+  let alive = false;
+  if (existsSync(pidf)) try { process.kill(Number(readFileSync(pidf, "utf8")), 0); alive = true; } catch {}
+  if (alive) { log(`collector heartbeat is ${Math.round(age / 60_000)} min old but its process is alive; leaving it`); return; }
+  log(`collector heartbeat is ${Number.isFinite(age) ? Math.round(age / 60_000) + " min old" : "missing"} and it is not running; restarting it`);
+  spawn(join(ROOT, "scripts", "collector.sh"), ["start"], { detached: true, stdio: "ignore", cwd: ROOT }).unref();
+}
+
+async function tick() {
+  if (process.argv.includes("--loop")) checkCollector();
+  const state = loadAgentState();
+  if (state.authBackoffUntil && Date.parse(state.authBackoffUntil) <= Date.now()) delete state.authBackoffUntil;
+  for (const id of listMandates()) {
+    let m: Mandate;
+    try {
+      m = loadMandate(id);
+    } catch (e) {
+      log(`mandate ${id}: ${(e as Error).message.split("\n")[0]}`);
+      continue;
+    }
+    try {
+      const cur = currentPeriod(m);
+      const curEnd = new Date(cur.end).toISOString();
+      const open = buildReport(m, cur.start, cur.end);
+      const closed = latestClosedPeriod(m);
+      const closedReport = closed ? buildReport(m, closed.start, closed.end) : null;
+      const settled = closedReport && readLedger(m)[`${m.id}:${closedReport.period.start}/${closedReport.period.end}`]?.status === "proposed";
+
+      // 2–3. Incidents: the closed period's first (they gate settlement), then the open period's.
+      if (closedReport && !settled) await handleIncidents(m, closedReport.incidents, closedReport.period.end, state);
+      await handleIncidents(m, open.incidents, curEnd, state);
+
+      // 3. Loaned-inventory alerts.
+      for (const a of open.inventory?.alerts ?? []) {
+        await send(state, `inventory:${m.id}:${a.kind}:${a.at}:${a.tx_hash ?? ""}`, {
+          level: "alert",
+          title: `${label(m)}: loaned inventory ${a.kind === "below_floor" ? "below the floor" : "sent to an undeclared address"}`,
+          body:
+            a.kind === "below_floor"
+              ? `At ${hhmm(a.at)} UTC the loan wallets held ${Math.round(a.amount).toLocaleString("en-US")} ${m.symbol}, under the floor of ${Math.round(open.inventory!.floor).toLocaleString("en-US")}. Settlement waits for a human.`
+              : `At ${hhmm(a.at)} UTC ${Math.round(a.amount).toLocaleString("en-US")} ${m.symbol} left loan wallet ${shortAddr(a.wallet)} for ${shortAddr(a.counterparty)}, which is not on the allowlist. Settlement waits for a human.${a.tx_hash ? `\nhttps://solscan.io/tx/${a.tx_hash}` : ""}`,
+        });
+      }
+
+      // 4. Settle the latest closed period.
+      if (closed && !settled) {
+        const plan = planSettlement(m, closed.start, closed.end);
+        const o = await settle(m, plan, closed.start, closed.end, { dryRun: process.env.DRY_RUN !== "0" });
+        const pay = fromMicro(plan.amountMicro).toFixed(2);
+        await send(state, `settle:${plan.periodId}:${o.kind}:${o.detail.length}`, {
+          level: o.kind === "proposed" || o.kind === "dry_run" || o.kind === "already" ? "info" : "warn",
+          title: `${label(m)}: period ${plan.final.period.start.slice(0, 16)} → ${plan.final.period.end.slice(0, 16)} UTC closed, ${pay} of ${m.payout.retainer_usdc} USDC payable`,
+          body: `${plan.final.score.payout.lines.join("\n")}\n\n${o.kind === "blocked" ? `Not proposed:\n- ${o.reasons.join("\n- ")}` : o.detail}${o.kind === "proposed" ? `\n${o.links.join("\n")}` : ""}\n\nReport sha256 ${plan.final.sha256}`,
+        });
+        log(`settle ${plan.periodId}: ${o.kind}`);
+      }
+    } catch (e) {
+      log(`tick ${id} crashed: ${(e as Error).stack?.split("\n").slice(0, 3).join(" | ")}`);
+    }
+  }
+  saveAgentState(state);
+}
+
+function takeLock(): boolean {
+  if (existsSync(LOCK)) {
+    const pid = Number(readFileSync(LOCK, "utf8"));
+    try {
+      process.kill(pid, 0);
+      if (pid !== process.pid) return false;
+    } catch {}
+  }
+  writeFileSync(LOCK, String(process.pid));
+  return true;
+}
+
+async function main() {
+  if (!takeLock()) {
+    log("another agent loop holds the lock; exiting");
+    return;
+  }
+  process.on("exit", () => { try { unlinkSync(LOCK); } catch {} });
+  process.on("SIGINT", () => process.exit(0));
+  process.on("SIGTERM", () => process.exit(0));
+  log(`agent loop started pid=${process.pid}; notices to ${channels().join(", ")}; DRY_RUN=${process.env.DRY_RUN !== "0" ? 1 : 0}; budget ${BUDGET_PER_HOUR} investigations/hour`);
+  if (process.argv.includes("--once")) return tick();
+  for (;;) {
+    await tick().catch((e) => log(`tick crashed: ${(e as Error).message}`));
+    const next = Math.ceil((Date.now() - OFFSET_MS + 1000) / INTERVAL_MS) * INTERVAL_MS + OFFSET_MS;
+    await new Promise((r) => setTimeout(r, next - Date.now()));
+  }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) await main();

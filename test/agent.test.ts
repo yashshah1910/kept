@@ -1,0 +1,36 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { needsInvestigation } from "../src/agent/loop.ts";
+import { format } from "../src/agent/notify.ts";
+import type { Investigation } from "../src/agent/investigate.ts";
+import type { Outage } from "../src/sla/types.ts";
+
+const at = (min: number) => new Date(Date.parse("2026-12-10T19:00:00Z") + min * 60_000).toISOString();
+const inc = (endMin: number): Outage => ({ venue: "v", start: at(0), end: at(endMin), minutes: endMin, slots: endMin / 5 });
+const inv = (endMin: number, error?: string): Investigation => ({
+  kind: "kept.investigation", mandate_id: "t", illustrative: true, incident: inc(endMin), started_at: "", finished_at: "", model: "m",
+  finding: error ? null : { classification: "mm_breach", confidence: "high", headline: "", notice_markdown: "", cause: "" },
+  rendered_notice: null, rendered_headline: null, facts: [], trace: [], thinking_summaries: [],
+  usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, requests: 0 }, ...(error ? { error } : {}),
+});
+
+test("agent investigates new and failed incidents, not ones already covered", () => {
+  assert.equal(needsInvestigation(inc(30), null, at(30)), true);
+  assert.equal(needsInvestigation(inc(30), inv(30, "auth"), at(30)), true);
+  assert.equal(needsInvestigation(inc(30), inv(30), at(30)), false);
+});
+
+test("an open incident is re-investigated after another hour; an ended one as soon as it ends", () => {
+  // Still open at the period end (incident end == period end).
+  assert.equal(needsInvestigation(inc(60), inv(30), at(60)), false, "grew 30 min: wait");
+  assert.equal(needsInvestigation(inc(90), inv(30), at(90)), true, "grew 60 min: re-investigate");
+  // Ended before the last sample.
+  assert.equal(needsInvestigation(inc(45), inv(30), at(120)), true);
+});
+
+test("notices are capped for chat limits and marked by level", () => {
+  const t = format({ level: "alert", title: "T", body: "x".repeat(5000) });
+  assert.ok(t.length <= 1900);
+  assert.ok(t.startsWith("🔴 T"));
+  assert.ok(t.endsWith("…"));
+});
