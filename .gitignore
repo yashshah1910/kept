@@ -9,3 +9,4 @@ keys/
 *.keypair.json
 demo-data/*.sqlite-wal
 demo-data/*.sqlite-shm
+!demo-data/*.log
