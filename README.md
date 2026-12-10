@@ -155,7 +155,7 @@ npm run squads -- execute <index>                    # payee receives the test U
 ```bash
 npm run verify -- data/reports/kmno-illustrative/<period>.json           # re-derive the payable amount from the raw responses
 npm run verify -- data/reports/kmno-illustrative/<period>.json --chain   # also decode the devnet vault transaction
-npm run tamper -- data/reports/kmno-illustrative/<period>.json           # six forgeries that recompute score and hash; verify must catch each
+npm run tamper -- data/reports/kmno-illustrative/<period>.json           # seven forgeries that recompute score and hash; verify must catch each
 ```
 
 `verify` doesn't take the report's word for anything. It:
@@ -169,7 +169,7 @@ npm run tamper -- data/reports/kmno-illustrative/<period>.json           # six f
 
 With `--chain` it decodes the Squads vault transaction. The memo must carry the report's hash, and there must be exactly one transfer: the payable amount of the test-USDC mint, from the vault to the market maker's account.
 
-`npm run tamper` edits a copy of a report six ways, each meant to raise the market maker's pay (for example, pointing a breaching venue's samples at a healthy venue's ticker, or excusing slots with no verdict). It recomputes the score and hash each time, and shows that `verify` rejects every copy. It also checks that the untouched report passes.
+`npm run tamper` edits a copy of a report seven ways, each meant to raise the market maker's pay (for example, pointing a breaching venue's samples at a healthy venue's ticker, or excusing slots with no verdict). It recomputes the score and hash each time, and shows that `verify` rejects every copy. It also checks that the untouched report passes.
 
 What `verify` cannot prove is that the raw responses came from CoinGecko, because CoinGecko doesn't sign them. The on-chain memo fixes the report, and with it every response's hash, at the moment of the proposal.
 

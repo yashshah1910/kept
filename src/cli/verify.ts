@@ -122,13 +122,17 @@ for (const v of r.score.venues) {
       continue;
     }
     if (ob?.pool) {
-      // The pin: this ticker is the mandate's pool by the collector's own rule (same DEX and quote, 24h volume within 1.5x).
-      const pj = smp.pool === ob.pool && smp.pool_fetch_id ? rawJson(smp.pool_fetch_id) : null;
+      // The pin, by the collector's own rule (same DEX and quote, 24h volume within 1.5x), against the same run's pools response.
       const pe = smp.pool_fetch_id ? r.evidence?.[smp.pool_fetch_id] : undefined;
-      const p = pj && pe && /\/pools/.test(pe.url) ? (pj.data ?? []).find((x: any) => (x.attributes?.address ?? x.id) === ob.pool) : null;
+      const pj = pe && /\/pools/.test(pe.url) ? rawJson(smp.pool_fetch_id!) : null;
+      if (!pj) { bad.push(`${where}: no cited pools response for the pinned pool`); continue; }
+      const p = (pj.data ?? []).find((x: any) => (x.attributes?.address ?? x.id) === ob.pool);
       const row = p && { pool: ob.pool, dex: p.relationships?.dex?.data?.id ?? null, name: p.attributes?.name ?? null, volume_h24_usd: p.attributes?.volume_usd?.h24 == null ? null : Number(p.attributes.volume_usd.h24) };
-      if (!row || matchPools([{ ...id, venue: id.venue }], [row]).get(id.venue) !== ob.pool) bad.push(`${where}: not shown to be pool ${ob.pool.slice(0, 8)}… by the cited pools response`);
-    }
+      const matches = !!row && matchPools([id], [row]).get(id.venue) === ob.pool;
+      // A pinned sample must match the pool; a sample marked "pool not identified" must not (else it hides a measured slot).
+      if (smp.unidentified ? matches : smp.pool !== ob.pool || !matches)
+        bad.push(`${where}: ${smp.unidentified ? "marked unidentified, but it matches" : "not shown to be"} pool ${ob.pool.slice(0, 8)}… in the cited pools response`);
+    } else if (smp.unidentified) bad.push(`${where}: marked unidentified on a venue with no pinned pool`);
   }
 }
 for (const b of bad.slice(0, 3)) console.log(`       ${b}`);
@@ -142,7 +146,9 @@ if (r.context) {
   // And the other way: a cited first-page response inside the period is a sampling slot (dropping one would hide an absent venue).
   const claimed = new Set(r.context.monitor_slots.map((x) => Date.parse(x)));
   const pStart = Date.parse(r.period.start), pEnd = Date.parse(r.period.end);
-  const dropped = [...backed].filter((t) => t >= pStart && t < pEnd && !claimed.has(t));
+  // Only responses that hold the token's whole ticker list (under 100 tickers) are decisive here.
+  const whole = new Set(Object.values(r.evidence ?? {}).filter((e) => tickersOf(e.url) && !/[?&]page=([2-9]|\d\d)/.test(e.url) && (rawJson(e.fetch_id)?.tickers?.length ?? 100) < 100).map((e) => Math.floor(Date.parse(e.fetched_at) / step) * step));
+  const dropped = [...whole].filter((t) => t >= pStart && t < pEnd && !claimed.has(t));
   ok(unbacked.length === 0 && dropped.length === 0, `${r.context.monitor_slots.length - unbacked.length} of ${r.context.monitor_slots.length} sampling slots are backed by a cited tickers response${dropped.length ? `, and ${dropped.length} cited responses are missing from them` : ", and none is left out"}`);
 
   const wrongPrice = r.context.prices.filter(([coin, , usd, fid]) => !fid || !r.evidence?.[fid] || !same(rawJson(fid)?.[coin]?.usd, usd)).length;

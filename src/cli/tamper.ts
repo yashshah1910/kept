@@ -61,6 +61,13 @@ const FORGERIES: Record<string, { what: string; apply: (r: Report) => void }> = 
     what: "erase the record that Kept was sampling (turns 'venue absent' breaches into no-data)",
     apply: (r) => { r.context!.monitor_slots = []; },
   },
+  unidentify: {
+    what: "mark a pinned pool's samples as 'pool not identified' so they stop counting",
+    apply: (r) => {
+      const pinned = new Set(r.mandate.venues.filter((o) => o.pool).map((o) => o.venue));
+      for (const v of r.score.venues) if (pinned.has(v.venue)) for (const s of v.slots) if (s.sample) s.sample.unidentified = true;
+    },
+  },
   prices: {
     what: "inflate SOL/BTC moves so the market-move excuse kicks in",
     apply: (r) => { r.context!.prices = r.context!.prices.map((p, i) => (i % 2 ? [p[0], p[1], p[2] * 1.2, p[3]] : p)); },
