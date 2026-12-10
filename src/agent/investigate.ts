@@ -17,7 +17,7 @@ export const MODEL = "claude-opus-5-5";
 const SYSTEM = `You are Kept's incident investigator. Kept monitors a Solana token's market-making mandate: on each listed venue the market maker must keep the bid-ask spread under a maximum and keep at least a minimum of order-book depth within ±2% of mid on both sides. Kept samples CoinGecko every 5 minutes; its rule engine has found a run of samples where one venue was below those thresholds. Your job is to decide, from evidence, how that run should count toward the market maker's pay.
 
 Classify the incident as exactly one of:
-- excused: the cause is outside the market maker's control under the mandate. Examples: the exchange itself was degraded (many unrelated tokens on that exchange were stale or wide at the same time), CoinGecko had no fresh data, or SOL or BTC moved more than the mandate's market-move threshold.
+- excused: the cause is outside the market maker's control under the mandate, mainly that the exchange itself was degraded (many unrelated tokens on that exchange were missing, stale or much wider than their usual at the same time). The scorer has already removed slots where SOL or BTC moved past the mandate's threshold and slots with no fresh CoinGecko data where the mandate excuses that, so the slots in this incident are outside those. An 'excused' verdict moves money only if exchange_across_tokens' code_check holds; when it does not, say so and prefer needs_human over excused.
 - mm_breach: the shortfall is specific to this venue and token, the exchange was otherwise working, and no excuse in the mandate applies.
 - needs_human: the evidence conflicts or is missing, so a person must decide.
 

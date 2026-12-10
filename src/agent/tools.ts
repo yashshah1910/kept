@@ -164,7 +164,7 @@ export function buildTools(ctx: ToolContext) {
           usual_spread: base === null ? null : F.ref(`${exchange} ${sym} median spread over the ${BASELINE_HOURS} h before`, base, fmt.pct(base), computed(`median over the ${BASELINE_HOURS} hours before the incident`)),
           spread_vs_usual: base && ms !== null ? F.ref(`${exchange} ${sym} spread vs its usual`, ms / base, `${(ms / base).toFixed(1)}x`, computed("incident median / prior median")) : null,
           samples: rs.length,
-          stale_share: F.ref(`${exchange} ${sym} stale share`, rs.filter((r) => r.is_stale).length / rs.length, fmt.pct((100 * rs.filter((r) => r.is_stale).length) / rs.length), computed("share of samples flagged is_stale")),
+          stale_share: F.ref(`${exchange} ${sym} stale share`, (100 * rs.filter((r) => r.is_stale).length) / rs.length, fmt.pct((100 * rs.filter((r) => r.is_stale).length) / rs.length), computed("percent of samples flagged is_stale")),
           median_spread: ms === null ? null : F.ref(`${exchange} ${sym} median spread`, ms, fmt.pct(ms), computed("median over incident window")),
           median_thinner_side_depth: md === null ? null : F.ref(`${exchange} ${sym} median thinner ±2% depth`, md, fmt.usd(md), computed("median over incident window")),
         };
@@ -176,7 +176,7 @@ export function buildTools(ctx: ToolContext) {
         per_token: per,
         code_check: exchange !== exchangeOf(ctx.incident.venue) ? undefined : (() => {
           const c = corroborator(m)(ctx.incident);
-          return { corroborated: c.ok, rule: `An 'excused' verdict moves money only if at least half (and at least ${MIN_OTHER_TOKENS}) of the other tokens on the exchange were missing or stale in at least half the incident's runs, or at least ${WIDENING_FACTOR}x wider than their own prior median.` };
+          return { corroborated: c.ok, rule: `An 'excused' verdict moves money only if at least half (and at least ${MIN_OTHER_TOKENS}) of the other tokens on the exchange were missing or stale in at least half the incident's runs and at least ${WIDENING_FACTOR}x as often as in the ${BASELINE_HOURS} hours before, or at least ${WIDENING_FACTOR}x wider than their own prior median.`, basis: c.basis };
         })(),
       };
     }),
@@ -203,7 +203,9 @@ export function buildTools(ctx: ToolContext) {
         const c = classify(s, o, m, mid);
         return {
           venue: o.venue,
-          status: c.status,
+          // Not listed while Kept was sampling counts as a breach in the scorer, so it does here too.
+          status: s ? c.status : "breach",
+          ...(s ? {} : { note: "not listed by CoinGecko in this run; the scorer counts that as a breach while Kept was sampling" }),
           spread: s?.spread_pct == null ? null : F.ref(`${o.venue} spread at midpoint`, s.spread_pct, fmt.pct(s.spread_pct), src),
           thinner_side_depth: s?.depth_up_usd == null || s?.depth_down_usd == null ? null : F.ref(`${o.venue} thinner ±2% depth at midpoint`, Math.min(s.depth_up_usd, s.depth_down_usd), fmt.usd(Math.min(s.depth_up_usd, s.depth_down_usd)), src),
         };
