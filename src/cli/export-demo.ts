@@ -11,6 +11,7 @@
  *  - investigations, reports and settlement ledgers, the public Squads addresses, and the agent's notices and log.
  * No secrets live in data/ (keys are in keys/ and .env), and raw URLs are stored with keys stripped.
  */
+import { homedir } from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
@@ -28,7 +29,9 @@ if (out === resolve(DATA_DIR)) throw new Error("--out must differ from the live 
 const src = new DatabaseSync(join(DATA_DIR, "kept.sqlite"), { readOnly: true });
 const last = (src.prepare(`SELECT max(sampled_at) t FROM tickers`).get() as any).t as string;
 const to = opt("--to") ?? new Date(Date.parse(last) + 1000).toISOString();
-const from = opt("--from") ?? new Date(Date.parse(to) - Number(opt("--hours") ?? 24) * 3600_000).toISOString();
+// Start at a UTC midnight (a settlement-period boundary), so the window holds whole periods and their reports.
+const DAY = 24 * 3600_000;
+const from = opt("--from") ?? new Date(Math.floor((Date.parse(to) - Number(opt("--hours") ?? 24) * 3600_000) / DAY) * DAY).toISOString();
 src.close();
 
 rmSync(out, { recursive: true, force: true });
@@ -76,7 +79,12 @@ db.close();
 
 for (const d of ["investigations", "reports", "settlements"]) if (existsSync(join(DATA_DIR, d))) cpSync(join(DATA_DIR, d), join(out, d), { recursive: true });
 // Public multisig addresses (no keys) and what the agent did and said, so the replay shows the loop and the chain.
-for (const f of ["squads-devnet.json", "notices.log", "agent.log", "heartbeat.json", "anchors.jsonl", "anchors-published.jsonl"]) if (existsSync(join(DATA_DIR, f))) cpSync(join(DATA_DIR, f), join(out, f));
+for (const f of ["squads-devnet.json", "notices.log", "agent.log", "heartbeat.json", "anchors.jsonl", "anchors-published.jsonl"]) {
+  if (!existsSync(join(DATA_DIR, f))) continue;
+  // Logs are committed with the demo: local paths in stack traces become relative.
+  if (f.endsWith(".log")) writeFileSync(join(out, f), readFileSync(join(DATA_DIR, f), "utf8").split(ROOT).join(".").split(homedir()).join("~"));
+  else cpSync(join(DATA_DIR, f), join(out, f));
+}
 // Investigations of incidents outside the window would point at samples the replay does not have.
 const idir = join(out, "investigations");
 if (existsSync(idir))
@@ -94,7 +102,9 @@ if (existsSync(rdir))
       const [a, b] = f.replace(/\.json$/, "").split("_").map((x) => x.replace(/T(\d{2})(\d{2})(\d{2})(\d{3})Z/, "T$1:$2:$3.$4Z"));
       // A period ends at the slot after its last sample, so allow one interval past `to`.
       // Reports from before version 2 don't cite every input, so verify can't fully check them: leave them out.
-      if (a < from || b > new Date(Date.parse(to) + 5 * 60_000).toISOString() || (JSON.parse(readFileSync(join(rdir, m, f), "utf8")).version ?? 1) < 2) rmSync(join(rdir, m, f));
+      const why = a < from ? `starts before ${from}` : b > new Date(Date.parse(to) + 5 * 60_000).toISOString() ? `ends after ${to}` : (JSON.parse(readFileSync(join(rdir, m, f), "utf8")).version ?? 1) < 2 ? "format version 1" : "";
+      if (why) { rmSync(join(rdir, m, f)); console.log(`report left out: ${m}/${f} (${why})`); }
+      else console.log(`report kept:     ${m}/${f}${Date.parse(b) - Date.parse(a) === DAY && Date.parse(a) % DAY === 0 ? " (a settlement period)" : " (a preview window)"}`);
     }
 
 // What the remaining reports cite: raw responses (e.g. other tokens' tickers a corroboration read) and
