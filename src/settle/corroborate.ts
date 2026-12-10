@@ -1,14 +1,15 @@
 /**
  * Code-side check on an "excused" verdict. Claude's classification only moves money when the
  * stored evidence independently supports an excuse the mandate allows:
- *  - exchange-wide degradation: at least half (and at least three) of the other tokens Kept samples
- *    on the same exchange were stale, missing, or at least twice as wide as their own prior
- *    median during the incident window; or
- *  - a market move: SOL or BTC moved at least the mandate's threshold over an hour inside the window.
+ *  exchange-wide degradation: at least half (and at least three) of the other tokens Kept samples
+ *  on the same exchange were stale, missing, or at least twice as wide as their own prior median
+ *  during the incident window.
+ * Market moves are not corroborated here: the scorer already excuses each slot in which SOL or BTC
+ * moved past the mandate's threshold, from the cited prices, so the breach slots left in an incident
+ * are by construction outside such moves.
  * Otherwise the verdict is treated as needing a human. News text never counts as corroboration.
  */
 import { db } from "../store.ts";
-import { loadMarketContext } from "../sla/load.ts";
 import { median } from "../sla/score.ts";
 import type { Mandate, Outage } from "../sla/types.ts";
 
@@ -72,18 +73,11 @@ export function corroborator(m: Mandate): Corroborator {
     if (x.total >= MIN_OTHER_TOKENS && x.share >= EXCHANGE_WIDE_SHARE)
       return { ok: true, basis: `${x.degraded} of ${x.total} other tokens on ${ex} were stale or at least ${WIDENING_FACTOR}x wider than usual during the incident` };
 
-    const thr = m.excuses.market_move_pct_1h;
-    if (thr) {
-      const ctx = loadMarketContext(start, end);
-      let worst = 0;
-      for (let t = start; t < end; t += m.sample_interval_min * 60_000) worst = Math.max(worst, ctx.marketMove1h(t) ?? 0);
-      if (worst >= thr) return { ok: true, basis: `SOL or BTC moved ${worst.toFixed(1)}% in an hour during the incident (threshold ${thr}%)` };
-    }
     return {
       ok: false,
       basis: x.total
-        ? `only ${x.degraded} of ${x.total} other tokens on ${ex} were degraded, and no market move reached the threshold`
-        : `no other token on ${ex} to compare with, and no market move reached the threshold`,
+        ? `only ${x.degraded} of ${x.total} other tokens on ${ex} were degraded (needs half and at least ${MIN_OTHER_TOKENS})`
+        : `no other token on ${ex} to compare with`,
     };
   };
 }
