@@ -95,6 +95,16 @@ export function loadOrCreateKey(name: string): Keypair {
   return k;
 }
 
+const KEY_FILES = { approverA: "approver-a-devnet", approverB: "approver-b-devnet", agent: "agent-devnet", payee: "mm-payee-devnet" } as const;
+
+/**
+ * Load one role's key and nothing else. The agent's code path (proposePayment) reads only the agent key, so
+ * the process that proposes never holds an approver key. On this devnet demo all keys sit in ./keys on one
+ * machine; for real use the two approvers are separate people's wallets (for example in the Squads app).
+ */
+export const keyFor = (role: keyof typeof KEY_FILES) => loadOrCreateKey(KEY_FILES[role]);
+
+/** All four devnet keys: only for `npm run squads -- setup | keys`. */
 export const keys = () => ({
   /** Pays for setup and is approver A. Fund this one from https://faucet.solana.com. */
   approverA: loadOrCreateKey("approver-a-devnet"),
@@ -209,7 +219,7 @@ export interface Proposed { transactionIndex: string; createSig: string; proposa
 /** Agent-signed: create the vault transaction and its proposal. Needs only Initiate permission. */
 export async function proposePayment(s: SquadsState, amountMicro: bigint, memo: string): Promise<Proposed> {
   const conn = await connection();
-  const { agent } = keys();
+  const agent = keyFor("agent");
   const multisigPda = new PublicKey(s.multisig);
   const ms = await multisig.accounts.Multisig.fromAccountAddress(conn, multisigPda);
   const transactionIndex = BigInt(ms.transactionIndex.toString()) + 1n;
@@ -232,8 +242,7 @@ export type Signer = "a" | "b" | "agent";
 /** Human approval. Called with "agent" it demonstrates that the agent's vote is refused on chain. */
 export async function approve(s: SquadsState, index: bigint, who: Signer): Promise<string> {
   const conn = await connection();
-  const k = keys();
-  const member = who === "a" ? k.approverA : who === "b" ? k.approverB : k.agent;
+  const member = keyFor(who === "a" ? "approverA" : who === "b" ? "approverB" : "agent");
   const sig = await multisig.rpc.proposalApprove({ connection: conn, feePayer: member, member, multisigPda: new PublicKey(s.multisig), transactionIndex: index, memo: "Kept settlement approval" });
   await conn.confirmTransaction(sig, "confirmed");
   return sig;
@@ -241,7 +250,7 @@ export async function approve(s: SquadsState, index: bigint, who: Signer): Promi
 
 export async function execute(s: SquadsState, index: bigint): Promise<string> {
   const conn = await connection();
-  const { approverA } = keys();
+  const approverA = keyFor("approverA");
   const sig = await multisig.rpc.vaultTransactionExecute({ connection: conn, feePayer: approverA, multisigPda: new PublicKey(s.multisig), transactionIndex: index, member: approverA.publicKey });
   await conn.confirmTransaction(sig, "confirmed");
   return sig;
