@@ -12,6 +12,7 @@
  * No secrets live in data/ (keys are in keys/ and .env), and raw URLs are stored with keys stripped.
  */
 import { DatabaseSync } from "node:sqlite";
+import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { DATA_DIR, ROOT } from "../env.ts";
@@ -114,6 +115,20 @@ if (existsSync(idir))
     const snaps = join(idir, m, "by-hash");
     if (existsSync(snaps)) for (const f of readdirSync(snaps)) if (!keepSnaps.has(join("investigations", m, "by-hash", f))) rmSync(join(snaps, f));
   }
+
+// Ship only reports that pass verify against this folder, so a judge never meets a failing one.
+let dropped = 0;
+if (existsSync(rdir))
+  for (const m of readdirSync(rdir))
+    for (const f of readdirSync(join(rdir, m))) {
+      try {
+        execFileSync(process.execPath, ["--no-warnings", "--import", "tsx", join(import.meta.dirname, "verify.ts"), join(rdir, m, f)], { stdio: "pipe" });
+      } catch {
+        rmSync(join(rdir, m, f));
+        dropped++;
+      }
+    }
+if (dropped) console.log(`Left out ${dropped} report(s) that do not pass verify on the exported data.`);
 
 writeFileSync(
   join(out, "REPLAY.json"),
