@@ -37,7 +37,7 @@ import { balanceOf, scoreInventory, type InventoryScore } from "../sla/inventory
 import { matchPools, normalizeTickers } from "../collector/normalize.ts";
 import { BASELINE_HOURS, decide, exchangeOf, windowsFromResponses, type TickersResponse } from "../settle/corroborate.ts";
 import { contextFromPrices } from "../sla/load.ts";
-import { chainProblems, readAnchors } from "../anchor.ts";
+import { chainProblems, fileTime, readAnchors } from "../anchor.ts";
 import type { Sample } from "../sla/types.ts";
 
 const args = process.argv.slice(2);
@@ -156,9 +156,18 @@ const retainer = BigInt(Math.round(p.retainer_usdc * 1e6));
 const expected = (retainer * BigInt(Math.floor(p.fraction * 1_000_000))) / 1_000_000n;
 ok(BigInt(p.payable_micro as unknown as string) === expected, `payable ${fromMicro(BigInt(p.payable_micro as unknown as string)).toFixed(6)} USDC = floor(retainer × ${(p.fraction * 100).toFixed(4)}%)`);
 
-/** Raw files stored for a coin folder (or "_") whose fetch time is inside [from, to), from the file names. */
+/**
+ * Raw files stored for a coin folder (or "_") whose fetch time is inside [from, to), from the file names:
+ * those on disk and those the evidence chain lists. A file the chain lists but the disk lacks still counts,
+ * so deleting a run's responses cannot hide it from the completeness checks.
+ */
 function rawFilesOnDisk(coinDir: string, kind: RegExp, from: number, to: number): string[] {
   const out: string[] = [];
+  for (const p of runOfFile.keys()) {
+    const parts = p.split("/");
+    const t = fileTime(p);
+    if (parts[2] === coinDir && kind.test(parts[3] ?? "") && t !== null && t >= from && t + 1000 <= to) out.push(p);
+  }
   for (let d = Date.parse(new Date(from).toISOString().slice(0, 10)); d < to; d += 86_400_000) {
     const day = new Date(d).toISOString().slice(0, 10);
     const dir = join(BASE, "raw", day, coinDir);
@@ -171,7 +180,7 @@ function rawFilesOnDisk(coinDir: string, kind: RegExp, from: number, to: number)
       if (t >= from && t + 1000 <= to) out.push(join("raw", day, coinDir, f));
     }
   }
-  return out;
+  return [...new Set(out)];
 }
 function otherCoinDirs(): string[] {
   const s = new Set<string>();
