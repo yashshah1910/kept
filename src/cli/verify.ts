@@ -187,6 +187,8 @@ function otherCoinDirs(): string[] {
   const s = new Set<string>();
   const root = join(BASE, "raw");
   if (existsSync(root)) for (const day of readdirSync(root)) for (const c of readdirSync(join(root, day))) if (c !== "_" && c !== r.mandate.coin_id) s.add(c);
+  // And every token the evidence chain lists, so deleting a token's folder cannot take it out of the count.
+  for (const p of runOfFile.keys()) { const c = p.split("/")[2]; if (c && c !== "_" && c !== r.mandate.coin_id) s.add(c); }
   return [...s];
 }
 

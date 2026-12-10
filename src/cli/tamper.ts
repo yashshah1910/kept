@@ -97,7 +97,18 @@ function dropRun(r: Report, slot: string): string[] {
   return gone;
 }
 
-const FORGERIES: Record<string, { what: string; apply: (r: Report, tmp: string) => void; needsPublishedHeads?: boolean }> = {
+/** Other tokens' first-page tickers files in the tree (a demo export ships only what its reports cite). */
+function otherTokenFiles(r: Report, tmp: string): string[] {
+  const files: string[] = [];
+  for (const day of readdirSync(join(tmp, "raw")))
+    for (const coin of readdirSync(join(tmp, "raw", day)))
+      if (coin !== "_" && coin !== r.mandate.coin_id)
+        for (const f of readdirSync(join(tmp, "raw", day, coin))) if (/-tickers_p1\.json\.gz$/.test(f)) files.push(join("raw", day, coin, f));
+  return files;
+}
+const needOtherTokens = (r: Report, tmp: string) => (otherTokenFiles(r, tmp).length ? null : "this data folder holds no other token's responses to misuse");
+
+const FORGERIES: Record<string, { what: string; apply: (r: Report, tmp: string) => void; needsPublishedHeads?: boolean; skip?: (r: Report, tmp: string) => string | null }> = {
   edit: {
     what: "rewrite the stored CoinGecko responses behind the breaches so the venues look healthy, re-hash them",
     apply: editResponses,
@@ -130,6 +141,7 @@ const FORGERIES: Record<string, { what: string; apply: (r: Report, tmp: string) 
   },
   relabel: {
     what: "forged 'excused' verdicts corroborated by other tokens' real responses relabelled as fake coins fetched just before",
+    skip: needOtherTokens,
     apply: (r, tmp) => {
       FORGERIES.verdict.apply(r, tmp);
       // Real stored tickers files of other tokens, cited under made-up coins and an earlier time, so each looks
@@ -155,6 +167,7 @@ const FORGERIES: Record<string, { what: string; apply: (r: Report, tmp: string) 
   },
   plant: {
     what: "plant other tokens' responses, rewritten as three coins' earlier baseline, then cite them for a forged verdict",
+    skip: needOtherTokens,
     apply: (r, tmp) => {
       FORGERIES.verdict.apply(r, tmp);
       const day = r.period.start.slice(0, 10);
@@ -196,7 +209,7 @@ const FORGERIES: Record<string, { what: string; apply: (r: Report, tmp: string) 
     apply: (r) => { dropRun(r, r.context!.monitor_slots.at(-1)!); },
   },
   deleterun: {
-    what: "drop the run in the middle of the longest outage, and delete its responses from disk, to split the outage under the limit",
+    what: "drop the run in the middle of the longest outage and delete its responses from disk, so that slot reads as no data and shortens the outage",
     apply: (r, tmp) => {
       const v = [...r.score.venues].sort((a, b) => (b.longest_outage_min ?? 0) - (a.longest_outage_min ?? 0))[0];
       const breach = v.slots.filter((s) => s.status === "breach").map((s) => s.slot);
@@ -290,13 +303,15 @@ try {
 }
 const before = JSON.parse(original) as Report;
 console.log(`Original: ${fromMicro(BigInt(before.score.payout.payable_micro as unknown as string)).toFixed(2)} USDC payable; verify passes it.\n`);
-let missed = 0, raising = 0, open = 0;
+let missed = 0, raising = 0, open = 0, skipped = 0;
 for (const [name, f] of Object.entries(FORGERIES)) {
   const r = JSON.parse(original) as Report;
   if (!r.context) { console.error("report has no scoring context; make a fresh one with npm run settle"); process.exit(2); }
   for (const rel of touched) { rmSync(join(tmp, rel), { force: true }); symlinkSync(join(base, rel), join(tmp, rel)); }
   touched.clear();
   if (chainText !== null) writeFileSync(join(tmp, "anchors.jsonl"), chainText);
+  const skipWhy = f.skip?.(r, tmp);
+  if (skipWhy) { skipped++; console.log(`skip    ${name.padEnd(10)} ${f.what}\n            not tried: ${skipWhy}\n`); continue; }
   f.apply(r, tmp);
   const samples = new Map<string, Sample[]>();
   for (const v of r.score.venues) samples.set(v.venue, v.slots.flatMap((s) => (s.sample ? [s.sample] : [])));
@@ -336,7 +351,7 @@ console.log(
   missed
     ? `${missed} forgery(ies) got past verify.`
     : open
-      ? `Every forgery that can be caught today was caught (${raising} of ${Object.keys(FORGERIES).length} would have raised pay on this report). ${open} can only be caught once evidence-chain heads are published on devnet.`
-      : `Every forgery was caught (${raising} of ${Object.keys(FORGERIES).length} would have raised pay on this report).`,
+      ? `Every forgery that can be caught today was caught (${raising} of ${Object.keys(FORGERIES).length - skipped} tried would have raised pay on this report). ${open} can only be caught once evidence-chain heads are published on devnet.`
+      : `Every forgery was caught (${raising} of ${Object.keys(FORGERIES).length - skipped} tried would have raised pay on this report).`,
 );
 process.exit(missed ? 1 : 0);
