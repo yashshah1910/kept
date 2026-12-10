@@ -1,0 +1,13 @@
+# Tokens the collector samples every 5 minutes.
+# coin_id is the CoinGecko API id; mint is the Solana SPL mint.
+tokens:
+  - { coin_id: kamino, symbol: KMNO, mint: KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS }
+  - { coin_id: jito-governance-token, symbol: JTO, mint: jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL }
+  - { coin_id: drift-protocol, symbol: DRIFT, mint: DriFtupJYLTosbwoN8koMbEYSx54aFAVLddWsbksjwg7 }
+  - { coin_id: wormhole, symbol: W, mint: 85VBFQZC9TZkfaptBWjvUw7YbZjy52A6mjtPGjstQAmQ }
+  - { coin_id: tensor, symbol: TNSR, mint: TNSRxcUxoT9xBG3de7PiJyTDYu7kskLqcpddxnEJAS6 }
+  - { coin_id: sanctum-2, symbol: CLOUD, mint: CLoUDKc4Ane7HeQcPpE3YHnznRxhMimJ4MyaUqyHFzAu }
+  - { coin_id: pyth-network, symbol: PYTH, mint: HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3 }
+  - { coin_id: raydium, symbol: RAY, mint: 4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R }
+  - { coin_id: orca, symbol: ORCA, mint: orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE }
+  - { coin_id: jupiter-exchange-solana, symbol: JUP, mint: JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN }

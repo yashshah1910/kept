@@ -1,0 +1,25 @@
+{
+  "name": "kept",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kept holds a token's market maker to its contract: spread, depth and uptime from CoinGecko data, investigated by Claude, paid through Squads only for the hours delivered.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "collect": "node --no-warnings=ExperimentalWarning --import tsx src/collector/run.ts",
+    "collect:loop": "node --no-warnings=ExperimentalWarning --import tsx src/collector/run.ts --loop",
+    "test": "node --no-warnings=ExperimentalWarning --import tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
+  }
+}
