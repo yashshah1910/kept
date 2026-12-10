@@ -72,11 +72,12 @@ test("slot grid covers [start, end) on interval boundaries", () => {
   assert.equal(slotGrid(T0 + 2 * MIN, T0 + 10 * MIN, 5).length, 1);
 });
 
-test("outages: consecutive breaches join, no_data bridges without adding time, ok ends", () => {
+test("outages: consecutive breaches join, a no_data gap inside one counts toward its length, ok ends", () => {
   const mk = (st: SlotResult["status"][]): SlotResult[] => st.map((status, i) => ({ slot: new Date(T0 + i * 5 * MIN).toISOString(), status, reasons: [] }));
   const o = findOutages("v", mk(["ok", "breach", "breach", "no_data", "breach", "ok", "breach", "excused", "breach"]), 5);
   assert.equal(o.length, 3);
-  assert.deepEqual(o.map((x) => x.minutes), [15, 5, 5]);
+  assert.deepEqual(o.map((x) => x.minutes), [20, 5, 5], "the gap can't shorten the outage");
+  assert.deepEqual(o.map((x) => x.slots), [3, 1, 1]);
   assert.equal(o[0].start, new Date(T0 + 5 * MIN).toISOString());
   assert.equal(o[0].end, new Date(T0 + 25 * MIN).toISOString());
   assert.equal(findOutages("v", mk(["breach", "breach"]), 5)[0].minutes, 10, "open run at period end is closed");

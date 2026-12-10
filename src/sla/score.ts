@@ -60,12 +60,16 @@ export function classify(
   return { status: "breach", reasons };
 }
 
-/** Maximal runs of breach slots. no_data slots inside a run neither break it nor add time. ok/excused end it. */
+/**
+ * Maximal runs of breach slots. ok/excused end a run; no_data slots inside one do not break it, and the
+ * outage lasts from its first breach to the end of its last, so a gap in the data (a collector restart,
+ * or a run deleted from the evidence) cannot shorten an outage under the mandate's limit.
+ */
 export function findOutages(venue: string, slots: SlotResult[], intervalMin: number): Outage[] {
   const out: Outage[] = [];
   let cur: { start: number; last: number; n: number } | null = null;
   const close = () => {
-    if (cur) out.push({ venue, start: iso(cur.start), end: iso(cur.last + intervalMin * MIN), minutes: cur.n * intervalMin, slots: cur.n });
+    if (cur) out.push({ venue, start: iso(cur.start), end: iso(cur.last + intervalMin * MIN), minutes: (cur.last + intervalMin * MIN - cur.start) / MIN, slots: cur.n });
     cur = null;
   };
   for (const s of slots) {
