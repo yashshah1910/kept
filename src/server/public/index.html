@@ -114,6 +114,7 @@ dialog button { font: inherit; background: none; border: 1px solid var(--rule); 
   <header class="top">
     <div class="brand"><h1>Kept</h1><span>holds your market maker to the contract</span></div>
     <select id="mandate" aria-label="Mandate"></select>
+    <select id="view" aria-label="Settlement period"><option value="current">Current period so far</option><option value="closed">Last closed period</option></select>
     <span class="pill illus" id="illus" hidden>Illustrative terms</span>
     <span class="pill illus" id="replay" hidden title="Recorded CoinGecko data, replayed. Not live.">Replay</span>
     <span class="beat" id="beat"><i></i>loading…</span>
@@ -196,13 +197,14 @@ async function openRaw(fetchId, rank) {
 async function load() {
   const mandates = await fetch("/api/mandates").then((r) => r.json());
   const sel = $("#mandate");
-  if (!sel.options.length) { sel.innerHTML = mandates.map((m) => `<option>${esc(m)}</option>`).join(""); sel.onchange = render; }
+  if (!sel.options.length) { sel.innerHTML = mandates.map((m) => `<option>${esc(m)}</option>`).join(""); sel.onchange = render; $("#view").onchange = render; }
   await render();
   renderLeague();
 }
 
 async function render() {
-  const d = await fetch(`/api/overview?mandate=${encodeURIComponent($("#mandate").value)}`).then((r) => r.json());
+  const d = await fetch(`/api/overview?mandate=${encodeURIComponent($("#mandate").value)}&view=${$("#view").value}`).then((r) => r.json());
+  $("#view").querySelector('[value="closed"]').disabled = !d.closed_available;
   if (d.error) { $("#stats").innerHTML = `<div class="empty">${esc(d.error)}</div>`; return; }
   const m = d.mandate, f = d.final, b = d.base;
   $("#illus").hidden = !m.illustrative; $("#disclaimer").hidden = !m.illustrative;
@@ -220,7 +222,8 @@ async function render() {
   ].map(([k, v, s]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
   renderFeed(d); renderGrid(d); renderHeat(f, m); renderIncidents(d); renderInventory(d); renderSettle(d);
   $("#hash").textContent = `period ${hhmm(f.period.start)} → ${hhmm(f.period.end)}`;
-  if (d.period) $("#settlesub").textContent = `Payable retainer for the current ${d.period.hours}h settlement period so far (${hhmm(d.period.period_start)} → ${hhmm(d.period.period_end)} UTC, scored ${hhmm(d.period.start)} → ${hhmm(d.period.end)}), after corroborated verdicts. Each period is settled once it closes. The agent can only propose the payment in Squads; two humans approve.`;
+  if (d.period && d.view === "closed") $("#settlesub").textContent = `Payable retainer for the closed ${d.period.hours}h period ${hhmm(d.period.period_start)} → ${hhmm(d.period.period_end)} UTC (scored ${hhmm(d.period.start)} → ${hhmm(d.period.end)}), after corroborated verdicts. This is the period the agent settles: its notice says whether it proposed the payment or what blocks it.`;
+  else if (d.period) $("#settlesub").textContent = `Payable retainer for the current ${d.period.hours}h settlement period so far (${hhmm(d.period.period_start)} → ${hhmm(d.period.period_end)} UTC, scored ${hhmm(d.period.start)} → ${hhmm(d.period.end)}), after corroborated verdicts. Each period is settled once it closes. The agent can only propose the payment in Squads; two humans approve.`;
 }
 
 let showAll = false;

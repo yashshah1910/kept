@@ -12,7 +12,7 @@ import { db } from "../store.ts";
 import { loadTokens } from "../config.ts";
 import { listMandates, loadMandate } from "../sla/mandate.ts";
 import { standardMandate } from "../sla/standard.ts";
-import { buildReport, currentPeriod, defaultPeriod, type Report } from "../report.ts";
+import { buildReport, closedPeriods, currentPeriod, defaultPeriod, type Report } from "../report.ts";
 import { fromMicro, isWashLike } from "../sla/score.ts";
 import { verdictOverrides } from "../settle/plan.ts";
 import { corroborator } from "../settle/corroborate.ts";
@@ -99,10 +99,12 @@ function latestGrid(m: Mandate) {
   };
 }
 
-function overview(id: string) {
+function overview(id: string, view: "current" | "closed" = "current") {
   const m = loadMandate(id);
-  // The open settlement period so far (from the first sample if collection began inside it).
-  const cur = currentPeriod(m);
+  // The open settlement period so far (from the first sample if collection began inside it), or the
+  // latest closed one: what the agent settled or is waiting on.
+  const lastClosed = closedPeriods(m).at(-1);
+  const cur = view === "closed" && lastClosed ? { ...lastClosed, periodStart: lastClosed.start, periodEnd: lastClosed.end } : currentPeriod(m);
   const { start, end } = cur;
   const base = buildReport(m, start, end);
   const items = investigationsFor(m, base);
@@ -122,6 +124,8 @@ function overview(id: string) {
     grid: latestGrid(m),
     ledger: existsSync(ledgerP) ? JSON.parse(readFileSync(ledgerP, "utf8")) : {},
     squads: loadState(),
+    view: view === "closed" && lastClosed ? "closed" : "current",
+    closed_available: !!lastClosed,
     period: { start: new Date(start).toISOString(), end: new Date(end).toISOString(), period_start: new Date(cur.periodStart).toISOString(), period_end: new Date(cur.periodEnd).toISOString(), hours: m.settlement_period_hours ?? 24 },
     notices: readNotices(25),
     inventory: final.inventory ? { ...final.inventory, series: final.inventory.series.slice(-288) } : null,
@@ -194,7 +198,8 @@ createServer((req, res) => {
     if (u.pathname === "/api/overview") {
       const id = u.searchParams.get("mandate") ?? listMandates()[0];
       if (!/^[a-z0-9-]+$/.test(id)) return send(res, 400, '{"error":"bad mandate id"}');
-      return send(res, 200, cached(`ov:${id}`, 30_000, () => overview(id)));
+      const view = u.searchParams.get("view") === "closed" ? "closed" : "current";
+      return send(res, 200, cached(`ov:${id}:${view}`, 30_000, () => overview(id, view)));
     }
     if (u.pathname === "/api/league") return send(res, 200, cached("league", 120_000, league));
     if (u.pathname === "/api/raw") {
