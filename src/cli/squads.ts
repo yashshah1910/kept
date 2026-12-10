@@ -24,7 +24,7 @@ try {
       console.log(JSON.stringify(s, null, 2));
       // Public addresses only. Pasting them into the mandate pins the contract to this multisig, and
       // `verify --chain` then refuses any state file that names a different one.
-      console.log(`\nPaste into the mandate's squads: block to pin it to this multisig:\n  multisig: "${s.multisig}"\n  vault_index: ${s.vaultIndex}\n  payee: "${s.payee}"\n  usdc_mint: "${s.usdcMint}"`);
+      console.log(`\nPaste into the mandate's squads: block to pin it to this multisig:\n  multisig: "${s.multisig}"\n  vault_index: ${s.vaultIndex}\n  payee: "${s.payee}"\n  usdc_mint: "${s.usdcMint}"\n  agent: "${s.members.find((x) => /agent/i.test(x.role))?.pubkey ?? ""}"`);
       break;
     }
     case "info": {

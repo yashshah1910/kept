@@ -62,3 +62,4 @@ squads:
   vault_index: 0
   payee: ""
   usdc_mint: ""
+  agent: ""                  # the agent's key: verify --chain reads evidence-chain heads signed by it

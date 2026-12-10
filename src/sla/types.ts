@@ -64,7 +64,8 @@ export interface Mandate {
     /** Shown with the figures: what these wallets are. */
     note?: string;
   };
-  squads?: { cluster: "devnet"; multisig: string; vault_index: number; payee: string; usdc_mint: string };
+  /** agent: the key allowed to initiate proposals and publish evidence-chain heads. */
+  squads?: { cluster: "devnet"; multisig: string; vault_index: number; payee: string; usdc_mint: string; agent?: string };
 }
 
 /** One venue observation from one CoinGecko tickers response. */

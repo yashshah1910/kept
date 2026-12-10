@@ -6,6 +6,7 @@
  * Solana gave it, fixes every raw response of every run up to it. Files fabricated later cannot be added to
  * those runs, and a rewritten chain cannot be re-published with an earlier block time.
  */
+import * as multisig from "@sqds/multisig";
 import { PublicKey, Transaction, TransactionInstruction, sendAndConfirmTransaction } from "@solana/web3.js";
 import { connection, keyFor, MEMO_PROGRAM_ID, type SquadsState } from "./squads.ts";
 import { anchorMemo, parseAnchorMemo, type AnchorLine } from "../anchor.ts";
@@ -26,10 +27,22 @@ export interface PublishedAnchor { run: number; at: string; head: string; sig: s
 
 export const agentKeyOf = (s: SquadsState) => s.members.find((m) => /agent/i.test(m.role))?.pubkey;
 
-/** Every kept:anchor memo the given key signed on devnet (newest `limit` of its transactions). */
-export async function publishedAnchors(signer: string, limit = 1000): Promise<PublishedAnchor[]> {
+/** The multisig's members as the chain has them (pubkeys). */
+export async function multisigMembers(addr: string): Promise<string[]> {
+  const ms = await multisig.accounts.Multisig.fromAccountAddress(await connection(), new PublicKey(addr));
+  return ms.members.map((m: any) => m.key.toBase58());
+}
+
+/** Every kept:anchor memo the given key signed on devnet (all of its transactions, newest first, paged). */
+export async function publishedAnchors(signer: string, maxTx = 50_000): Promise<PublishedAnchor[]> {
   const conn = await connection();
-  const sigs = await conn.getSignaturesForAddress(new PublicKey(signer), { limit });
+  const sigs: Awaited<ReturnType<typeof conn.getSignaturesForAddress>> = [];
+  for (let before: string | undefined; sigs.length < maxTx; ) {
+    const page = await conn.getSignaturesForAddress(new PublicKey(signer), { limit: 1000, before });
+    sigs.push(...page);
+    if (page.length < 1000) break;
+    before = page.at(-1)!.signature;
+  }
   const out: PublishedAnchor[] = [];
   for (const s of sigs) {
     if (s.err || !s.memo?.includes("kept:anchor")) continue;
@@ -47,12 +60,16 @@ export async function publishedAnchors(signer: string, limit = 1000): Promise<Pu
 }
 
 /**
- * Pure: check a chain against published heads. A published head must equal the chain's head at that run.
- * A run counts as anchored when some published head at or after it landed within ANCHOR_LAG_MS of the run.
+ * Pure: check a chain against published heads. Every head the key ever published for a run up to the
+ * chain's last must be the chain's head at that run: a run number the chain lacks, or a different head,
+ * is a conflict (a rebuilt or renumbered chain). Heads for later runs are from after this copy was made.
+ * A run counts as anchored when some published head at or after it landed within ANCHOR_LAG_MS of the
+ * run's time, which the chain ties to its files' names.
  */
 export function checkAgainstPublished(lines: AnchorLine[], published: PublishedAnchor[]) {
   const byRun = new Map(lines.map((l) => [l.run, l]));
-  const conflicts = published.filter((p) => byRun.has(p.run) && byRun.get(p.run)!.head !== p.head);
+  const maxRun = lines.at(-1)?.run ?? 0;
+  const conflicts = published.filter((p) => p.run <= maxRun && (byRun.get(p.run)?.head !== p.head || byRun.get(p.run)?.at !== p.at));
   const anchored = (run: number) => {
     const l = byRun.get(run);
     if (!l) return false;

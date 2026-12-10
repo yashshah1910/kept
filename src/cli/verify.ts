@@ -356,9 +356,20 @@ if ((args.includes("--chain") || args.includes("--anchors")) && !chainLines.leng
 if ((args.includes("--chain") || args.includes("--anchors")) && chainLines.length) {
   const { loadState } = await import("../settle/squads.ts");
   const { agentKeyOf, checkAgainstPublished, publishedAnchors, ANCHOR_LAG_MS } = await import("../settle/anchor-chain.ts");
-  const agent = (() => { const s = loadState(BASE); return s ? agentKeyOf(s) : undefined; })();
-  if (!agent) ok(false, "no agent key in squads-devnet.json: cannot look up published evidence-chain heads");
+  // The contract names the agent key; the local state file is only a fallback, and then says so.
+  const st = loadState(BASE);
+  const pinned = r.mandate.squads?.agent || undefined;
+  const local = st ? agentKeyOf(st) : undefined;
+  const agent = pinned ?? local;
+  if (!pinned && local) console.log("       (the mandate does not pin the agent key yet, so the one in squads-devnet.json is taken as given)");
+  if (pinned && local && pinned !== local) ok(false, "squads-devnet.json names a different agent key than the mandate");
+  if (!agent) ok(false, "no agent key in the mandate or squads-devnet.json: cannot look up published evidence-chain heads");
   else {
+    const msAddr = r.mandate.squads?.multisig || st?.multisig;
+    if (msAddr) {
+      const { multisigMembers } = await import("../settle/anchor-chain.ts");
+      ok((await multisigMembers(msAddr)).includes(agent), `the agent key is a member of multisig ${msAddr} on devnet`);
+    }
     const pub = await publishedAnchors(agent);
     const { conflicts, anchored } = checkAgainstPublished(chainLines, pub);
     for (const c of conflicts.slice(0, 3)) console.log(`       run ${c.run}: devnet says head ${c.head.slice(0, 16)}… (${c.sig.slice(0, 16)}…), the chain says otherwise`);
