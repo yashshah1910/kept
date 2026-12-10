@@ -17,9 +17,20 @@ export interface RawResponse<T = unknown> {
   json: T;
 }
 
+/** Set when CoinGecko tells us the key belongs to the other root URL (error 10010 / 10011). */
+let detectedPlan: Plan | undefined;
+
 export function plan(): Plan {
   if (!process.env.COINGECKO_API_KEY) return "public";
+  if (detectedPlan) return detectedPlan;
   return process.env.COINGECKO_PLAN === "pro" ? "pro" : "demo";
+}
+
+/** If the body says the key is for the other plan, switch and report true (caller retries). */
+function switchPlanFromError(body: string): boolean {
+  if (plan() === "demo" && /"error_code":\s*10010/.test(body)) { detectedPlan = "pro"; return true; }
+  if (plan() === "pro" && /"error_code":\s*10011/.test(body)) { detectedPlan = "demo"; return true; }
+  return false;
 }
 
 function base(): string {
@@ -55,10 +66,16 @@ export class HttpError extends Error {
   }
 }
 
-async function get<T>(fullUrl: string, retries = 3): Promise<RawResponse<T>> {
-  const host = new URL(fullUrl).host;
-  const spacing = host === "api.geckoterminal.com" ? GT_PUBLIC_SPACING_MS : SPACING_MS[plan()];
+/** Rebuild a CoinGecko URL for the current plan's root. */
+function reroot(u: string): string {
+  return u.replace(/^https:\/\/(pro-)?api\.coingecko\.com\/api\/v3/, base());
+}
+
+async function get<T>(url: string, retries = 3): Promise<RawResponse<T>> {
+  let fullUrl = url;
   for (let attempt = 0; ; attempt++) {
+    const host = new URL(fullUrl).host;
+    const spacing = host === "api.geckoterminal.com" ? GT_PUBLIC_SPACING_MS : SPACING_MS[plan()];
     await pace(host, spacing);
     const res = await fetch(fullUrl, { headers: { ...headers(), ...(host === "api.geckoterminal.com" ? { accept: "application/json;version=20230302" } : {}) }, signal: AbortSignal.timeout(30_000) });
     const body = await res.text();
@@ -71,6 +88,10 @@ async function get<T>(fullUrl: string, retries = 3): Promise<RawResponse<T>> {
         body,
         json: JSON.parse(body) as T,
       };
+    }
+    if (res.status >= 400 && res.status < 500 && host.endsWith("coingecko.com") && switchPlanFromError(body) && attempt < retries) {
+      fullUrl = reroot(fullUrl);
+      continue;
     }
     if ((res.status === 429 || res.status >= 500) && attempt < retries) {
       await new Promise((r) => setTimeout(r, 20_000 * (attempt + 1)));
