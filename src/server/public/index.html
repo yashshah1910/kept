@@ -142,7 +142,7 @@ dialog button { font: inherit; background: none; border: 1px solid var(--rule); 
 
   <section>
     <h2>Settlement</h2>
-    <p class="sub">Payable retainer for the period so far, after accepted verdicts. The agent can only propose the payment in Squads; two humans approve.</p>
+    <p class="sub" id="settlesub">Payable retainer for the period so far, after accepted verdicts. The agent can only propose the payment in Squads; two humans approve.</p>
     <div class="settle" id="settle"></div>
   </section>
 
@@ -205,6 +205,7 @@ async function render() {
   ].map(([k, v, s]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
   renderGrid(d); renderHeat(f, m); renderIncidents(d); renderInventory(d); renderSettle(d);
   $("#hash").textContent = `period ${hhmm(f.period.start)} → ${hhmm(f.period.end)}`;
+  if (d.period) $("#settlesub").textContent = `Payable retainer for the current ${d.period.hours}h settlement period so far (${hhmm(d.period.period_start)} → ${hhmm(d.period.period_end)} UTC, scored ${hhmm(d.period.start)} → ${hhmm(d.period.end)}), after corroborated verdicts. Each period is settled once it closes. The agent can only propose the payment in Squads; two humans approve.`;
 }
 
 let showAll = false;
@@ -324,7 +325,7 @@ function renderSettle(d) {
         ${s.members.map((x) => `<div>${esc(x.role)}</div><div class="mono">${x.pubkey.slice(0, 6)}…${x.pubkey.slice(-6)} · ${x.permissions.join(", ")}</div>`).join("")}
         <div>Asset</div><div>${esc(s.usdcLabel)}</div></div>` : `<p class="dim">No Squads multisig yet. Run <code>npm run squads -- setup</code> (devnet).</p>`}
       <hr style="border:0;border-top:1px solid var(--rule);margin:14px 0">
-      ${last ? `<div class="kv"><div>Proposal</div><div><a href="https://explorer.solana.com/address/${last.proposal}?cluster=devnet" target="_blank" rel="noopener">#${last.transactionIndex}</a> · $${(Number(last.amountMicro) / 1e6).toFixed(2)}</div><div>Report hash</div><div class="mono">${last.reportSha256}</div><div>Period</div><div class="mono">${esc(last.periodId)}</div></div>` : `<p class="dim">No proposal yet. <code>DRY_RUN=0 npm run settle</code> has the agent propose this period's payment.</p>`}
+      ${last && last.status === "pending" ? `<p class="dim">A proposal for ${esc(last.periodId)} was started and not confirmed; settlement checks the chain before trying again.</p>` : last ? `<div class="kv"><div>Proposal</div><div><a href="https://explorer.solana.com/address/${last.proposal}?cluster=devnet" target="_blank" rel="noopener">#${last.transactionIndex}</a> · $${(Number(last.amountMicro) / 1e6).toFixed(2)}</div><div>Report hash</div><div class="mono">${last.reportSha256}</div><div>Period</div><div class="mono">${esc(last.periodId)}</div></div>` : `<p class="dim">No proposal yet. <code>DRY_RUN=0 npm run settle</code> has the agent propose this period's payment.</p>`}
     </div>`;
 }
 

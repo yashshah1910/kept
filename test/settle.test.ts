@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reclassShift, verdictOverrides } from "../src/settle/plan.ts";
 import { exchangeWideShare } from "../src/settle/corroborate.ts";
+import * as report from "../src/report.ts";
 import { outageSlots, scorePeriod } from "../src/sla/score.ts";
 import { paymentInstructions, MEMO_PROGRAM_ID } from "../src/settle/squads.ts";
 import type { Mandate, Outage, Sample } from "../src/sla/types.ts";
@@ -110,4 +111,12 @@ test("exchange-wide degradation: stale, missing or 2x-wide tokens count; tokens 
     ["e", w([], [[9, false]])], // no baseline: ignored
   ]));
   assert.deepEqual(r, { share: 0.75, degraded: 3, total: 4 });
+});
+
+test("settlement periods align to UTC midnight", () => {
+  const { periodAt } = report;
+  const t = Date.parse("2026-12-10T19:42:00Z");
+  assert.deepEqual(periodAt({ ...m, settlement_period_hours: 24 }, t), { start: Date.parse("2026-12-10T00:00:00Z"), end: Date.parse("2026-12-11T00:00:00Z") });
+  assert.deepEqual(periodAt({ ...m, settlement_period_hours: 6 }, t), { start: Date.parse("2026-12-10T18:00:00Z"), end: Date.parse("2026-12-11T00:00:00Z") });
+  assert.equal(periodAt(m, t).end - periodAt(m, t).start, 24 * 3600_000, "default is daily");
 });

@@ -37,6 +37,30 @@ export function defaultPeriod(m: Mandate): { start: number; end: number } {
   return { start, end };
 }
 
+/** Settlement period containing time t: [start, end), aligned to UTC midnight. */
+export function periodAt(m: Mandate, t: number): { start: number; end: number } {
+  const len = (m.settlement_period_hours ?? 24) * 3600_000;
+  const start = Math.floor(t / len) * len;
+  return { start, end: start + len };
+}
+
+/** The most recent settlement period that has fully elapsed within the collected data, or null. */
+export function latestClosedPeriod(m: Mandate): { start: number; end: number } | null {
+  const r = dataRange(m.coin_id);
+  if (!r.last) return null;
+  const lastSlotEnd = slotStart(Date.parse(r.last), m.sample_interval_min) + m.sample_interval_min * 60_000;
+  const p = periodAt(m, lastSlotEnd - 1);
+  const closed = p.end <= lastSlotEnd ? p : { start: p.start - (p.end - p.start), end: p.start };
+  return closed.end > Date.parse(r.first!) ? closed : null;
+}
+
+/** The open period so far, for the dashboard: from the later of period start and first sample, to the last sample. */
+export function currentPeriod(m: Mandate): { start: number; end: number; periodStart: number; periodEnd: number } {
+  const d = defaultPeriod(m);
+  const p = periodAt(m, d.end - 1);
+  return { start: Math.max(p.start, d.start), end: d.end, periodStart: p.start, periodEnd: p.end };
+}
+
 export function buildReport(m: Mandate, start: number, end: number, excused?: Map<string, Set<string>>): Report {
   const samples = loadSamples(m, start, end);
   const ctx = loadMarketContext(start, end);

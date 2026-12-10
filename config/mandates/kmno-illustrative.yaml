@@ -9,6 +9,7 @@ symbol: KMNO
 mint: KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS
 
 sample_interval_min: 5
+settlement_period_hours: 24   # settle once per UTC day
 uptime_target: 0.95
 max_outage_min: 120          # longest single outage on any venue
 freshness_max_min: 30        # CoinGecko data older than this is not evidence

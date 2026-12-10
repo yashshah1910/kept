@@ -48,9 +48,9 @@ The first sample Kept stored shows why this matters. On 10 Dec 2026 at 19:20 UTC
 
 - The agent's key is a Squads member with **Initiate permission only**. Two human members (threshold 2) hold Vote and Execute. `npm run squads -- approve <i> agent` shows the chain refusing the agent's vote.
 - `DRY_RUN=1` is the default: `npm run settle` prints the plan and proposes nothing until `DRY_RUN=0`.
-- Settlement code refuses any RPC URL without `devnet` in it.
+- Settlement code refuses any RPC endpoint whose genesis hash is not devnet's.
 - Payable never exceeds the retainer and is rounded down.
-- One proposal per period, and none for a period that overlaps a settled one.
+- One proposal per period, and none for a period that overlaps a settled one. Periods are fixed (`settlement_period_hours`, daily by default, aligned to UTC midnight). Before proposing, Kept writes a *pending* ledger entry and searches the multisig's recent vault transactions for a memo naming the period, so a crash or a wiped data folder cannot cause a second payment.
 - An *excused* verdict from Claude moves money only when code corroborates it from stored data: at least half of the other tokens on the same exchange were stale or at least twice as wide as usual at the same time, or SOL or BTC moved past the mandate's threshold. Otherwise it counts as needing a human. News never counts as corroboration.
 - A verdict covers the incident as investigated. If the breach ran on afterwards, the incident is re-investigated and counts as unresolved until then.
 - Unresolved incidents (not investigated, failed, or `needs_human`) block settlement unless a human passes `--accept-unresolved`.
@@ -124,7 +124,8 @@ Results are saved under `data/investigations/`, with the trace, facts and render
 
 ```bash
 npm run squads -- setup         # prints an address to fund with devnet SOL at https://faucet.solana.com, then run again
-npm run settle -- kmno-illustrative                  # dry run: the plan, report hash and memo
+npm run settle -- kmno-illustrative                  # dry run for the latest closed daily period
+npm run settle -- kmno-illustrative --from 2026-12-10T19:20:00Z --to 2026-12-10T22:00:00Z   # or an explicit window
 DRY_RUN=0 npm run settle -- kmno-illustrative        # the agent proposes the payment
 npm run squads -- approve <index> agent              # refused on chain: the agent has no vote
 npm run squads -- approve <index> a

@@ -12,7 +12,7 @@ import { db } from "../store.ts";
 import { loadTokens } from "../config.ts";
 import { listMandates, loadMandate } from "../sla/mandate.ts";
 import { standardMandate } from "../sla/standard.ts";
-import { buildReport, defaultPeriod, type Report } from "../report.ts";
+import { buildReport, currentPeriod, defaultPeriod, type Report } from "../report.ts";
 import { fromMicro, isWashLike } from "../sla/score.ts";
 import { verdictOverrides } from "../settle/plan.ts";
 import { corroborator } from "../settle/corroborate.ts";
@@ -95,7 +95,9 @@ function latestGrid(m: Mandate) {
 
 function overview(id: string) {
   const m = loadMandate(id);
-  const { start, end } = defaultPeriod(m);
+  // The open settlement period so far (from the first sample if collection began inside it).
+  const cur = currentPeriod(m);
+  const { start, end } = cur;
   const base = buildReport(m, start, end);
   const items = investigationsFor(m, base);
   const { excused, unresolved, applied } = verdictOverrides(m, items, corroborator(m));
@@ -113,6 +115,7 @@ function overview(id: string) {
     grid: latestGrid(m),
     ledger: existsSync(ledgerP) ? JSON.parse(readFileSync(ledgerP, "utf8")) : {},
     squads: loadState(),
+    period: { start: new Date(start).toISOString(), end: new Date(end).toISOString(), period_start: new Date(cur.periodStart).toISOString(), period_end: new Date(cur.periodEnd).toISOString(), hours: m.settlement_period_hours ?? 24 },
     inventory: final.inventory ? { ...final.inventory, series: final.inventory.series.slice(-288) } : null,
   };
 }

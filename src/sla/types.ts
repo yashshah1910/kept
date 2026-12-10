@@ -18,6 +18,8 @@ export interface Mandate {
   symbol: string;
   mint: string;
   sample_interval_min: number;
+  /** Settlement period length in hours, aligned to UTC midnight (24 = daily). Default 24. */
+  settlement_period_hours?: number;
   venues: VenueObligation[];
   uptime_target: number;
   /** Longest single outage allowed, minutes. */

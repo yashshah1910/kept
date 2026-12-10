@@ -13,6 +13,8 @@ export function validateMandate(m: Mandate): Mandate {
   need(m.coin_id, "coin_id is required");
   need(m.sample_interval_min > 0, "sample_interval_min must be > 0");
   need(Array.isArray(m.venues) && m.venues.length > 0, "at least one venue");
+  need(m.settlement_period_hours === undefined || (m.settlement_period_hours > 0 && (24 % m.settlement_period_hours === 0 || m.settlement_period_hours % 24 === 0)),
+    "settlement_period_hours must divide a day or be whole days");
   for (const v of m.venues ?? []) {
     need(v.max_spread_bps > 0, `${v.venue}: max_spread_bps must be > 0`);
     need(v.min_depth_2pct_usd >= 0, `${v.venue}: min_depth_2pct_usd must be >= 0`);

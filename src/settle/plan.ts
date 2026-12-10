@@ -2,7 +2,7 @@
  * Settlement planning: score the period, apply accepted investigation verdicts,
  * enforce the guardrails, and produce the exact amount and memo for the proposal.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { DATA_DIR } from "../env.ts";
 import { buildReport, saveReport, type Report } from "../report.ts";
@@ -100,7 +100,7 @@ export function planSettlement(m: Mandate, start: number, end: number, opts: { a
 
 // ---- ledger: one proposal per period ----------------------------------------
 
-export interface LedgerEntry { periodId: string; amountMicro: string; reportSha256: string; transactionIndex: string; proposal: string; createSig: string; proposalSig: string; at: string }
+export interface LedgerEntry { periodId: string; status?: "pending" | "proposed"; amountMicro: string; reportSha256: string; transactionIndex: string; proposal: string; createSig: string; proposalSig: string; at: string }
 
 const ledgerPath = (m: Mandate) => join(DATA_DIR, "settlements", `${m.id}.json`);
 
@@ -109,10 +109,13 @@ export function readLedger(m: Mandate): Record<string, LedgerEntry> {
   return existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : {};
 }
 
-export function writeLedger(m: Mandate, e: LedgerEntry) {
+export function writeLedger(m: Mandate, e: LedgerEntry, opts: { replace?: boolean } = {}) {
   const l = readLedger(m);
-  if (l[e.periodId]) throw new Error(`period ${e.periodId} already has proposal #${l[e.periodId].transactionIndex}`);
+  if (l[e.periodId] && !opts.replace) throw new Error(`period ${e.periodId} already has proposal #${l[e.periodId].transactionIndex}`);
   l[e.periodId] = e;
   mkdirSync(join(DATA_DIR, "settlements"), { recursive: true });
-  writeFileSync(ledgerPath(m), JSON.stringify(l, null, 2));
+  // Write then rename, so a crash never leaves a half-written ledger.
+  const tmp = `${ledgerPath(m)}.tmp`;
+  writeFileSync(tmp, JSON.stringify(l, null, 2));
+  renameSync(tmp, ledgerPath(m));
 }
