@@ -59,7 +59,7 @@ export function verdictOverrides(m: Mandate, items: VerdictInput[], corroborate?
       const body = readFileSync(p);
       sha256 = createHash("sha256").update(body).digest("hex");
       const abs = join(DATA_DIR, "investigations", m.id, "by-hash", `${sha256}.json`);
-      if (!existsSync(abs)) {
+      if (!existsSync(abs) && process.env.KEPT_REPLAY !== "1") {
         mkdirSync(dirname(abs), { recursive: true });
         copyFileSync(p, abs);
       }

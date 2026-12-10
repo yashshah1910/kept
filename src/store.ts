@@ -57,6 +57,8 @@ export function migrate(d: DatabaseSync) {
 
 export function db(path = join(DATA_DIR, "kept.sqlite")): DatabaseSync {
   if (_db) return _db;
+  // A replay (npm run demo on committed demo-data) never writes: the files stay as committed.
+  if (process.env.KEPT_REPLAY === "1") return (_db = new DatabaseSync(path, { readOnly: true }));
   mkdirSync(dirname(path), { recursive: true });
   _db = new DatabaseSync(path);
   _db.exec(SCHEMA);
