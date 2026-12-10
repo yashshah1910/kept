@@ -64,16 +64,24 @@ export async function publishedAnchors(signer: string, maxTx = 50_000): Promise<
  * chain's last must be the chain's head at that run: a run number the chain lacks, or a different head,
  * is a conflict (a rebuilt or renumbered chain). Heads for later runs are from after this copy was made.
  * A run counts as anchored when some published head at or after it landed within ANCHOR_LAG_MS of the
- * run's time, which the chain ties to its files' names.
+ * run's time, which the chain ties to its files' names. Given the period's end, every head published
+ * for a run collected before end + lag must be in the chain, and one at or after the end must match.
  */
-export function checkAgainstPublished(lines: AnchorLine[], published: PublishedAnchor[]) {
+export function checkAgainstPublished(lines: AnchorLine[], published: PublishedAnchor[], periodEnd?: number) {
   const byRun = new Map(lines.map((l) => [l.run, l]));
   const maxRun = lines.at(-1)?.run ?? 0;
-  const conflicts = published.filter((p) => p.run <= maxRun && (byRun.get(p.run)?.head !== p.head || byRun.get(p.run)?.at !== p.at));
+  // A head published for a run up to periodEnd + the lag must be in the chain: a copy cut short before it
+  // (and topped with a head of its own) would otherwise never be compared with the honest one.
+  const mustReach = periodEnd === undefined ? -Infinity : periodEnd + ANCHOR_LAG_MS;
+  const conflicts = published.filter((p) =>
+    p.run <= maxRun || Date.parse(p.at) < mustReach ? byRun.get(p.run)?.head !== p.head || byRun.get(p.run)?.at !== p.at : false,
+  );
+  /** Some published head that the chain matches was collected at or after the period's end. */
+  const reachesEnd = periodEnd === undefined || published.some((p) => byRun.get(p.run)?.head === p.head && Date.parse(p.at) >= periodEnd);
   const anchored = (run: number) => {
     const l = byRun.get(run);
     if (!l) return false;
     return published.some((p) => p.run >= run && byRun.get(p.run)?.head === p.head && p.blockTime <= Date.parse(l.at) + ANCHOR_LAG_MS);
   };
-  return { conflicts, anchored };
+  return { conflicts, anchored, reachesEnd };
 }

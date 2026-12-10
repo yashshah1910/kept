@@ -63,3 +63,21 @@ test("a published head anchors every run up to it if it landed in time; a rewrit
   assert.equal(r2.conflicts.length, 1);
   assert.ok(!r2.anchored(1_000_001), "published days later: not anchored in time");
 });
+
+test("a chain cut short before a head published after the period ended does not pass", () => {
+  const t = (iso: string, plusMs = 0) => Date.parse(iso) + plusMs;
+  const periodEnd = Date.parse("2026-12-10T19:30:00Z");
+  // Honest heads at runs 2 and 3 (run 3 collected after the period's end).
+  const pub = [
+    { run: 2, at: L[1].at, head: L[1].head, sig: "a", blockTime: t(L[1].at, 60_000) },
+    { run: 3, at: L[2].at, head: L[2].head, sig: "b", blockTime: t(L[2].at, 60_000) },
+  ];
+  assert.deepEqual(checkAgainstPublished(L, pub, periodEnd).conflicts, []);
+  assert.ok(checkAgainstPublished(L, pub, periodEnd).reachesEnd);
+  // Forger: edit run 2, stop the chain there, sign a head for the forged run 2.
+  const cut = chain([{ run: 1, at: L[0].at, files: L[0].files }, { run: 2, at: L[1].at, files: [[f("192510"), "EDITED"]] }]);
+  const forgedHead = { run: 2, at: L[1].at, head: cut[1].head, sig: "c", blockTime: t(L[1].at, 120_000) };
+  const res = checkAgainstPublished(cut, [...pub, forgedHead], periodEnd);
+  assert.ok(res.conflicts.some((c) => c.run === 3), "run 3's head is missing from the cut chain");
+  assert.ok(!res.reachesEnd);
+});
