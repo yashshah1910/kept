@@ -18,7 +18,7 @@ const args = process.argv.slice(2);
 const id = args.find((a) => !a.startsWith("--") && !/^\d{4}-/.test(a)) ?? "kmno-illustrative";
 const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
 const m = loadMandate(id);
-const def = defaultPeriod(m);
+const def = defaultPeriod(m, { closedSlots: true });
 let start: number, end: number;
 const dryRun = process.env.DRY_RUN !== "0";
 if ((opt("--from") || opt("--to")) && !dryRun) {

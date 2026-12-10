@@ -31,12 +31,17 @@ export interface Report {
   sha256?: string;
 }
 
-export function defaultPeriod(m: Mandate): { start: number; end: number } {
+/**
+ * The collected data's span. With closedSlots, it stops at the start of the slot in progress: a run that
+ * lands later in that slot (a restart, the watchdog) would otherwise change what a saved report should cite.
+ */
+export function defaultPeriod(m: Mandate, opts: { closedSlots?: boolean } = {}): { start: number; end: number } {
   const r = dataRange(m.coin_id);
   if (!r.first) throw new Error(`No samples stored for ${m.coin_id} yet. Run the collector first.`);
   const iv = m.sample_interval_min;
   const start = slotStart(Date.parse(r.first), iv);
-  const end = slotStart(Date.parse(r.last!), iv) + iv * 60_000;
+  let end = slotStart(Date.parse(r.last!), iv) + iv * 60_000;
+  if (opts.closedSlots) end = Math.min(end, slotStart(Date.now(), iv));
   return { start, end };
 }
 
