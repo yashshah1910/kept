@@ -11,8 +11,8 @@ import "../env.ts";
 import { loadMandate } from "../sla/mandate.ts";
 import { defaultPeriod, latestClosedPeriod, summarize } from "../report.ts";
 import { fromMicro } from "../sla/score.ts";
-import { planSettlement, readLedger, writeLedger } from "../settle/plan.ts";
-import { explorer, findPeriodOnChain, loadState, proposePayment } from "../settle/squads.ts";
+import { planSettlement } from "../settle/plan.ts";
+import { settle } from "../settle/propose.ts";
 
 const args = process.argv.slice(2);
 const id = args.find((a) => !a.startsWith("--") && !/^\d{4}-/.test(a)) ?? "kmno-illustrative";
@@ -43,60 +43,12 @@ console.log(`base payable ${fromMicro(plan.base.score.payout.payable_micro).toFi
 console.log(`report   ${plan.reportPath}`);
 console.log(`memo     ${plan.memo}`);
 
-const ledger = readLedger(m);
-const prior = ledger[plan.periodId];
-const overlap = Object.values(ledger).find((e) => {
-  const [a, b] = e.periodId.split(":").slice(1).join(":").split("/").map(Date.parse);
-  return e.periodId !== plan.periodId && a < end && start < b;
-});
-if (prior?.status === "pending") {
-  // A previous run crashed between writing "pending" and recording the proposal. Ask the chain.
-  const state = loadState();
-  const found = state ? await findPeriodOnChain(state, plan.periodId) : null;
-  if (found) {
-    writeLedger(m, { ...prior, status: "proposed", transactionIndex: found }, { replace: true });
-    console.log(`\nRecovered: the chain already has proposal #${found} for this period. Ledger updated; nothing else to do.`);
-    process.exit(0);
-  }
-  console.error(`\nREFUSED: a proposal for this period was started at ${prior.at} and is not on chain. Check the multisig, then delete the pending entry from data/settlements/${m.id}.json to retry.`);
-  process.exit(2);
+const o = await settle(m, plan, start, end, { dryRun });
+const out = o.kind === "refused" || o.kind === "blocked" ? console.error : console.log;
+if (o.kind === "blocked") out("\nBLOCKED:\n  " + o.reasons.join("\n  "));
+else out(`\n${o.kind === "refused" ? "REFUSED: " : ""}${o.detail}`);
+if (o.kind === "proposed") {
+  for (const l of o.links) console.log(`  ${l}`);
+  console.log(`Approve with: npm run squads -- approve ${o.transactionIndex} a, then b, then execute.`);
 }
-if (prior) {
-  console.log(`\nAlready proposed for this period: proposal #${prior.transactionIndex} (${explorer("address", prior.proposal)}). Nothing to do.`);
-  process.exit(0);
-}
-if (overlap) {
-  console.error(`\nREFUSED: this period overlaps ${overlap.periodId}, which already has proposal #${overlap.transactionIndex}.`);
-  process.exit(2);
-}
-if (plan.blocked.length) {
-  console.error("\nBLOCKED:\n  " + plan.blocked.join("\n  "));
-  process.exit(2);
-}
-if (plan.amountMicro <= 0n) {
-  console.log("\nNothing payable for this period; no proposal created.");
-  process.exit(0);
-}
-if (dryRun) {
-  console.log(`\nDRY_RUN: would propose ${fromMicro(plan.amountMicro).toFixed(6)} test USDC from the Squads vault to the payee. Set DRY_RUN=0 to create the devnet proposal.`);
-  process.exit(0);
-}
-const state = loadState();
-if (!state) {
-  console.error("\nNo Squads multisig yet. Run: npm run squads -- setup");
-  process.exit(2);
-}
-// The chain is the source of truth: never propose twice for a period, even if the local ledger was lost.
-const onChain = await findPeriodOnChain(state, plan.periodId);
-if (onChain) {
-  console.error(`\nREFUSED: the multisig already holds transaction #${onChain} for this period. Ledger not updated; reconcile by hand.`);
-  process.exit(2);
-}
-const base = { periodId: plan.periodId, amountMicro: plan.amountMicro.toString(), reportSha256: plan.final.sha256!, at: new Date().toISOString() };
-writeLedger(m, { ...base, status: "pending", transactionIndex: "", proposal: "", createSig: "", proposalSig: "" });
-const p = await proposePayment(state, plan.amountMicro, plan.memo);
-writeLedger(m, { ...base, status: "proposed", transactionIndex: p.transactionIndex, proposal: p.proposal, createSig: p.createSig, proposalSig: p.proposalSig }, { replace: true });
-console.log(`\nProposed as multisig transaction #${p.transactionIndex} (devnet).`);
-console.log(`  vault transaction ${explorer("tx", p.createSig)}`);
-console.log(`  proposal          ${explorer("tx", p.proposalSig)}`);
-console.log(`The agent cannot approve it. Two human approvers must: npm run squads -- approve ${p.transactionIndex} a, then b, then execute.`);
+process.exit(o.kind === "refused" || o.kind === "blocked" ? 2 : 0);
