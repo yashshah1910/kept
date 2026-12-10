@@ -99,11 +99,14 @@ function latestGrid(m: Mandate) {
   };
 }
 
-function overview(id: string, view: "current" | "closed" = "current") {
+function overview(id: string, asked: "current" | "closed" | "auto" = "auto") {
   const m = loadMandate(id);
   // The open settlement period so far (from the first sample if collection began inside it), or the
   // latest closed one: what the agent settled or is waiting on.
   const lastClosed = closedPeriods(m).at(-1);
+  // Unasked, show the closed period while the open one has under three hours of data (just after midnight).
+  const open = currentPeriod(m);
+  const view = asked === "auto" ? (lastClosed && open.end - open.start < 3 * 3600_000 ? "closed" : "current") : asked;
   const cur = view === "closed" && lastClosed ? { ...lastClosed, periodStart: lastClosed.start, periodEnd: lastClosed.end } : currentPeriod(m);
   const { start, end } = cur;
   const base = buildReport(m, start, end);
@@ -198,7 +201,8 @@ createServer((req, res) => {
     if (u.pathname === "/api/overview") {
       const id = u.searchParams.get("mandate") ?? listMandates()[0];
       if (!/^[a-z0-9-]+$/.test(id)) return send(res, 400, '{"error":"bad mandate id"}');
-      const view = u.searchParams.get("view") === "closed" ? "closed" : "current";
+      const q = u.searchParams.get("view");
+      const view = q === "closed" || q === "current" ? q : "auto";
       return send(res, 200, cached(`ov:${id}:${view}`, 30_000, () => overview(id, view)));
     }
     if (u.pathname === "/api/league") return send(res, 200, cached("league", 120_000, league));

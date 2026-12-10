@@ -194,17 +194,19 @@ async function openRaw(fetchId, rank) {
   $("#rawBody").textContent = r.fetch ? `GET ${r.fetch.url}\nsha256 ${r.fetch.sha256}\nstored ${r.fetch.raw_path}\n\n${JSON.stringify(r.response, null, 2)}` : "";
 }
 
+let viewChosen = false; // until the user picks, the server chooses (the closed period just after midnight)
 async function load() {
   const mandates = await fetch("/api/mandates").then((r) => r.json());
   const sel = $("#mandate");
-  if (!sel.options.length) { sel.innerHTML = mandates.map((m) => `<option>${esc(m)}</option>`).join(""); sel.onchange = render; $("#view").onchange = render; }
+  if (!sel.options.length) { sel.innerHTML = mandates.map((m) => `<option>${esc(m)}</option>`).join(""); sel.onchange = render; $("#view").onchange = () => { viewChosen = true; render(); }; }
   await render();
   renderLeague();
 }
 
 async function render() {
-  const d = await fetch(`/api/overview?mandate=${encodeURIComponent($("#mandate").value)}&view=${$("#view").value}`).then((r) => r.json());
+  const d = await fetch(`/api/overview?mandate=${encodeURIComponent($("#mandate").value)}${viewChosen ? `&view=${$("#view").value}` : ""}`).then((r) => r.json());
   $("#view").querySelector('[value="closed"]').disabled = !d.closed_available;
+  if (d.view) $("#view").value = d.view;
   if (d.error) { $("#stats").innerHTML = `<div class="empty">${esc(d.error)}</div>`; return; }
   const m = d.mandate, f = d.final, b = d.base;
   $("#illus").hidden = !m.illustrative; $("#disclaimer").hidden = !m.illustrative;
@@ -218,7 +220,7 @@ async function render() {
     ["Blended uptime", pct(f.uptime), `target ${pct(m.uptime_target, 0)} · ${m.venues.length} venues`],
     ["Evidence coverage", pct(f.coverage), `${f.venues[0]?.strip.length ?? 0} five-minute slots per venue`],
     ["Incidents", String(f.incidents.length), `${inv} investigated · ${d.unresolved.length} open`],
-    ["Payable so far", `$${f.payout.payable.toLocaleString(undefined, { maximumFractionDigits: 2 })}`, `of $${f.payout.retainer_usdc.toLocaleString()} retainer · ${pct(f.payout.fraction, 1)}`],
+    [d.view === "closed" ? "Payable" : "Payable so far", `$${f.payout.payable.toLocaleString(undefined, { maximumFractionDigits: 2 })}`, `of $${f.payout.retainer_usdc.toLocaleString()} retainer · ${pct(f.payout.fraction, 1)}`],
   ].map(([k, v, s]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
   renderFeed(d); renderGrid(d); renderHeat(f, m); renderIncidents(d); renderInventory(d); renderSettle(d);
   $("#hash").textContent = `period ${hhmm(f.period.start)} → ${hhmm(f.period.end)}`;
@@ -343,7 +345,7 @@ function renderSettle(d) {
   const last = led[led.length - 1];
   const delta = f.payout.payable - b.payout.payable;
   $("#settle").innerHTML = `<div class="card">
-      <div class="dim" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">Payable this period</div>
+      <div class="dim" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">${d.view === "closed" ? "Payable for the closed period" : "Payable this period so far"}</div>
       <div class="big">$${f.payout.payable.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span class="dim" style="font-size:16px">of $${f.payout.retainer_usdc.toLocaleString()}</span></div>
       <div class="bar"><div style="width:${(f.payout.fraction * 100).toFixed(1)}%"></div></div>
       <div class="dim" style="font-size:13px">Withheld $${f.payout.withheld.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${delta ? ` · verdicts moved pay by $${delta.toFixed(2)}` : ""}</div>
