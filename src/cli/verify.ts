@@ -74,6 +74,35 @@ for (const e of ev) {
 ok(evOk + evMissing === ev.length, `${evOk} of ${ev.length} cited CoinGecko responses re-hash to their recorded sha256`);
 if (evMissing) ok(false, `${evMissing} cited raw responses are missing from ${BASE}`);
 
+// 2b. An evidence entry's url and time are claims; the file's own path (written by the collector as
+// raw/<day>/<coin>/<HHMMSS>-<kind>.json.gz) must agree with them, and no file may be cited twice.
+const mislabelled: string[] = [];
+const paths = new Set<string>();
+for (const e of ev) {
+  const m = /^raw\/(\d{4}-\d{2}-\d{2})\/([^/]+)\/(\d\d)(\d\d)(\d\d)-([a-z_0-9]+)\.json\.gz$/.exec(e.raw_path);
+  const why = !m
+    ? "unexpected file name"
+    : paths.has(e.raw_path)
+      ? "cited twice"
+      : e.fetched_at.slice(0, 19) !== `${m[1]}T${m[3]}:${m[4]}:${m[5]}`
+        ? `time ${e.fetched_at} is not the file's ${m[3]}:${m[4]}:${m[5]}`
+        : /^tickers_p(\d+)$/.test(m[6])
+          ? !new RegExp(`/coins/${m[2]}/tickers([?]|$)`).test(e.url) || Number(/[?&]page=(\d+)/.exec(e.url)?.[1] ?? 1) !== Number(m[6].slice(9))
+            ? "url is not this file's coin and page"
+            : ""
+          : m[6] === "simple_price"
+            ? m[2] !== "_" || !/\/simple\/price/.test(e.url) ? "url is not a /simple/price call" : ""
+            : m[6] === "pools"
+              ? !/\/pools/.test(e.url) ? "url is not a pools call" : ""
+              : "";
+  paths.add(e.raw_path);
+  if (why) mislabelled.push(`${e.raw_path}: ${why}`);
+}
+for (const x of mislabelled.slice(0, 3)) console.log(`       ${x}`);
+ok(mislabelled.length === 0, mislabelled.length ? `${mislabelled.length} evidence entries disagree with their file (url, time or duplicate)` : "every evidence entry's url and time agree with its stored file, and none is cited twice");
+/** Coin a cited tickers file belongs to, from its path (not from the report's url). */
+const coinOfPath = (p: string) => p.split("/")[2];
+
 // 3. Payable arithmetic inside the report.
 const p = r.score.payout;
 const retainer = BigInt(Math.round(p.retainer_usdc * 1e6));
@@ -124,6 +153,15 @@ const rawJson = (fid: number) => {
 const same = (a: number | null | undefined, b: number | null | undefined) => (a ?? null) === (b ?? null) || (a != null && b != null && Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b)));
 const bare = (v: string) => v.replace(/#\d+$/, "");
 const tickersOf = (url: string) => new RegExp(`/coins/${r.mandate.coin_id}/tickers`).test(url);
+/** Pages of any later run of this token in the same slot as a sample's response. */
+const tokenPages = Object.values(r.evidence ?? {}).filter((x) => x.raw_path.split("/")[2] === r.mandate.coin_id && /-tickers_p\d+\.json\.gz$/.test(x.raw_path));
+function laterRunPages(fid: number, at: string): number[] {
+  const slot = slotOf(at);
+  const firsts = tokenPages.filter((x) => /-tickers_p1\./.test(x.raw_path) && slotOf(x.fetched_at) === slot && x.fetched_at > at && x.fetch_id !== fid);
+  if (!firsts.length) return [];
+  const from = firsts.map((x) => x.fetched_at).sort()[0];
+  return tokenPages.filter((x) => slotOf(x.fetched_at) === slot && x.fetched_at >= from).map((x) => x.fetch_id);
+}
 let checked = 0;
 const bad: string[] = [];
 const seenSlot = new Set<string>();
@@ -148,6 +186,13 @@ for (const v of r.score.venues) {
     if (smp.sampled_at !== e.fetched_at) { bad.push(`${where}: sampled_at is not the cited response's fetch time ${e.fetched_at}`); continue; }
     if (seenSlot.has(`${v.venue}|${sl.slot}`)) { bad.push(`${where}: a second sample in the same slot`); continue; }
     seenSlot.add(`${v.venue}|${sl.slot}`);
+    // Two runs in one slot (a restart): the scorer keeps the later run's sample, so an earlier one is only
+    // allowed if the later run did not list this venue at all.
+    const later = laterRunPages(smp.fetch_id!, e.fetched_at);
+    if (later.some((x) => (rawJson(x)?.tickers ?? []).some((tk: any) => bare(normalizeTickers(r.mandate.symbol, [tk])[0].venue) === bare(v.venue)))) {
+      bad.push(`${where}: a later run in the same slot lists this venue; its sample should be used`);
+      continue;
+    }
     if ((smp.last_fetch_at ?? null) !== (t.last_fetch_at ?? null)) { bad.push(`${where}: last_fetch_at differs from the ticker's`); continue; }
     if (!same(smp.spread_pct, t.bid_ask_spread_percentage) || !same(smp.depth_up_usd, t.cost_to_move_up_usd) || !same(smp.depth_down_usd, t.cost_to_move_down_usd) || !same(smp.volume_usd, t.converted_volume?.usd) || !!smp.is_stale !== !!t.is_stale) {
       bad.push(`${where}: values differ from ticker #${smp.rank} of fetch ${smp.fetch_id}`);
@@ -213,7 +258,7 @@ if (r.context) {
       let missing = 0;
       for (const id of fids) {
         const e = r.evidence?.[id];
-        const coin = e && /\/coins\/([^/]+)\/tickers/.exec(e.url)?.[1];
+        const coin = e && /-tickers_p\d+\.json\.gz$/.test(e.raw_path) ? coinOfPath(e.raw_path) : null;
         const j = e && coin && coin !== r.mandate.coin_id ? rawJson(id) : null;
         if (!j) { missing++; continue; }
         responses.push({ coin: coin!, fetched_at: e!.fetched_at, page: Number(/[?&]page=(\d+)/.exec(e!.url)?.[1] ?? 1), tickers: j.tickers ?? [] });
