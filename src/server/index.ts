@@ -105,6 +105,7 @@ function overview(id: string) {
   const ledgerP = join(DATA_DIR, "settlements", `${m.id}.json`);
   return {
     mandate: m,
+    replay: process.env.KEPT_REPLAY === "1" && existsSync(join(DATA_DIR, "REPLAY.json")) ? JSON.parse(readFileSync(join(DATA_DIR, "REPLAY.json"), "utf8")) : null,
     heartbeat: existsSync(join(DATA_DIR, "heartbeat.json")) ? JSON.parse(readFileSync(join(DATA_DIR, "heartbeat.json"), "utf8")) : null,
     runs: db().prepare(`SELECT count(*) n, sum(ok) ok, min(started_at) first, max(started_at) last FROM runs`).get(),
     base: compactReport(base),

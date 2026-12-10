@@ -82,6 +82,16 @@ CoinGecko keeps no history of order-book depth, so Kept builds its own: every fi
 - **SPL Memo**: the payment carries `kept:v1 <mandate>:<period> pay=<amount> sha256=<report hash>`, linking the on-chain payment to the exact report that justified it.
 - **Solana DEX venues** (Orca, Meteora, Raydium) are measured alongside CEX venues through CoinGecko tickers and onchain pool data.
 
+## Quick look, no keys needed
+
+```bash
+npm install
+npm run demo        # dashboard at http://localhost:4747 on recorded data in demo-data/ (marked REPLAY)
+npm run verify -- demo-data/reports/kmno-illustrative/<period>.json   # with KEPT_DATA_DIR=demo-data
+```
+
+`demo-data/` is a replay of real collected CoinGecko data, made with `npm run export-demo`. It includes Claude's investigations and the settlement reports. Traders' wallet addresses are left out.
+
 ## Setup
 
 Requires Node ≥ 22.13 (Kept uses the built-in `node:sqlite`).

@@ -8,9 +8,9 @@ import { db } from "../store.ts";
 import type { TokenCfg } from "../config.ts";
 import type { Mandate, VenueObligation } from "./types.ts";
 
-const TIER1 = ["binance", "okex", "bybit_spot", "gate", "kucoin", "gdax", "kraken", "bitget", "mxc", "htx"];
+export const TIER1 = ["binance", "okex", "bybit_spot", "gate", "kucoin", "gdax", "kraken", "bitget", "mxc", "htx"];
 const QUOTES = ["USDT", "USD", "USDC"];
-const DEXES = ["orca", "raydium", "raydium-clmm", "meteora", "meteora-dlmm-pro"];
+export const DEXES = ["orca", "raydium", "raydium-clmm", "meteora", "meteora-dlmm-pro"];
 
 export function standardMandate(t: TokenCfg): Mandate | null {
   const last = db().prepare(`SELECT max(fetch_id) f FROM tickers WHERE coin_id = ?`).get(t.coin_id) as any;

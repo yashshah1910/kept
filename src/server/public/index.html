@@ -109,6 +109,7 @@ dialog button { font: inherit; background: none; border: 1px solid var(--rule); 
     <div class="brand"><h1>Kept</h1><span>holds your market maker to the contract</span></div>
     <select id="mandate" aria-label="Mandate"></select>
     <span class="pill illus" id="illus" hidden>Illustrative terms</span>
+    <span class="pill illus" id="replay" hidden title="Recorded CoinGecko data, replayed. Not live.">Replay</span>
     <span class="beat" id="beat"><i></i>loading…</span>
   </header>
   <p class="disclaimer" id="disclaimer" hidden>These are example market-making terms applied to real CoinGecko venue data. Kept does not say who, if anyone, makes markets in this token. Findings describe venues below the mandate's thresholds, not anyone's intent.</p>
@@ -195,7 +196,9 @@ async function render() {
   $("#illus").hidden = !m.illustrative; $("#disclaimer").hidden = !m.illustrative;
   const hb = d.heartbeat, late = !hb || Date.now() - Date.parse(hb.finishedAt) > 12 * 60000;
   $("#beat").className = "beat" + (late ? " late" : "");
-  $("#beat").innerHTML = `<i></i>${hb ? `last sample ${ago(hb.finishedAt)} · ${d.runs.n} runs since ${hhmm(d.runs.first)}` : "collector not running"}`;
+  $("#replay").hidden = !d.replay;
+  if (d.replay) { $("#beat").className = "beat"; $("#beat").innerHTML = `<i></i>replay of ${d.runs.n} recorded runs, ${hhmm(d.replay.window.from)} → ${hhmm(d.replay.window.to)} UTC`; }
+  else $("#beat").innerHTML = `<i></i>${hb ? `last sample ${ago(hb.finishedAt)} · ${d.runs.n} runs since ${hhmm(d.runs.first)}` : "collector not running"}`;
   const inv = d.investigations.filter((x) => x.investigation?.finding).length;
   $("#stats").innerHTML = [
     ["Blended uptime", pct(f.uptime), `target ${pct(m.uptime_target, 0)} · ${m.venues.length} venues`],

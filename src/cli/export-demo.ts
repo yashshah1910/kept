@@ -1,0 +1,90 @@
+/**
+ * npm run export-demo -- [--hours 24 | --from ISO --to ISO] [--out demo-data]
+ *
+ * Writes a self-contained replay of collected data that can be committed and run from a fresh clone
+ * (`npm run demo`), so nobody needs days of collection to see Kept work:
+ *  - every mandate token's tickers, plus other tokens' tickers on the exchanges that mandates and the
+ *    league table use (the investigator and the verdict check compare across tokens);
+ *  - prices, pools, inventory and transfers for the window;
+ *  - raw gzipped responses for mandate tokens, prices and wallet balances, so evidence links and `npm run verify` work
+ *    (not raw wallet transfers, and no counterparty address below the alert size: those are other people's wallets);
+ *  - investigations, reports and settlement ledgers.
+ * No secrets live in data/ (keys are in keys/ and .env), and raw URLs are stored with keys stripped.
+ */
+import { DatabaseSync } from "node:sqlite";
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { DATA_DIR, ROOT } from "../env.ts";
+import { SCHEMA } from "../store.ts";
+import { listMandates, loadMandate } from "../sla/mandate.ts";
+import { DEXES, TIER1 } from "../sla/standard.ts";
+
+const args = process.argv.slice(2);
+const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
+const out = resolve(ROOT, opt("--out") ?? "demo-data");
+if (out === resolve(DATA_DIR)) throw new Error("--out must differ from the live data folder");
+
+const src = new DatabaseSync(join(DATA_DIR, "kept.sqlite"), { readOnly: true });
+const last = (src.prepare(`SELECT max(sampled_at) t FROM tickers`).get() as any).t as string;
+const to = opt("--to") ?? new Date(Date.parse(last) + 1000).toISOString();
+const from = opt("--from") ?? new Date(Date.parse(to) - Number(opt("--hours") ?? 24) * 3600_000).toISOString();
+src.close();
+
+rmSync(out, { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+const db = new DatabaseSync(join(out, "kept.sqlite"));
+db.exec(SCHEMA.replace("PRAGMA journal_mode = WAL;", "PRAGMA journal_mode = DELETE;"));
+db.exec(`ATTACH DATABASE '${join(DATA_DIR, "kept.sqlite").replace(/'/g, "''")}' AS src`);
+
+const mandates = listMandates().map(loadMandate);
+const coins = [...new Set(mandates.map((m) => m.coin_id))];
+const exchanges = [...new Set([...mandates.flatMap((m) => m.venues.map((v) => v.venue.split(":")[0])), ...TIER1, ...DEXES])];
+const q = (xs: string[]) => xs.map((x) => `'${x.replace(/'/g, "''")}'`).join(",");
+
+const run = (sql: string, ...p: any[]) => Number(db.prepare(sql).run(...p).changes);
+const n: Record<string, number> = {};
+n.tickers = run(
+  `INSERT INTO main.tickers SELECT * FROM src.tickers WHERE sampled_at >= ? AND sampled_at < ?
+     AND (coin_id IN (${q(coins)}) OR (exchange IN (${q(exchanges)}) AND venue NOT LIKE '%#%'))`, from, to);
+n.prices = run(`INSERT INTO main.prices SELECT * FROM src.prices WHERE sampled_at >= ? AND sampled_at < ?`, from, to);
+n.pools = run(`INSERT INTO main.pools SELECT * FROM src.pools WHERE sampled_at >= ? AND sampled_at < ? AND coin_id IN (${q(coins)})`, from, to);
+n.inventory = run(`INSERT INTO main.inventory SELECT * FROM src.inventory WHERE sampled_at >= ? AND sampled_at < ?`, from, to);
+n.transfers = run(`INSERT INTO main.transfers SELECT * FROM src.transfers WHERE block_ts >= ? AND block_ts < ?`, from, to);
+// Counterparties of ordinary transfers are other people's wallets: keep them only where they raised an alert.
+for (const m of mandates)
+  if (m.loan?.wallets?.length)
+    run(`UPDATE main.transfers SET counterparty = NULL WHERE mandate_id = ? AND amount < ?`, m.id, m.loan.loaned_amount * (m.loan.large_transfer_fraction ?? 0.01));
+n.runs = run(`INSERT INTO main.runs SELECT * FROM src.runs WHERE started_at >= ? AND started_at < ?`, from, to);
+n.fetches = run(`INSERT INTO main.fetches SELECT * FROM src.fetches WHERE fetched_at >= ? AND fetched_at < ?`, from, to);
+
+// Raw responses: mandate tokens, prices (coin_id NULL) and wallets. Others keep their fetch rows (URL, sha256) only.
+// Raw wallet_transfers responses list counterparties' addresses, so they stay out; their fetch rows keep URL and sha256.
+const raws = db.prepare(`SELECT raw_path FROM main.fetches WHERE (coin_id IS NULL OR coin_id IN (${q(coins)})) AND kind != 'wallet_transfers'`).all() as any[];
+let copied = 0;
+for (const r of raws) {
+  const a = join(DATA_DIR, r.raw_path);
+  if (!existsSync(a)) continue;
+  mkdirSync(join(out, r.raw_path, ".."), { recursive: true });
+  cpSync(a, join(out, r.raw_path));
+  copied++;
+}
+db.exec("DETACH DATABASE src");
+db.exec("VACUUM");
+db.close();
+
+for (const d of ["investigations", "reports", "settlements"]) if (existsSync(join(DATA_DIR, d))) cpSync(join(DATA_DIR, d), join(out, d), { recursive: true });
+// Reports outside the window would fail `verify` for missing raw files: keep only those inside it.
+const rdir = join(out, "reports");
+if (existsSync(rdir))
+  for (const m of readdirSync(rdir))
+    for (const f of readdirSync(join(rdir, m))) {
+      const [a, b] = f.replace(/\.json$/, "").split("_").map((x) => x.replace(/T(\d{2})(\d{2})(\d{2})(\d{3})Z/, "T$1:$2:$3.$4Z"));
+      if (a < from || b > to) rmSync(join(rdir, m, f));
+    }
+
+writeFileSync(
+  join(out, "REPLAY.json"),
+  JSON.stringify({ kind: "kept.replay", exported_at: new Date().toISOString(), window: { from, to }, counts: { ...n, raw_files: copied }, note: "Recorded CoinGecko data replayed by `npm run demo`. Not live." }, null, 2),
+);
+console.log(`Exported ${from} → ${to} to ${out}`);
+console.log(Object.entries({ ...n, raw_files: copied }).map(([k, v]) => `  ${k.padEnd(10)} ${v}`).join("\n"));

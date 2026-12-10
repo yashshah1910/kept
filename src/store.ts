@@ -6,7 +6,7 @@ import { gzipSync } from "node:zlib";
 import { DATA_DIR } from "./env.ts";
 import { redact, type RawResponse } from "./cg.ts";
 
-const SCHEMA = `
+export const SCHEMA = `
 PRAGMA journal_mode = WAL;
 PRAGMA busy_timeout = 10000;
 CREATE TABLE IF NOT EXISTS runs (

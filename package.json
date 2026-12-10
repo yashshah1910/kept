@@ -16,6 +16,8 @@
     "settle": "node --no-warnings=ExperimentalWarning --import tsx src/cli/settle.ts",
     "squads": "node --no-warnings=ExperimentalWarning --import tsx src/cli/squads.ts",
     "agent": "node --no-warnings=ExperimentalWarning --import tsx src/agent/loop.ts",
+    "export-demo": "node --no-warnings=ExperimentalWarning --import tsx src/cli/export-demo.ts",
+    "demo": "KEPT_DATA_DIR=demo-data KEPT_REPLAY=1 node --no-warnings=ExperimentalWarning --import tsx src/server/index.ts",
     "verify": "node --no-warnings=ExperimentalWarning --import tsx src/cli/verify.ts",
     "dashboard": "node --no-warnings=ExperimentalWarning --import tsx src/server/index.ts",
     "test": "node --no-warnings=ExperimentalWarning --import tsx --test test/*.test.ts",
