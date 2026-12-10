@@ -16,7 +16,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { hashReport, type Report } from "../report.ts";
-import { GENESIS, readAnchors, runDigest } from "../anchor.ts";
+import { GENESIS, headOf, readAnchors, runDigest } from "../anchor.ts";
 import { fromMicro, scorePeriod } from "../sla/score.ts";
 import { contextFromPrices } from "../sla/load.ts";
 import type { Sample } from "../sla/types.ts";
@@ -70,6 +70,22 @@ function editResponses(r: Report, tmp: string) {
   }
 }
 
+/** Edit the responses, then rebuild the chain over them (run numbers shifted by `shift`), self-consistently. */
+function rebuildChain(r: Report, tmp: string, shift: number) {
+  editResponses(r, tmp);
+  const now = new Map(Object.values(r.evidence).map((e) => [e.raw_path, e.sha256]));
+  let prev = GENESIS;
+  const out = readAnchors(tmp).map((l) => {
+    const files = l.files.map(([p, h]) => [p, now.get(p) ?? h] as [string, string]);
+    const digest = runDigest(files.map(([raw_path, sha256]) => ({ raw_path, sha256 })));
+    const run = l.run + shift;
+    const x = { ...l, run, files, digest, prev, head: headOf(prev, run, l.at, digest) };
+    prev = x.head;
+    return x;
+  });
+  writeFileSync(join(tmp, "anchors.jsonl"), out.map((l) => JSON.stringify(l)).join("\n") + "\n");
+}
+
 const FORGERIES: Record<string, { what: string; apply: (r: Report, tmp: string) => void; needsPublishedHeads?: boolean }> = {
   edit: {
     what: "rewrite the stored CoinGecko responses behind the breaches so the venues look healthy, re-hash them",
@@ -78,21 +94,12 @@ const FORGERIES: Record<string, { what: string; apply: (r: Report, tmp: string) 
   rechain: {
     what: "the same, and rebuild the whole evidence chain so it lists the rewritten responses",
     needsPublishedHeads: true,
-    apply: (r, tmp) => {
-      editResponses(r, tmp);
-      const lines = readAnchors(tmp);
-      const now = new Map(Object.values(r.evidence).map((e) => [e.raw_path, e.sha256]));
-      let prev = GENESIS;
-      const out = lines.map((l) => {
-        const files = l.files.map(([p, h]) => [p, now.get(p) ?? h] as [string, string]);
-        const digest = runDigest(files.map(([raw_path, sha256]) => ({ raw_path, sha256 })));
-        const head = sha(prev + digest);
-        const x = { ...l, files, digest, prev, head };
-        prev = head;
-        return x;
-      });
-      writeFileSync(join(tmp, "anchors.jsonl"), out.map((l) => JSON.stringify(l)).join("\n") + "\n");
-    },
+    apply: (r, tmp) => rebuildChain(r, tmp, 0),
+  },
+  renumber: {
+    what: "the same, with every run renumbered past any head published so far, ready for one freshly signed head",
+    needsPublishedHeads: true,
+    apply: (r, tmp) => rebuildChain(r, tmp, 1_000_000),
   },
   verdict: {
     what: "add a forged 'excused' investigation for each breaching venue, hashed, with a claimed corroboration",
