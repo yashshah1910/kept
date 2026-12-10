@@ -17,7 +17,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { hashReport, type Report } from "../report.ts";
 import { GENESIS, headOf, readAnchors, runDigest } from "../anchor.ts";
-import { fromMicro, scorePeriod } from "../sla/score.ts";
+import { fromMicro, incidentsFrom, scorePeriod } from "../sla/score.ts";
 import { contextFromPrices } from "../sla/load.ts";
 import type { Sample } from "../sla/types.ts";
 
@@ -317,6 +317,7 @@ for (const [name, f] of Object.entries(FORGERIES)) {
   for (const v of r.score.venues) samples.set(v.venue, v.slots.flatMap((s) => (s.sample ? [s.sample] : [])));
   const excused = new Map(Object.entries(r.context.excused_slots).map(([k, xs]) => [k, new Set(xs)]));
   r.score = scorePeriod(r.mandate, samples, Date.parse(r.period.start), Date.parse(r.period.end), contextFromPrices(r.context.prices), excused, new Set(r.context.monitor_slots.map((x) => Date.parse(x))));
+  r.incidents = incidentsFrom(r.score, r.mandate.incident_min_minutes); // a careful forger keeps these consistent too
   r.sha256 = hashReport(JSON.parse(JSON.stringify(r, (_k, v) => (typeof v === "bigint" ? v.toString() : v))));
   const out = join(dir, `${name}-${basename(file)}`);
   writeFileSync(out, JSON.stringify(r, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2));
