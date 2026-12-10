@@ -112,7 +112,7 @@ export async function runOnce(): Promise<{ ok: boolean; errors: string[] }> {
   const finishedAt = new Date().toISOString();
   d.prepare(`UPDATE runs SET finished_at = ?, ok = ?, errors = ? WHERE id = ?`).run(finishedAt, errors.length ? 0 : 1, errors.join("\n") || null, runId);
   writeFileSync(join(DATA_DIR, "heartbeat.json"), JSON.stringify({ runId, startedAt, finishedAt, plan: cg.plan(), tickers: nTickers, pools: nPools, errors }, null, 2));
-  log(`run ${runId} plan=${cg.plan()} tickers=${nTickers} pools=${nPools} errors=${errors.length}${errors.length ? " :: " + errors.join(" | ") : ""}`);
+  log(`run ${runId} plan=${cg.plan()} tickers=${nTickers} pools=${nPools} errors=${errors.length}${errors.length ? " :: " + errors.map((e) => e.slice(0, 160)).join(" | ") : ""}`);
   return { ok: errors.length === 0, errors };
 }
 
