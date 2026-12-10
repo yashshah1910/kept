@@ -20,6 +20,11 @@ import { investigationPath, type Investigation } from "../agent/investigate.ts";
 import { loadState } from "../settle/squads.ts";
 import type { Mandate } from "../sla/types.ts";
 
+if (process.env.KEPT_REPLAY === "1" && !existsSync(join(DATA_DIR, "kept.sqlite"))) {
+  console.error(`No recorded data in ${DATA_DIR}. Run \`npm run export-demo\` first, or use \`npm run dashboard\` with a running collector.`);
+  process.exit(1);
+}
+
 const PORT = Number(process.env.PORT ?? 4747);
 const PUBLIC = join(ROOT, "src/server/public");
 const cache = new Map<string, { at: number; body: string }>();
@@ -165,6 +170,8 @@ function raw(fetchId: number, rank?: number) {
   if (!f) return null;
   const abs = resolve(DATA_DIR, f.raw_path);
   if (relative(DATA_DIR, abs).startsWith("..")) return null;
+  // The replay carries raw files only for the token's own evidence; other tokens' responses stay in the live data.
+  if (!existsSync(abs)) return { fetch: f, response: null, note: "This raw response is not included in this data folder (the replay keeps only the files its reports cite)." };
   const body = gunzipSync(readFileSync(abs)).toString("utf8");
   let json: any = JSON.parse(body);
   if (rank && Array.isArray(json.tickers)) {
