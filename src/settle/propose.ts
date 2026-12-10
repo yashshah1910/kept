@@ -2,6 +2,9 @@
  * The one guarded path from a settlement plan to a Squads proposal, shared by `npm run settle`
  * and the autonomous agent loop. Every refusal is an outcome, not an exception.
  */
+import { join } from "node:path";
+import { DATA_DIR } from "../env.ts";
+import { tryLock } from "../lock.ts";
 import { fromMicro } from "../sla/score.ts";
 import type { Mandate } from "../sla/types.ts";
 import { readLedger, writeLedger, type Plan } from "./plan.ts";
@@ -17,6 +20,18 @@ export type Outcome =
   | { kind: "proposed"; detail: string; transactionIndex: string; links: string[] };
 
 export async function settle(m: Mandate, plan: Plan, start: number, end: number, opts: { dryRun: boolean }): Promise<Outcome> {
+  if (opts.dryRun) return settleLocked(m, plan, start, end, opts);
+  // One proposer per mandate at a time: the ledger check, the chain check and the proposal happen under this lock.
+  const lock = tryLock(join(DATA_DIR, "settlements", `${m.id}.lock`));
+  if (!lock.ok) return { kind: "refused", detail: `another process (pid ${lock.holder}) is settling ${m.id}; try again when it finishes` };
+  try {
+    return await settleLocked(m, plan, start, end, opts);
+  } finally {
+    lock.release();
+  }
+}
+
+async function settleLocked(m: Mandate, plan: Plan, start: number, end: number, opts: { dryRun: boolean }): Promise<Outcome> {
   const ledger = readLedger(m);
   const prior = ledger[plan.periodId];
   const overlap = Object.values(ledger).find((e) => {

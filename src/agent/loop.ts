@@ -11,7 +11,8 @@
  * It never passes a human's --accept-* or --approve-* flag. State (what was already sent) lives in
  * data/agent-state.json, so a restart does not repeat notices.
  */
-import { appendFileSync, existsSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { tryLock } from "../lock.ts";
+import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DATA_DIR, ROOT } from "../env.ts";
 import { spawn } from "node:child_process";
@@ -203,15 +204,11 @@ async function tick() {
   saveAgentState(state);
 }
 
+let releaseLock = () => {};
 function takeLock(): boolean {
-  if (existsSync(LOCK)) {
-    const pid = Number(readFileSync(LOCK, "utf8"));
-    try {
-      process.kill(pid, 0);
-      if (pid !== process.pid) return false;
-    } catch {}
-  }
-  writeFileSync(LOCK, String(process.pid));
+  const l = tryLock(LOCK);
+  if (!l.ok) return false;
+  releaseLock = l.release;
   return true;
 }
 
@@ -220,7 +217,7 @@ async function main() {
     log("another agent loop holds the lock; exiting");
     return;
   }
-  process.on("exit", () => { try { unlinkSync(LOCK); } catch {} });
+  process.on("exit", () => releaseLock());
   process.on("SIGINT", () => process.exit(0));
   process.on("SIGTERM", () => process.exit(0));
   log(`agent loop started pid=${process.pid}; notices to ${channels().join(", ")}; DRY_RUN=${process.env.DRY_RUN !== "0" ? 1 : 0}; budget ${BUDGET_PER_HOUR} investigations/hour`);
