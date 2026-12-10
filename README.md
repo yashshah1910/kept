@@ -1,0 +1,167 @@
+# Kept
+
+**Kept holds a token's market maker to the contract.** Every 5 minutes it measures spread and ±2% order-book depth on every venue where the token trades, centralised exchanges and Solana DEX pools alike, using CoinGecko data. When a venue falls below the mandate, Claude investigates and writes a notice in which every figure links to the CoinGecko response behind it. At the end of the period, Kept proposes the retainer payment in a Squads multisig, **only for the hours the market maker delivered**. The agent can propose the payment; humans approve it.
+
+> **Illustrative terms.** The mandates in this repo are example market-making terms applied to real CoinGecko venue data. Kept does not say who, if anyone, makes markets in these tokens. Findings describe venues that were below the mandate's thresholds, not anyone's intent. Settlement runs on Solana **devnet** with a test USDC mint that has no value.
+
+Built for the CoinGecko × Superteam *Long Tail* hackathon, AI Agents track. Everything in this repository was written from 10 December 2026.
+
+---
+
+## The problem
+
+Solana token teams pay market makers a monthly retainer and often lend them tokens. The contract sets KPIs: maximum spread, minimum depth within ±2% of mid on each side, and uptime. In practice the only evidence a team gets is the market maker's own report. Commercial trackers are daily, closed, CEX-only and not tied to payment.
+
+The first sample Kept stored shows why this matters. On 10 Dec 2026 at 19:20 UTC, KMNO/USDT on one exchange had **$373k of 24h volume, a 6.4% spread and $0 of depth within ±2%**. On Binance at the same moment, the same pair had a 0.11% spread and $165k+ on each side.
+
+## What the agent does
+
+```
+ every 5 min        ┌──────────────┐   raw JSON + sha256    ┌──────────────┐
+ CoinGecko  ──────▶ │  collector   │ ─────────────────────▶ │ SQLite store │
+ tickers, pools,    └──────────────┘                        └──────┬───────┘
+ prices                                                            │
+                    ┌──────────────┐  slot statuses, outages,      │
+                    │ rule engine  │ ◀─────────────────────────────┘
+                    │ (pure code)  │  uptime, payout
+                    └──────┬───────┘
+          breach ≥ 30 min  │
+                    ┌──────▼───────┐  tools: venue history, exchange across tokens,
+                    │ investigator │  token across venues, market context, news,
+                    │ (Claude)     │  exchange profile, DEX pools
+                    └──────┬───────┘  → excused / mm_breach / needs_human + notice
+                           │
+                    ┌──────▼───────┐  apply verdicts, guardrails, one proposal per period
+                    │  settlement  │ ──▶ Squads v4 vault transaction + proposal (devnet)
+                    └──────────────┘      USDC transferChecked + memo with report sha256
+```
+
+1. **Collector** (`src/collector`). Every 5 minutes it stores each CoinGecko response gzipped, with its URL, fetch time and sha256, and normalises the tickers into one row per venue.
+2. **Rule engine** (`src/sla/score.ts`). Pure functions with tests. A 5-minute slot is *ok*, *breach*, *excused* or *no data*. Stale or missing data is never counted as a breach. A SOL or BTC move above the mandate threshold excuses a slot. Uptime is ok ÷ (ok + breach). Payout runs linearly from 0 at `zero_at` to the full retainer at `full_at`, minus penalties for over-long outages, rounded down to the micro-USDC. Below 90% evidence coverage the period pays the contract default and is labelled *insufficient evidence*.
+3. **Investigator** (`src/agent`). Claude (`claude-opus-5-5`, adaptive thinking, high effort) runs a tool loop through the Messages API tool runner. It checks whether the venue's exchange was degraded for every other token, whether the token's other venues held up, whether the market moved, and what the news says. It then classifies the incident.
+   - **It never writes a number.** Each tool registers every figure it returns as a fact (`f1`, `f2`, …) with its source. The notice cites facts as `{{f12}}`, code fills them in, and `submit_finding` rejects any notice with a digit outside a reference.
+4. **Settlement** (`src/settle`). It applies accepted verdicts (excused incidents stop counting against the market maker) and enforces the guardrails. It then has the agent create a Squads v4 vault transaction and proposal: test-USDC `transferChecked` from the vault to the payee, plus an SPL memo carrying the report's sha256.
+5. **Dashboard** (`src/server`). Shows the venue grid with one-click raw evidence, the uptime heatmap, incident cards with the agent's trace, the settlement, and a league table of ten Solana tokens.
+
+### Guardrails
+
+- The agent's key is a Squads member with **Initiate permission only**. Two human members (threshold 2) hold Vote and Execute. `npm run squads -- approve <i> agent` shows the chain refusing the agent's vote.
+- `DRY_RUN=1` is the default: `npm run settle` prints the plan and proposes nothing until `DRY_RUN=0`.
+- Settlement code refuses any RPC URL without `devnet` in it.
+- Payable never exceeds the retainer and is rounded down.
+- One proposal per period, and none for a period that overlaps a settled one.
+- Unresolved incidents (not investigated, failed, or `needs_human`) block settlement unless a human passes `--accept-unresolved`.
+- Verdicts that move the payout by more than 10% of the retainer need a human to pass `--approve-reclass`.
+- Thin evidence (below 90% coverage) pays the contract default and says so. Kept never infers missing data.
+
+## How the CoinGecko API is used
+
+| Endpoint | Used for |
+|---|---|
+| `/coins/{id}/tickers?depth=true&order=volume_desc` | The core dataset: per-venue `bid_ask_spread_percentage`, `cost_to_move_up_usd` / `cost_to_move_down_usd` (±2% depth), `is_stale`, `last_fetch_at` and volume, for every CEX and Solana DEX venue. Sampled every 5 minutes, all pages. |
+| `/onchain/networks/solana/tokens/{mint}/pools` | Solana pool reserves, 24h volume and last-hour buys, sells, buyers and sellers. |
+| `/simple/price` (tokens + SOL + BTC, 24h change) | Market context for the market-move excuse. |
+| `/coins/{id}/market_chart` | Investigator: the token's price and volume around an incident. |
+| `/exchanges/{id}` | Investigator: the exchange's trust score, rank and volume. |
+| `/news?coin_id=` | Investigator: announcements, listings or maintenance that explain an incident. |
+
+CoinGecko keeps no history of order-book depth, so Kept builds its own: every figure on screen and in every notice traces back to a stored response (URL, time, sha256), which you can open from the dashboard. Data provided by [CoinGecko](https://www.coingecko.com/en/api).
+
+## How Solana is used
+
+- **Squads v4 multisig on devnet** (`@sqds/multisig`, program `SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf`) holds the retainer. The agent proposes a pro-rata payment as a vault transaction (`vaultTransactionCreate` + `proposalCreate`). Humans approve and execute it.
+- **SPL Token**: a 6-decimal test USDC mint, `transferChecked` from the vault's token account to the payee's.
+- **SPL Memo**: the payment carries `kept:v1 <mandate>:<period> pay=<amount> sha256=<report hash>`, linking the on-chain payment to the exact report that justified it.
+- **Solana DEX venues** (Orca, Meteora, Raydium) are measured alongside CEX venues through CoinGecko tickers and onchain pool data.
+
+## Setup
+
+Requires Node ≥ 22.13 (Kept uses the built-in `node:sqlite`).
+
+```bash
+npm install
+cp .env.example .env    # then fill in your keys
+```
+
+`.env` (gitignored):
+- `COINGECKO_API_KEY`: a Demo or Analyst key. The client detects which root URL the key belongs to. With no key it falls back to the slow public API.
+- `ANTHROPIC_API_KEY`: for the investigator.
+- `SQUADS_RPC_URL`: optional; defaults to public devnet.
+
+### 1. Collect
+
+```bash
+scripts/collector.sh start     # samples every 5 minutes in the background
+scripts/collector.sh status    # last run, run count, errors
+```
+
+Or run `npm run collect` once from cron or launchd. Tokens are listed in `config/tokens.yaml`.
+
+### 2. Score
+
+```bash
+npm run score -- kmno-illustrative          # per-venue uptime, outages, payable
+npm test                                    # SLA math, grounding verifier, settlement guardrails
+```
+
+The mandate lives in `config/mandates/kmno-illustrative.yaml`.
+
+### 3. Investigate
+
+```bash
+npm run investigate -- kmno-illustrative    # Claude looks into each breach of 30+ minutes
+```
+
+Results are saved under `data/investigations/`, with the trace, facts and rendered notice.
+
+### 4. Settle on devnet
+
+```bash
+npm run squads -- setup         # prints an address to fund with devnet SOL at https://faucet.solana.com, then run again
+npm run settle -- kmno-illustrative                  # dry run: the plan, report hash and memo
+DRY_RUN=0 npm run settle -- kmno-illustrative        # the agent proposes the payment
+npm run squads -- approve <index> agent              # refused on chain: the agent has no vote
+npm run squads -- approve <index> a
+npm run squads -- approve <index> b
+npm run squads -- execute <index>                    # payee receives the test USDC
+```
+
+### 5. Dashboard
+
+```bash
+npm run dashboard               # http://localhost:4747
+```
+
+## 3-minute demo script
+
+| Time | Screen | Say |
+|---|---|---|
+| 0:00 to 0:15 | Dashboard header | "Token teams pay market makers every month and lend them tokens. The only proof they get is the market maker's own report. Kept checks the work, and it controls the payment." |
+| 0:15 to 0:45 | *Venues now* grid for KMNO | "Every 5 minutes Kept pulls spread and ±2% depth for every venue from CoinGecko, CEX and Solana DEX." Click the Poloniex row and the raw CoinGecko response opens with its URL and hash. "Six figures of daily volume on a book with zero dollars within 2%. Binance, same pair, same minute: 0.11% and $165k a side." |
+| 0:45 to 1:05 | Mandate file, then the *Uptime by venue* heatmap | "This is the mandate: spread, depth on each side, uptime, the longest allowed outage. Each column is a 5-minute sample. Red bands are breaches." |
+| 1:05 to 1:45 | Incident card, expand the agent trace | "A breach over 30 minutes goes to Claude. It checks whether the exchange was degraded for the other nine tokens, whether KMNO held up elsewhere, whether SOL or BTC moved, and the news. Then it decides: excused, breach, or needs a human." Hover a figure in the notice to show its source. "Claude cannot type a number. Every figure is a reference that code fills from stored data, and a notice with a stray digit is rejected." |
+| 1:45 to 2:30 | Terminal: `npm run settle`, then `DRY_RUN=0`, then `approve … agent` | "Settlement: uptime gives X% of the retainer, Y is withheld, here's why. The agent proposes the payment in Squads. Watch it try to approve its own proposal: the chain refuses. Two humans approve and execute, and the market maker is paid for the hours delivered." Show the memo on the explorer, with the report's sha256. |
+| 2:30 to 3:00 | *League table* | "The same standard mandate across ten Solana tokens: who gets the liquidity they pay for. Everything runs from the README in a few commands, on CoinGecko data." |
+
+## Data notes and limits
+
+- CoinGecko's ±2% depth for DEX tickers looks modelled from pool state rather than read from an order book: up and down are nearly symmetric. Kept treats it as CoinGecko's published figure and labels it.
+- The effective sampling resolution depends on how often CoinGecko refreshes each ticker (`last_fetch_at`). Samples older than the mandate's `freshness_max_min` count as no evidence, not as a breach.
+- Venues are identified as `exchange:BASE/QUOTE`. When an exchange lists the same pair in several pools, the highest-volume pool keeps the plain id and the others get `#2`, `#3`.
+
+## Layout
+
+```
+config/            tokens.yaml, mandates/*.yaml
+src/collector/     5-minute sampler and ticker normaliser
+src/sla/           rule engine (pure), mandate loader, standard league mandate
+src/agent/         Claude investigator, tools, fact registry and verifier
+src/settle/        settlement planning, ledger, Squads devnet client
+src/server/        dashboard API and page
+src/cli/           score, investigate, settle, squads
+test/              node:test suites
+```
+
+## License
+
+MIT
