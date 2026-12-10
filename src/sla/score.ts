@@ -101,14 +101,22 @@ export function scoreVenue(ob: VenueObligation, samples: Sample[], m: Mandate, s
   const slots: SlotResult[] = slotGrid(start, end, m.sample_interval_min).map((t) => {
     const sample = bySlot.get(t);
     // Kept sampled the token in this slot and the venue was not in CoinGecko's tickers at all: the venue was
-    // not quoting, which is the market maker's obligation. (Stale or old data stays "no data".)
-    if (!sample && monitorUp?.has(t)) return { slot: iso(t), status: "breach" as const, reasons: ["venue absent from CoinGecko tickers while Kept was sampling"], sample };
+    // not quoting, which is the market maker's obligation. (Stale or old data stays "no data".) A corroborated
+    // verdict can still excuse it, e.g. when the whole exchange dropped out.
+    if (!sample && monitorUp?.has(t)) {
+      const reasons = ["venue absent from CoinGecko tickers while Kept was sampling"];
+      if (excusedSlots?.has(iso(t))) return { slot: iso(t), status: "excused" as const, reasons: [...reasons, "excused by investigation"], sample };
+      return { slot: iso(t), status: "breach" as const, reasons, sample };
+    }
     const c = classify(sample, ob, m, t, ctx);
     if (c.status === "breach" && excusedSlots?.has(iso(t))) return { slot: iso(t), status: "excused" as const, reasons: [...c.reasons, "excused by investigation"], sample };
     return { slot: iso(t), status: c.status, reasons: c.reasons, sample };
   });
   const counts: Record<SlotStatus, number> = { ok: 0, breach: 0, excused: 0, no_data: 0 };
   for (const s of slots) counts[s.status]++;
+  // No-data slots while Kept was sampling (stale or unreported venue data): neutral for uptime, but counted
+  // against the venue when evidence is thin, so going dark can never pay more than being measured.
+  const dark = monitorUp ? slots.filter((x) => x.status === "no_data" && monitorUp.has(Date.parse(x.slot))).length : 0;
   const scored = counts.ok + counts.breach;
   const outages = findOutages(ob.venue, slots, m.sample_interval_min);
   const live = slots.filter((s) => s.sample && s.status !== "no_data").map((s) => s.sample!);
@@ -120,6 +128,7 @@ export function scoreVenue(ob: VenueObligation, samples: Sample[], m: Mandate, s
     slots,
     counts,
     uptime: scored ? counts.ok / scored : null,
+    dark_slots: dark,
     coverage: slots.length ? (counts.ok + counts.breach + counts.excused) / slots.length : 0,
     outages,
     longest_outage_min: Math.max(0, ...outages.map((o) => o.minutes)),
@@ -155,7 +164,7 @@ function worstVenue(venues: VenueScore[]): { venue: string; coverage: number } |
  * `worst` is the venue with the least evidence. Every venue must meet the coverage minimum on its own:
  * otherwise a venue that goes dark (stale, unscorable) would drop out of the blend and raise the pay.
  */
-export function computePayout(m: Mandate, uptime: number | null, coverage: number, longOutages: Outage[], monitorCoverage?: number, worst?: { venue: string; coverage: number }): Payout {
+export function computePayout(m: Mandate, uptime: number | null, coverage: number, longOutages: Outage[], monitorCoverage?: number, worst?: { venue: string; coverage: number }, strictUptime?: number | null): Payout {
   const p = m.payout;
   const retainer = toMicro(p.retainer_usdc);
   const lines: string[] = [];
@@ -181,12 +190,21 @@ export function computePayout(m: Mandate, uptime: number | null, coverage: numbe
     if (monitorCoverage !== undefined && monitorCoverage < p.min_coverage)
       lines.push(`Kept's own collector ran in only ${fmtPct(monitorCoverage * 100)} of the period's slots; that gap is the monitor's, not the market maker's.`);
     lines.push(...measuredLines);
-    // Missing evidence never pays more than what was measured.
-    fraction = measured === null ? p.default_fraction : Math.min(p.default_fraction, measured);
+    // Missing evidence never pays more than what was measured, counting a venue's dark slots (no usable data
+    // while Kept was sampling) as breaches.
+    let cap = measured;
+    if (strictUptime !== undefined && strictUptime !== null) {
+      const strict = Math.max(0, payoutFraction(strictUptime, p.full_at, p.zero_at) - (p.outage_penalty ?? 0) * longOutages.length);
+      if (cap === null || strict < cap) {
+        lines.push(`Counting slots with no usable venue data as breaches, uptime is ${fmtPct(strictUptime * 100)}, worth ${fmtPct(strict * 100)}.`);
+        cap = strict;
+      }
+    }
+    fraction = cap === null ? p.default_fraction : Math.min(p.default_fraction, cap);
     lines.push(
-      measured === null
+      cap === null
         ? `Nothing was measurable, so the contract default of ${fmtPct(p.default_fraction * 100)} applies.`
-        : `Pay is the lower of the contract default (${fmtPct(p.default_fraction * 100)}) and the measured ${fmtPct(measured * 100)}: ${fmtPct(fraction * 100)}. A human must accept thin evidence before it is paid.`,
+        : `Pay is the lower of the contract default (${fmtPct(p.default_fraction * 100)}) and the measured ${fmtPct(cap * 100)}: ${fmtPct(fraction * 100)}. A human must accept thin evidence before it is paid.`,
     );
   } else {
     fraction = measured!;
@@ -207,6 +225,13 @@ export function scorePeriod(m: Mandate, samplesByVenue: Map<string, Sample[]>, s
   let wSum = 0, uSum = 0;
   for (const v of venues) if (v.uptime !== null) { wSum += v.weight; uSum += v.weight * v.uptime; }
   const uptime = wSum ? uSum / wSum : null;
+  // Strict uptime: dark slots count as breaches. Used only to cap pay when evidence is insufficient.
+  let sw = 0, su = 0;
+  for (const v of venues) {
+    const den = v.counts.ok + v.counts.breach + (v.dark_slots ?? 0);
+    if (den) { sw += v.weight; su += (v.weight * v.counts.ok) / den; }
+  }
+  const strictUptime = sw ? su / sw : null;
   const totalW = venues.reduce((a, v) => a + v.weight, 0);
   const coverage = totalW ? venues.reduce((a, v) => a + v.weight * v.coverage, 0) / totalW : 0;
   const outages_over_limit = venues.flatMap((v) => v.outages.filter((o) => o.minutes > m.max_outage_min));
@@ -215,7 +240,7 @@ export function scorePeriod(m: Mandate, samplesByVenue: Map<string, Sample[]>, s
   return {
     mandate_id: m.id, start: iso(start), end: iso(end), venues, uptime, coverage, outages_over_limit,
     ...(monitor_coverage !== undefined ? { monitor_coverage } : {}),
-    payout: computePayout(m, uptime, coverage, outages_over_limit, monitor_coverage, worstVenue(venues)),
+    payout: computePayout(m, uptime, coverage, outages_over_limit, monitor_coverage, worstVenue(venues), strictUptime),
   };
 }
 

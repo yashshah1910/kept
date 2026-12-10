@@ -103,6 +103,8 @@ export interface VenueScore {
   counts: Record<SlotStatus, number>;
   /** ok / (ok + breach). Null when nothing was scorable. */
   uptime: number | null;
+  /** No-data slots while Kept's collector was sampling the token. */
+  dark_slots?: number;
   /** (ok + breach + excused) / all slots. */
   coverage: number;
   outages: Outage[];

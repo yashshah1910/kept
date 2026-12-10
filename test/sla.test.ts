@@ -231,3 +231,20 @@ test("a venue that goes dark cannot raise the pay: absent while sampled is a bre
   assert.equal(s.payout.fraction, 0.5, "capped at the default, not the measured full pay");
   assert.ok(s.payout.lines.some((l) => /b has evidence for only/.test(l)));
 });
+
+test("going stale never pays more than being measured thin, and an excused slot stays excused when the venue is absent", () => {
+  const m = mandate({ venues: [{ venue: "a", max_spread_bps: 50, min_depth_2pct_usd: 1000, weight: 12 }, { venue: "b", max_spread_bps: 50, min_depth_2pct_usd: 1000, weight: 1 }, { venue: "c", max_spread_bps: 50, min_depth_2pct_usd: 1000, weight: 1 }] });
+  const up = new Set(Array.from({ length: 12 }, (_, i) => T0 + i * 5 * MIN));
+  const series = (v: string, over: Partial<Sample>) => Array.from({ length: 12 }, (_, i) => ({ ...sample(i * 5, over), venue: v }));
+  const a = series("a", {});
+  const thin = scorePeriod(m, new Map([["a", a], ["b", series("b", { spread_pct: 3 })], ["c", series("c", { spread_pct: 3 })]]), T0, T0 + 60 * MIN, undefined, undefined, up);
+  const dark = scorePeriod(m, new Map([["a", a], ["b", series("b", { is_stale: true })], ["c", series("c", { is_stale: true })]]), T0, T0 + 60 * MIN, undefined, undefined, up);
+  assert.equal(dark.payout.basis, "insufficient_evidence");
+  assert.ok(dark.payout.payable_micro <= thin.payout.payable_micro, `dark ${dark.payout.payable_micro} must not exceed thin ${thin.payout.payable_micro}`);
+
+  const one = mandate({ venues: [{ venue: "x", max_spread_bps: 50, min_depth_2pct_usd: 1000 }] });
+  const excused = new Map([["x", new Set([...up].map((t) => new Date(t).toISOString()))]]);
+  const r = scorePeriod(one, new Map(), T0, T0 + 60 * MIN, undefined, excused, up);
+  assert.equal(r.venues[0].counts.excused, 12);
+  assert.equal(r.venues[0].counts.breach, 0);
+});
