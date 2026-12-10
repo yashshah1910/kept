@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kept — market-maker SLA agent</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23161a17'/%3E%3Cpath d='M9 8v16M9 16l9-8M12.5 13l7 11' stroke='%23e9e4d4' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  --paper: #f4f1e8; --card: #fbfaf5; --ink: #161a17; --ink-2: #4a4f49; --ink-3: #868a82; --rule: #dcd7c8;
+  --ok: #2f7d4f; --ok-bg: #dcebdf; --breach: #c8452b; --breach-bg: #f6ddd5; --excused: #b7861a; --excused-bg: #f3e8c8;
+  --nodata: #cfcabb; --accent: #1f4d7a; --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: ui-sans-serif, -apple-system, "Segoe UI", Inter, system-ui, sans-serif; --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --paper: #121513; --card: #191d1a; --ink: #ebe7da; --ink-2: #b5b2a6; --ink-3: #7c7f77; --rule: #2c312d;
+    --ok: #5cbf83; --ok-bg: #1c3326; --breach: #ef7458; --breach-bg: #3a201a; --excused: #e2b13f; --excused-bg: #3a3017; --nodata: #3a3f3a; --accent: #7fb2e5; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.5 var(--sans); }
+a { color: var(--accent); }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px 64px; }
+header.top { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 22px 0 18px; border-bottom: 1px solid var(--rule); }
+.brand { display: flex; align-items: baseline; gap: 12px; margin-right: auto; }
+.brand h1 { font: 600 30px/1 var(--serif); letter-spacing: -0.5px; margin: 0; }
+.brand span { color: var(--ink-2); font-size: 14px; }
+select { font: inherit; background: var(--card); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; padding: 6px 10px; }
+.pill { font: 600 11px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; padding: 6px 9px; border-radius: 99px; border: 1px solid currentColor; }
+.pill.illus { color: var(--excused); }
+.beat { font: 12px var(--mono); color: var(--ink-2); }
+.beat i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 6px; vertical-align: 0; }
+.beat.late i { background: var(--breach); }
+.disclaimer { margin: 14px 0 0; font-size: 13px; color: var(--ink-2); max-width: 900px; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 26px 0 10px; }
+.stat { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 16px 18px; }
+.stat .k { font-size: 12px; color: var(--ink-2); text-transform: uppercase; letter-spacing: .06em; }
+.stat .v { font: 600 30px/1.15 var(--mono); margin-top: 6px; letter-spacing: -0.5px; }
+.stat .s { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+section { margin-top: 38px; }
+section > h2 { font: 600 21px/1.2 var(--serif); margin: 0 0 4px; }
+section > p.sub { margin: 0 0 14px; color: var(--ink-2); font-size: 14px; }
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th { text-align: left; font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--ink-2); padding: 10px 12px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+td { padding: 8px 12px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.n, th.n { text-align: right; font-family: var(--mono); }
+tbody tr.click { cursor: pointer; }
+tbody tr.click:hover { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.tag { font: 600 11px/1 var(--sans); padding: 4px 7px; border-radius: 5px; display: inline-block; }
+.tag.ok { background: var(--ok-bg); color: var(--ok); } .tag.breach { background: var(--breach-bg); color: var(--breach); }
+.tag.excused { background: var(--excused-bg); color: var(--excused); } .tag.muted { background: var(--rule); color: var(--ink-2); }
+.tag.wash { background: transparent; color: var(--breach); border: 1px solid var(--breach); }
+.scroll { overflow-x: auto; }
+.dim { color: var(--ink-3); }
+.heat { padding: 14px 16px 10px; }
+.heat-row { display: grid; grid-template-columns: 210px 1fr 70px; align-items: center; gap: 12px; height: 26px; }
+.heat-row .lbl { font: 12.5px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.heat-row .pct { font: 12.5px var(--mono); text-align: right; }
+canvas.strip { width: 100%; height: 18px; display: block; border-radius: 3px; image-rendering: pixelated; }
+.axis { display: grid; grid-template-columns: 210px 1fr 70px; gap: 12px; font: 11px var(--mono); color: var(--ink-3); margin-top: 6px; }
+.axis div:nth-child(2) { display: flex; justify-content: space-between; }
+.legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--ink-2); margin-top: 10px; flex-wrap: wrap; }
+.legend b { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+#tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--paper); font: 12px/1.45 var(--mono); padding: 8px 10px; border-radius: 6px; max-width: 420px; z-index: 20; display: none; white-space: pre-wrap; }
+.incidents { display: grid; gap: 14px; }
+.inc { padding: 18px 20px; }
+.inc .hd { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.inc .hd .venue { font: 600 14px var(--mono); }
+.inc .hd .when { color: var(--ink-2); font: 12.5px var(--mono); margin-left: auto; }
+.inc h3 { font: 600 17px/1.35 var(--serif); margin: 12px 0 8px; }
+.notice { font-size: 14.5px; max-width: 820px; }
+.notice p { margin: 0 0 10px; } .notice ul { margin: 0 0 10px; padding-left: 20px; }
+.fact { font-family: var(--mono); font-size: 13px; background: color-mix(in srgb, var(--accent) 10%, transparent); border-bottom: 1px dotted var(--accent); padding: 0 3px; border-radius: 3px; cursor: help; }
+details { margin-top: 10px; }
+summary { cursor: pointer; color: var(--ink-2); font-size: 13px; }
+.trace { margin: 10px 0 0; padding: 0; list-style: none; border-left: 2px solid var(--rule); }
+.trace li { padding: 6px 0 6px 14px; font: 12.5px/1.45 var(--mono); position: relative; }
+.trace li::before { content: ""; position: absolute; left: -6px; top: 12px; width: 10px; height: 10px; border-radius: 50%; background: var(--card); border: 2px solid var(--accent); }
+.trace .tin { color: var(--ink-3); }
+.think { font-size: 13px; color: var(--ink-2); white-space: pre-wrap; border-left: 2px solid var(--rule); padding-left: 12px; margin-top: 8px; }
+.empty { padding: 22px; color: var(--ink-2); font-size: 14px; }
+.settle { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; }
+.settle .card { padding: 18px 20px; }
+.big { font: 600 34px/1.1 var(--mono); letter-spacing: -0.5px; }
+.bar { height: 12px; border-radius: 6px; background: var(--breach-bg); overflow: hidden; margin: 12px 0 6px; }
+.bar > div { height: 100%; background: var(--ok); }
+.lines { margin: 12px 0 0; padding-left: 18px; font-size: 13.5px; color: var(--ink-2); }
+code, .mono { font-family: var(--mono); font-size: 12.5px; word-break: break-all; }
+.kv { display: grid; grid-template-columns: 120px 1fr; gap: 6px 12px; font-size: 13px; }
+.kv div:nth-child(odd) { color: var(--ink-2); }
+footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink-2); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+dialog { width: min(860px, 94vw); max-height: 86vh; border: 1px solid var(--rule); border-radius: 12px; background: var(--card); color: var(--ink); padding: 0; }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+dialog .dh { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--rule); }
+dialog pre { margin: 0; padding: 16px 18px; font: 12px/1.5 var(--mono); overflow: auto; max-height: 64vh; }
+dialog button { font: inherit; background: none; border: 1px solid var(--rule); color: var(--ink); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+@media (max-width: 860px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .settle { grid-template-columns: 1fr; }
+  .heat-row, .axis { grid-template-columns: 120px 1fr 56px; }
+  .wrap { padding: 0 16px 48px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><h1>Kept</h1><span>holds your market maker to the contract</span></div>
+    <select id="mandate" aria-label="Mandate"></select>
+    <span class="pill illus" id="illus" hidden>Illustrative terms</span>
+    <span class="beat" id="beat"><i></i>loading…</span>
+  </header>
+  <p class="disclaimer" id="disclaimer" hidden>These are example market-making terms applied to real CoinGecko venue data. Kept does not say who, if anyone, makes markets in this token. Findings describe venues below the mandate's thresholds, not anyone's intent.</p>
+
+  <div class="stats" id="stats"></div>
+
+  <section>
+    <h2>Venues now</h2>
+    <p class="sub">Latest CoinGecko tickers with ±2% depth for every venue, CEX and Solana DEX. Click a row for the raw response behind it.</p>
+    <div class="card scroll"><table id="grid"></table></div>
+  </section>
+
+  <section>
+    <h2>Uptime by venue</h2>
+    <p class="sub">Each column is one 5-minute sample, scored against the mandate venue's obligation. Hover for the reason.</p>
+    <div class="card heat" id="heat"></div>
+    <div class="legend"><span><b style="background:var(--ok)"></b>meets obligation</span><span><b style="background:var(--breach)"></b>below thresholds</span><span><b style="background:var(--excused)"></b>excused</span><span><b style="background:var(--nodata)"></b>no fresh evidence</span></div>
+  </section>
+
+  <section>
+    <h2>Incidents</h2>
+    <p class="sub">Breaches long enough to investigate. Claude checks the exchange across tokens, the token across venues, market moves and news, then writes the notice. Every figure in it is a stored fact; hover one for its source.</p>
+    <div class="incidents" id="incidents"></div>
+  </section>
+
+  <section>
+    <h2>Settlement</h2>
+    <p class="sub">Payable retainer for the period so far, after accepted verdicts. The agent can only propose the payment in Squads; two humans approve.</p>
+    <div class="settle" id="settle"></div>
+  </section>
+
+  <section>
+    <h2>League table</h2>
+    <p class="sub">Every sampled Solana token scored against one standard illustrative mandate: main USD pair on large exchanges (≤0.50% spread, ≥$10k each side within ±2%) plus its busiest Solana DEX pool (≤1.00%, ≥$5k). Ranked by blended uptime.</p>
+    <div class="card scroll"><table id="league"></table></div>
+  </section>
+
+  <footer>
+    <span>Data provided by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko</a>. Venue depth is CoinGecko's published ±2% cost-to-move; DEX depth is modelled from pool state.</span>
+    <span class="mono" id="hash"></span>
+  </footer>
+</div>
+<div id="tip"></div>
+<dialog id="raw"><div class="dh"><strong id="rawTitle">Raw response</strong><button onclick="raw.close()">Close</button></div><pre id="rawBody"></pre></dialog>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const pct = (x, d = 1) => (x == null ? "—" : `${(x * 100).toFixed(d)}%`);
+const sp = (x) => (x == null ? "—" : `${x.toFixed(2)}%`);
+const usd = (x) => (x == null ? "—" : x >= 1e6 ? `$${(x / 1e6).toFixed(2)}M` : x >= 1e4 ? `$${(x / 1e3).toFixed(1)}k` : `$${Math.round(x).toLocaleString()}`);
+const ago = (iso) => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000); return m < 1 ? "just now" : m < 90 ? `${m} min ago` : `${(m / 60).toFixed(1)} h ago`; };
+const hhmm = (iso) => iso ? `${iso.slice(5, 10)} ${iso.slice(11, 16)}Z` : "";
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const tip = $("#tip");
+function showTip(e, text) { tip.textContent = text; tip.style.display = "block"; const x = Math.min(e.clientX + 14, innerWidth - 440); tip.style.left = x + "px"; tip.style.top = e.clientY + 16 + "px"; }
+function hideTip() { tip.style.display = "none"; }
+
+async function openRaw(fetchId, rank) {
+  $("#rawTitle").textContent = "Loading…"; $("#rawBody").textContent = ""; raw.showModal();
+  const r = await fetch(`/api/raw?fetch=${fetchId}${rank ? `&rank=${rank}` : ""}`).then((x) => x.json());
+  $("#rawTitle").textContent = r.fetch ? `${r.fetch.kind} · ${r.fetch.fetched_at}` : "Not found";
+  $("#rawBody").textContent = r.fetch ? `GET ${r.fetch.url}\nsha256 ${r.fetch.sha256}\nstored ${r.fetch.raw_path}\n\n${JSON.stringify(r.response, null, 2)}` : "";
+}
+
+async function load() {
+  const mandates = await fetch("/api/mandates").then((r) => r.json());
+  const sel = $("#mandate");
+  if (!sel.options.length) { sel.innerHTML = mandates.map((m) => `<option>${esc(m)}</option>`).join(""); sel.onchange = render; }
+  await render();
+  renderLeague();
+}
+
+async function render() {
+  const d = await fetch(`/api/overview?mandate=${encodeURIComponent($("#mandate").value)}`).then((r) => r.json());
+  if (d.error) { $("#stats").innerHTML = `<div class="empty">${esc(d.error)}</div>`; return; }
+  const m = d.mandate, f = d.final, b = d.base;
+  $("#illus").hidden = !m.illustrative; $("#disclaimer").hidden = !m.illustrative;
+  const hb = d.heartbeat, late = !hb || Date.now() - Date.parse(hb.finishedAt) > 12 * 60000;
+  $("#beat").className = "beat" + (late ? " late" : "");
+  $("#beat").innerHTML = `<i></i>${hb ? `last sample ${ago(hb.finishedAt)} · ${d.runs.n} runs since ${hhmm(d.runs.first)}` : "collector not running"}`;
+  const inv = d.investigations.filter((x) => x.investigation?.finding).length;
+  $("#stats").innerHTML = [
+    ["Blended uptime", pct(f.uptime), `target ${pct(m.uptime_target, 0)} · ${m.venues.length} venues`],
+    ["Evidence coverage", pct(f.coverage), `${f.venues[0]?.strip.length ?? 0} five-minute slots per venue`],
+    ["Incidents", String(f.incidents.length), `${inv} investigated · ${d.unresolved.length} open`],
+    ["Payable so far", `$${f.payout.payable.toLocaleString(undefined, { maximumFractionDigits: 2 })}`, `of $${f.payout.retainer_usdc.toLocaleString()} retainer · ${pct(f.payout.fraction, 1)}`],
+  ].map(([k, v, s]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+  renderGrid(d); renderHeat(f, m); renderIncidents(d); renderSettle(d);
+  $("#hash").textContent = `period ${hhmm(f.period.start)} → ${hhmm(f.period.end)}`;
+}
+
+let showAll = false;
+function renderGrid(d) {
+  const g = d.grid;
+  if (!g) { $("#grid").innerHTML = `<tr><td class="empty">No samples yet.</td></tr>`; return; }
+  const all = [...g.venues.filter((r) => r.in_mandate), ...g.venues.filter((r) => !r.in_mandate)];
+  const rows = showAll ? all : all.slice(0, 14);
+  $("#grid").innerHTML = `<thead><tr><th>Venue</th><th>Type</th><th class="n">Spread</th><th class="n">+2% depth</th><th class="n">−2% depth</th><th class="n">24h volume</th><th class="n">Vol ÷ depth</th><th>Mandate</th></tr></thead><tbody>` +
+    rows.map((r) => {
+      const st = r.is_stale ? `<span class="tag muted">stale</span>` : r.in_mandate ? (r.meets ? `<span class="tag ok">meets</span>` : `<span class="tag breach">below</span>`) : `<span class="dim">—</span>`;
+      return `<tr class="click" data-f="${r.fetch_id}" data-r="${r.rank}"><td class="mono">${esc(r.venue)}</td><td>${r.is_dex ? "Solana DEX" : "CEX"}</td><td class="n">${sp(r.spread_pct)}</td><td class="n">${usd(r.depth_up_usd)}</td><td class="n">${usd(r.depth_down_usd)}</td><td class="n">${usd(r.volume_usd)}</td><td class="n">${r.vol_to_depth == null ? "—" : r.vol_to_depth === "inf" || r.vol_to_depth > 9999 ? "∞" : r.vol_to_depth.toFixed(r.vol_to_depth < 1 ? 2 : 1) + "×"} ${r.wash_flag ? `<span class="tag wash">wash-like</span>` : ""}</td><td>${st}</td></tr>`;
+    }).join("") + `</tbody>` + (all.length > 14 ? `<tfoot><tr><td colspan="8"><a href="#" id="more">${showAll ? "Show fewer" : `Show all ${all.length} venues`}</a></td></tr></tfoot>` : "");
+  const more = $("#more"); if (more) more.onclick = (e) => { e.preventDefault(); showAll = !showAll; renderGrid(d); };
+  $("#grid").querySelectorAll("tr.click").forEach((tr) => (tr.onclick = () => openRaw(tr.dataset.f, tr.dataset.r)));
+}
+
+function renderHeat(f, m) {
+  const colors = [css("--ok"), css("--breach"), css("--excused"), css("--nodata")];
+  const n = f.venues[0]?.strip.length ?? 0;
+  $("#heat").innerHTML = f.venues.map((v, i) => `<div class="heat-row"><div class="lbl" title="${esc(v.venue)}">${esc(v.venue)}</div><canvas class="strip" id="hs${i}"></canvas><div class="pct">${pct(v.uptime)}</div></div>`).join("") +
+    `<div class="axis"><div></div><div><span>${hhmm(f.period.start)}</span><span>${hhmm(f.period.end)}</span></div><div></div></div>`;
+  f.venues.forEach((v, i) => {
+    const c = document.getElementById("hs" + i), w = Math.max(n, 1);
+    c.width = w; c.height = 1;
+    const ctx = c.getContext("2d");
+    for (let j = 0; j < n; j++) { ctx.fillStyle = colors[+v.strip[j]]; ctx.fillRect(j, 0, 1, 1); }
+    c.onmousemove = (e) => {
+      const r = c.getBoundingClientRect(), j = Math.min(n - 1, Math.floor(((e.clientX - r.left) / r.width) * n));
+      const t = new Date(Date.parse(v.slot0) + j * 5 * 60000).toISOString();
+      const label = ["meets obligation", "below thresholds", "excused", "no fresh evidence"][+v.strip[j]];
+      showTip(e, `${v.venue}\n${hhmm(t)} · ${label}${v.reasons[j] ? "\n" + v.reasons[j] : ""}`);
+    };
+    c.onmouseleave = hideTip;
+  });
+}
+
+function mdToHtml(md, facts) {
+  const byId = Object.fromEntries((facts || []).map((x) => [x.id, x]));
+  const fact = (id) => {
+    const x = byId[id]; if (!x) return esc(`{{${id}}}`);
+    const s = x.source || {};
+    const src = s.url ? `${s.url}\nfetched ${s.fetched_at}\nsha256 ${s.sha256}` : s.note || s.kind;
+    return `<span class="fact" data-tip="${esc(x.label + "\n" + src)}" ${s.fetch_id ? `data-f="${s.fetch_id}"` : ""}>${esc(x.display)}</span>`;
+  };
+  const inline = (t) => esc(t).replace(/\{\{\s*(f\d+)\s*\}\}/g, (_, id) => fact(id)).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+  const out = []; let list = false;
+  for (const line of md.split("\n")) {
+    if (/^\s*[-*]\s+/.test(line)) { if (!list) { out.push("<ul>"); list = true; } out.push(`<li>${inline(line.replace(/^\s*[-*]\s+/, ""))}</li>`); continue; }
+    if (list) { out.push("</ul>"); list = false; }
+    if (line.trim()) out.push(`<p>${inline(line)}</p>`);
+  }
+  if (list) out.push("</ul>");
+  return out.join("");
+}
+
+function renderIncidents(d) {
+  const el = $("#incidents");
+  if (!d.investigations.length) { el.innerHTML = `<div class="card empty">No venue has been below its thresholds for ${d.mandate.incident_min_minutes} minutes or more in this period.</div>`; return; }
+  el.innerHTML = d.investigations.map(({ incident: i, investigation: v }) => {
+    const f = v?.finding;
+    const tag = f ? `<span class="tag ${f.classification === "mm_breach" ? "breach" : f.classification === "excused" ? "excused" : "muted"}">${{ mm_breach: "MM breach", excused: "excused", needs_human: "needs a human" }[f.classification]}</span> <span class="dim" style="font-size:12px">${esc(f.confidence)} confidence</span>` : `<span class="tag muted">${v?.error ? "investigation failed" : "not investigated yet"}</span>`;
+    const trace = v?.trace?.length ? `<details><summary>Agent trace: ${v.trace.length} steps · ${v.model} · ${v.usage.input_tokens + v.usage.output_tokens} tokens</summary><ul class="trace">${v.trace.map((t) => `<li>${esc(t.tool)} <span class="tin">${esc(JSON.stringify(t.input)).slice(0, 140)}</span></li>`).join("")}</ul>${v.thinking_summaries?.length ? `<div class="think">${esc(v.thinking_summaries.join("\n\n")).slice(0, 2400)}</div>` : ""}</details>` : "";
+    return `<div class="card inc"><div class="hd"><span class="venue">${esc(i.venue)}</span>${tag}<span class="when">${hhmm(i.start)} → ${hhmm(i.end)} · ${i.minutes} min</span></div>
+      ${f ? `<h3>${mdToHtml(f.headline, v.facts).replace(/^<p>|<\/p>$/g, "")}</h3><div class="notice">${mdToHtml(f.notice_markdown, v.facts)}</div>` : v?.error ? `<p class="dim">${esc(v.error)}</p>` : `<p class="dim">Run <code>npm run investigate</code> to have Claude look into it.</p>`}${trace}</div>`;
+  }).join("");
+  el.querySelectorAll(".fact").forEach((s) => { s.onmousemove = (e) => showTip(e, s.dataset.tip); s.onmouseleave = hideTip; if (s.dataset.f) s.onclick = () => openRaw(s.dataset.f); });
+}
+
+function renderSettle(d) {
+  const f = d.final, b = d.base, s = d.squads, led = Object.values(d.ledger || {});
+  const last = led[led.length - 1];
+  const delta = f.payout.payable - b.payout.payable;
+  $("#settle").innerHTML = `<div class="card">
+      <div class="dim" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">Payable this period</div>
+      <div class="big">$${f.payout.payable.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span class="dim" style="font-size:16px">of $${f.payout.retainer_usdc.toLocaleString()}</span></div>
+      <div class="bar"><div style="width:${(f.payout.fraction * 100).toFixed(1)}%"></div></div>
+      <div class="dim" style="font-size:13px">Withheld $${f.payout.withheld.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${delta ? ` · verdicts moved pay by $${delta.toFixed(2)}` : ""}</div>
+      <ul class="lines">${f.payout.lines.map((l) => `<li>${esc(l)}</li>`).join("")}${d.unresolved.length ? `<li>${d.unresolved.length} incident(s) unresolved: settlement waits for them.</li>` : ""}</ul>
+    </div>
+    <div class="card">
+      ${s ? `<div class="kv"><div>Multisig</div><div><a class="mono" href="https://explorer.solana.com/address/${s.multisig}?cluster=devnet" target="_blank" rel="noopener">${s.multisig.slice(0, 6)}…${s.multisig.slice(-6)}</a> · devnet · ${s.threshold} of ${s.members.filter((x) => x.permissions.includes("Vote")).length} humans</div>
+        ${s.members.map((x) => `<div>${esc(x.role)}</div><div class="mono">${x.pubkey.slice(0, 6)}…${x.pubkey.slice(-6)} · ${x.permissions.join(", ")}</div>`).join("")}
+        <div>Asset</div><div>${esc(s.usdcLabel)}</div></div>` : `<p class="dim">No Squads multisig yet. Run <code>npm run squads -- setup</code> (devnet).</p>`}
+      <hr style="border:0;border-top:1px solid var(--rule);margin:14px 0">
+      ${last ? `<div class="kv"><div>Proposal</div><div><a href="https://explorer.solana.com/address/${last.proposal}?cluster=devnet" target="_blank" rel="noopener">#${last.transactionIndex}</a> · $${(Number(last.amountMicro) / 1e6).toFixed(2)}</div><div>Report hash</div><div class="mono">${last.reportSha256}</div><div>Period</div><div class="mono">${esc(last.periodId)}</div></div>` : `<p class="dim">No proposal yet. <code>DRY_RUN=0 npm run settle</code> has the agent propose this period's payment.</p>`}
+    </div>`;
+}
+
+async function renderLeague() {
+  const rows = await fetch("/api/league").then((r) => r.json());
+  $("#league").innerHTML = `<thead><tr><th>#</th><th>Token</th><th class="n">Venues</th><th class="n">Uptime</th><th class="n">Coverage</th><th class="n">Pay</th><th>Weakest venue</th><th>Flags</th></tr></thead><tbody>` +
+    rows.map((r, i) => `<tr><td class="dim">${i + 1}</td><td><strong>${esc(r.symbol)}</strong></td><td class="n">${r.venues}</td><td class="n">${pct(r.uptime)}</td><td class="n">${pct(r.coverage)}</td><td class="n">${r.payable_fraction == null ? "—" : pct(r.payable_fraction, 0)}${r.basis === "insufficient_evidence" ? "*" : ""}</td><td class="mono">${esc(r.worst ?? "—")}</td><td>${(r.wash_flags || []).map((w) => `<span class="tag wash" title="${esc(w)}">wash-like ${esc(w.split(":")[0])}</span>`).join(" ")}</td></tr>`).join("") +
+    `</tbody>`;
+}
+
+load();
+setInterval(render, 60_000);
+</script>
+</body>
+</html>

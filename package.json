@@ -15,7 +15,8 @@
     "investigate": "node --no-warnings=ExperimentalWarning --import tsx src/cli/investigate.ts",
     "settle": "node --no-warnings=ExperimentalWarning --import tsx src/cli/settle.ts",
     "squads": "node --no-warnings=ExperimentalWarning --import tsx src/cli/squads.ts",
-    "test":"node --no-warnings=ExperimentalWarning --import tsx --test test/*.test.ts",
+    "dashboard": "node --no-warnings=ExperimentalWarning --import tsx src/server/index.ts",
+    "test": "node --no-warnings=ExperimentalWarning --import tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
