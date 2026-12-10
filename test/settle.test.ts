@@ -120,3 +120,11 @@ test("settlement periods align to UTC midnight", () => {
   assert.deepEqual(periodAt({ ...m, settlement_period_hours: 6 }, t), { start: Date.parse("2026-12-10T18:00:00Z"), end: Date.parse("2026-12-11T00:00:00Z") });
   assert.equal(periodAt(m, t).end - periodAt(m, t).start, 24 * 3600_000, "default is daily");
 });
+
+test("a token that was not trading on the exchange before the incident is not counted as degraded by its absence", () => {
+  const r = exchangeWideShare(new Map([
+    ["old", { before: [0.2], recent: false, during: [] }], // last seen hours ago: absence says nothing
+    ["live", { before: [0.2], recent: true, during: [] }], // seen in the last hour, gone now: degraded
+  ]));
+  assert.deepEqual(r, { share: 0.5, degraded: 1, total: 2 });
+});
