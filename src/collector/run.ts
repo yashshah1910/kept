@@ -17,6 +17,7 @@ import * as cg from "../cg.ts";
 import { db, saveRaw, tx } from "../store.ts";
 import { matchPools, normalizeTickers } from "./normalize.ts";
 import { backfillPools } from "./backfill.ts";
+import { extendAnchors } from "../anchor.ts";
 
 const INTERVAL_MS = 5 * 60_000;
 mkdirSync(DATA_DIR, { recursive: true });
@@ -128,6 +129,8 @@ export async function runOnce(): Promise<{ ok: boolean; errors: string[] }> {
 
   const finishedAt = new Date().toISOString();
   d.prepare(`UPDATE runs SET finished_at = ?, ok = ?, errors = ? WHERE id = ?`).run(finishedAt, errors.length ? 0 : 1, errors.join("\n") || null, runId);
+  // Extend the evidence hash chain with this run (and any earlier run not yet in it).
+  try { extendAnchors(runId); } catch (e) { errors.push(`anchors: ${(e as Error).message}`); }
   writeFileSync(join(DATA_DIR, "heartbeat.json"), JSON.stringify({ runId, startedAt, finishedAt, plan: cg.plan(), tickers: nTickers, pools: nPools, wallets: nWallets, errors }, null, 2));
   log(`run ${runId} plan=${cg.plan()} tickers=${nTickers} pools=${nPools} wallets=${nWallets} errors=${errors.length}${errors.length ? " :: " + errors.map((e) => e.slice(0, 160)).join(" | ") : ""}`);
   return { ok: errors.length === 0, errors };
