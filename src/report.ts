@@ -58,7 +58,9 @@ export function periodAt(m: Mandate, t: number): { start: number; end: number } 
 export function latestClosedPeriod(m: Mandate): { start: number; end: number } | null {
   const r = dataRange(m.coin_id);
   if (!r.last) return null;
-  const lastSlotEnd = slotStart(Date.parse(r.last), m.sample_interval_min) + m.sample_interval_min * 60_000;
+  // A period is closed only once its last slot is over in wall-clock time too, not when its last sample lands:
+  // a later run in that slot (a restart) would otherwise change what the proposed report should cite.
+  const lastSlotEnd = Math.min(slotStart(Date.parse(r.last), m.sample_interval_min) + m.sample_interval_min * 60_000, slotStart(Date.now(), m.sample_interval_min));
   const p = periodAt(m, lastSlotEnd - 1);
   const closed = p.end <= lastSlotEnd ? p : { start: p.start - (p.end - p.start), end: p.start };
   return closed.end > Date.parse(r.first!) ? closed : null;
@@ -170,7 +172,7 @@ export function summarize(r: Report): string {
     `${r.mandate.name}${r.mandate.illustrative ? "  [ILLUSTRATIVE TERMS]" : ""}`,
     `Period ${r.period.start} → ${r.period.end}`,
     "",
-    "venue                         uptime   cover  ok/breach/exc/nodata   med spread  med min depth  longest outage  wash",
+    "venue                         uptime   cover  ok/breach/exc/nodata   med spread  med min depth  longest outage  vol≫depth",
   ];
   for (const v of s.venues) {
     const c = v.counts;
@@ -183,7 +185,7 @@ export function summarize(r: Report): string {
         (v.median_spread_pct === null ? "n/a" : v.median_spread_pct.toFixed(2) + "%").padStart(10),
         usd(v.median_min_depth_usd).padStart(13),
         `${v.longest_outage_min} min`.padStart(14),
-        v.wash_flag ? "FLAG" : "",
+        v.wash_flag ? "yes" : "",
       ].join("  "),
     );
   }
