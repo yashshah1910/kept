@@ -4,7 +4,7 @@ import {
   classify, computePayout, findOutages, isWashLike, marketContextFrom, payoutFraction, scorePeriod, scoreVenue, slotGrid, incidentsFrom, fromMicro,
 } from "../src/sla/score.ts";
 import type { Mandate, Sample, SlotResult } from "../src/sla/types.ts";
-import { normalizeTickers } from "../src/collector/normalize.ts";
+import { matchPools, normalizeTickers } from "../src/collector/normalize.ts";
 
 const T0 = Date.parse("2026-12-10T00:00:00Z");
 const MIN = 60_000;
@@ -197,4 +197,19 @@ test("wash flag is for order books only: a DEX pool with the same ratio is not f
   const mk = (is_dex: boolean) => Array.from({ length: 6 }, (_, i) => sample(i * 5, { volume_usd: 500_000, depth_up_usd: 100, depth_down_usd: 100, is_dex }));
   assert.equal(scoreVenue(ob, mk(false), mandate(), T0, T0 + 30 * MIN).wash_flag, true);
   assert.equal(scoreVenue(ob, mk(true), mandate(), T0, T0 + 30 * MIN).wash_flag, false);
+});
+
+test("DEX tickers pin to pools by 24h volume, each pool once, quote symbol must match", () => {
+  const t = (venue: string, volume_usd: number, pair = "KMNO/USDC", exchange = "orca") => ({ venue, exchange, pair, is_dex: 1, volume_usd });
+  const pools = [
+    { pool: "big", dex: "orca", name: "KMNO / USDC", volume_h24_usd: 1_413_958 },
+    { pool: "tiny", dex: "orca", name: "KMNO / USDC", volume_h24_usd: 2 },
+    { pool: "sol", dex: "orca", name: "KMNO / SOL", volume_h24_usd: 1_400_000 },
+    { pool: "ray", dex: "raydium-clmm", name: "KMNO / USDC", volume_h24_usd: 50_000 },
+  ];
+  const m = matchPools([t("orca:KMNO/USDC", 1_387_355), t("orca:KMNO/USDC#2", 2), t("orca:KMNO/USDT", 9), t("raydium:KMNO/USDC", 52_000, "KMNO/USDC", "raydium")], pools);
+  assert.equal(m.get("orca:KMNO/USDC"), "big");
+  assert.equal(m.get("orca:KMNO/USDC#2"), "tiny");
+  assert.equal(m.has("orca:KMNO/USDT"), false, "no pool with that quote");
+  assert.equal(m.get("raydium:KMNO/USDC"), "ray", "raydium matches raydium-clmm");
 });

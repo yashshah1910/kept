@@ -181,7 +181,7 @@ npm run dashboard               # http://localhost:4747
 - CoinGecko's ±2% depth for DEX tickers looks modelled from pool state rather than read from an order book: up and down are nearly symmetric. Kept treats it as CoinGecko's published figure and labels it.
 - The effective sampling resolution depends on how often CoinGecko refreshes each ticker (`last_fetch_at`). Samples older than the mandate's `freshness_max_min` count as no evidence, not as a breach.
 - **The KMNO mandate's loan wallet is a stand-in.** It is the public Orca KMNO/USDC pool account, a program account and not a person's wallet, chosen because its balance moves all the time. It is not a market maker, and nothing was lent to it. In a real mandate you list the MM's declared loan wallets. The transfers endpoint returns the latest 100 transfers per call, so a wallet as busy as a pool can have gaps between 5-minute runs. An MM loan wallet moves far less often.
-- Venues are identified as `exchange:BASE/QUOTE`. When an exchange lists the same pair in several pools, the highest-volume pool keeps the plain id and the others get `#2`, `#3`.
+- Venues are identified as `exchange:BASE/QUOTE`. When an exchange lists the same pair in several pools, the highest-volume pool keeps the plain id and the others get `#2`, `#3`. CoinGecko tickers carry no pool address, so Kept pins each DEX ticker to a pool by matching its 24h volume against the onchain pools data from the same run. A mandate venue can name its `pool`, and is then scored on that pool whatever rank it has (the KMNO mandate pins Orca KMNO/USDC this way).
 
 ## Layout
 

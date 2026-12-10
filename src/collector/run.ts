@@ -15,7 +15,8 @@ import { DATA_DIR } from "../env.ts";
 import { loadTokens } from "../config.ts";
 import * as cg from "../cg.ts";
 import { db, saveRaw, tx } from "../store.ts";
-import { normalizeTickers } from "./normalize.ts";
+import { matchPools, normalizeTickers } from "./normalize.ts";
+import { backfillPools } from "./backfill.ts";
 
 const INTERVAL_MS = 5 * 60_000;
 mkdirSync(DATA_DIR, { recursive: true });
@@ -64,6 +65,7 @@ export async function runOnce(): Promise<{ ok: boolean; errors: string[] }> {
 
   for (const t of tokens) {
     // CEX + DEX tickers with depth.
+    const tickerFids: number[] = [];
     try {
       const seen = new Map<string, number>();
       const maxPages = cg.plan() === "pro" ? 3 : 1;
@@ -72,6 +74,7 @@ export async function runOnce(): Promise<{ ok: boolean; errors: string[] }> {
         const rows = normalizeTickers(t.symbol, r.json.tickers ?? [], (page - 1) * 100, seen);
         tx(() => {
           const fid = saveRaw(runId, `tickers_p${page}`, t.coin_id, r, rows.length);
+          tickerFids.push(fid);
           const ins = d.prepare(`INSERT INTO tickers(fetch_id, coin_id, sampled_at, venue, exchange, exchange_name, pair, is_dex,
             price_usd, volume_usd, spread_pct, depth_up_usd, depth_down_usd, is_stale, is_anomaly, last_traded_at, last_fetch_at, trust_score, rank)
             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
@@ -105,6 +108,16 @@ export async function runOnce(): Promise<{ ok: boolean; errors: string[] }> {
         }
       });
       nPools += pools.length;
+      // Pin this run's DEX tickers to pool addresses by matching 24h volumes.
+      if (tickerFids.length) {
+        const dex = d.prepare(`SELECT venue, exchange, pair, is_dex, volume_usd FROM tickers WHERE fetch_id IN (${tickerFids.join(",")}) AND is_dex = 1`).all() as any[];
+        const map = matchPools(dex, pools.map((p) => ({
+          pool: p.attributes?.address ?? p.id, dex: p.relationships?.dex?.data?.id ?? null, name: p.attributes?.name ?? null,
+          volume_h24_usd: p.attributes?.volume_usd?.h24 == null ? null : Number(p.attributes.volume_usd.h24),
+        })));
+        const up = d.prepare(`UPDATE tickers SET pool = ? WHERE fetch_id IN (${tickerFids.join(",")}) AND venue = ?`);
+        tx(() => { for (const [venue, pool] of map) up.run(pool, venue); });
+      }
     } catch (e) {
       errors.push(`pools ${t.coin_id}: ${(e as Error).message}`);
     }
@@ -135,6 +148,7 @@ async function main() {
     return;
   }
   log(`collector loop started pid=${process.pid} every ${INTERVAL_MS / 60000} min`);
+  try { const n = backfillPools(); if (n) log(`pinned ${n} earlier DEX ticker groups to pool addresses`); } catch (e) { log(`pool backfill failed: ${(e as Error).message}`); }
   for (;;) {
     try {
       await runOnce();

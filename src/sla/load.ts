@@ -6,15 +6,19 @@ import type { Mandate, Sample } from "./types.ts";
 
 export function loadSamples(m: Mandate, start: number, end: number): Map<string, Sample[]> {
   const rows = db()
-    .prepare(`SELECT venue, sampled_at, spread_pct, depth_up_usd, depth_down_usd, volume_usd, is_stale, last_fetch_at, fetch_id, is_dex
+    .prepare(`SELECT venue, sampled_at, spread_pct, depth_up_usd, depth_down_usd, volume_usd, is_stale, last_fetch_at, fetch_id, is_dex, pool
               FROM tickers WHERE coin_id = ? AND sampled_at >= ? AND sampled_at < ? ORDER BY sampled_at`)
     .all(m.coin_id, new Date(start).toISOString(), new Date(end).toISOString()) as any[];
-  const want = new Set(m.venues.map((v) => v.venue));
+  // A venue pinned to a pool takes that pool's rows whatever rank suffix CoinGecko's order gave them.
+  const byPool = new Map(m.venues.filter((v) => v.pool).map((v) => [v.pool!, v.venue]));
+  const byName = new Set(m.venues.filter((v) => !v.pool).map((v) => v.venue));
   const out = new Map<string, Sample[]>();
   for (const r of rows) {
-    if (!want.has(r.venue)) continue;
-    const s: Sample = { ...r, is_stale: !!r.is_stale, is_dex: !!r.is_dex };
-    (out.get(r.venue) ?? out.set(r.venue, []).get(r.venue)!).push(s);
+    const venue = r.pool && byPool.has(r.pool) ? byPool.get(r.pool)! : byName.has(r.venue) ? r.venue : null;
+    if (!venue) continue;
+    const { pool: _p, ...rest } = r;
+    const s: Sample = { ...rest, venue, is_stale: !!r.is_stale, is_dex: !!r.is_dex };
+    (out.get(venue) ?? out.set(venue, []).get(venue)!).push(s);
   }
   return out;
 }

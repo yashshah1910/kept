@@ -7,6 +7,11 @@ export interface VenueObligation {
   min_depth_2pct_usd: number;
   /** Weight in the blended uptime. Default 1. */
   weight?: number;
+  /**
+   * DEX venues only: the pool address this obligation is about. CoinGecko tickers carry no pool address and
+   * name duplicate pools by volume rank (#2, #3), so without this the venue follows whichever pool is busiest.
+   */
+  pool?: string;
 }
 
 export interface Mandate {

@@ -30,7 +30,7 @@ venues:
   - { venue: "whitebit:KMNO/USDT",  max_spread_bps: 100, min_depth_2pct_usd: 10000, weight: 1 }
   - { venue: "mxc:KMNO/USDT",       max_spread_bps: 100, min_depth_2pct_usd: 10000, weight: 1 }
   - { venue: "poloniex:KMNO/USDT",  max_spread_bps: 100, min_depth_2pct_usd: 10000, weight: 1 }
-  - { venue: "orca:KMNO/USDC",      max_spread_bps: 100, min_depth_2pct_usd: 10000, weight: 2 }
+  - { venue: "orca:KMNO/USDC",      max_spread_bps: 100, min_depth_2pct_usd: 10000, weight: 2, pool: 3ndjN1nJVUKGrJBc1hhVpER6kWTZKHdyDrPyCJyX3CXK }
 
 wash_ratio: 100              # 24h volume / thinner ±2% side above this is flagged
 

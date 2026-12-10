@@ -70,3 +70,35 @@ export function normalizeTickers(symbol: string, tickers: CgTicker[], offset = 0
     };
   });
 }
+
+export interface PoolRow { pool: string; dex: string | null; name: string | null; volume_h24_usd: number | null }
+
+/**
+ * Pin DEX tickers to pool addresses. CoinGecko tickers have no pool address, but each DEX ticker's 24h
+ * volume matches its pool's in the onchain pools data. Among pools on the same DEX whose name has the
+ * same quote symbol, pair the closest volumes (ratio within 1.5x), each pool used once.
+ */
+export function matchPools(tickers: Array<{ venue: string; exchange: string; pair: string; is_dex: number; volume_usd: number | null }>, pools: PoolRow[]): Map<string, string> {
+  const out = new Map<string, string>();
+  const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const cands: Array<{ venue: string; pool: string; d: number }> = [];
+  for (const t of tickers) {
+    if (!t.is_dex || !t.volume_usd || t.volume_usd <= 0) continue;
+    const quote = norm(t.pair.split("/")[1] ?? "");
+    for (const p of pools) {
+      if (!p.dex || !(p.dex === t.exchange || p.dex.startsWith(t.exchange + "-") || t.exchange.startsWith(p.dex + "-"))) continue;
+      const pq = norm((p.name ?? "").split("/")[1] ?? "");
+      if (!pq || pq !== quote) continue;
+      if (!p.volume_h24_usd || p.volume_h24_usd <= 0) continue;
+      const d = Math.abs(Math.log(t.volume_usd / p.volume_h24_usd));
+      if (d <= Math.log(1.5)) cands.push({ venue: t.venue, pool: p.pool, d });
+    }
+  }
+  const used = new Set<string>();
+  for (const c of cands.sort((a, b) => a.d - b.d)) {
+    if (out.has(c.venue) || used.has(c.pool)) continue;
+    out.set(c.venue, c.pool);
+    used.add(c.pool);
+  }
+  return out;
+}

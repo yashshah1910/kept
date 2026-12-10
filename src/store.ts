@@ -53,6 +53,9 @@ export function db(path = join(DATA_DIR, "kept.sqlite")): DatabaseSync {
   mkdirSync(dirname(path), { recursive: true });
   _db = new DatabaseSync(path);
   _db.exec(SCHEMA);
+  // Migrations for databases created by earlier versions.
+  const cols = (_db.prepare(`PRAGMA table_info(tickers)`).all() as any[]).map((c) => c.name);
+  if (!cols.includes("pool")) _db.exec(`ALTER TABLE tickers ADD COLUMN pool TEXT`);
   return _db;
 }
 
