@@ -40,10 +40,44 @@ export interface SquadsState {
   createdAt: string;
 }
 
-export function connection(): Connection {
+/** Devnet's genesis hash. The URL check is a first filter; the genesis hash is the real proof of network. */
+export const DEVNET_GENESIS = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
+let verified: Connection | undefined;
+
+export async function connection(): Promise<Connection> {
+  if (verified) return verified;
   const url = process.env.SQUADS_RPC_URL || "https://api.devnet.solana.com";
   if (!/devnet/i.test(url)) throw new Error(`Refusing to run: SQUADS_RPC_URL must be a devnet endpoint (got a non-devnet URL).`);
-  return new Connection(url, "confirmed");
+  const conn = new Connection(url, "confirmed");
+  const genesis = await conn.getGenesisHash();
+  if (genesis !== DEVNET_GENESIS) throw new Error(`Refusing to run: SQUADS_RPC_URL is not devnet (genesis hash ${genesis}).`);
+  return (verified = conn);
+}
+
+/**
+ * Look on chain for a vault transaction whose memo names this period, so a crash between proposing and
+ * writing the local ledger (or a wiped data folder) cannot produce a second payment for the same period.
+ */
+export async function findPeriodOnChain(s: SquadsState, periodId: string, lookback = 100): Promise<string | null> {
+  const conn = await connection();
+  const multisigPda = new PublicKey(s.multisig);
+  const ms = await multisig.accounts.Multisig.fromAccountAddress(conn, multisigPda);
+  const last = BigInt(ms.transactionIndex.toString());
+  const needle = `kept:v1 ${periodId} `;
+  for (let i = last; i > 0n && last - i < BigInt(lookback); i--) {
+    const [pda] = multisig.getTransactionPda({ multisigPda, index: i });
+    let tx: multisig.accounts.VaultTransaction;
+    try {
+      tx = await multisig.accounts.VaultTransaction.fromAccountAddress(conn, pda);
+    } catch {
+      continue; // config transaction, or closed
+    }
+    for (const ix of tx.message.instructions) {
+      if (!tx.message.accountKeys[ix.programIdIndex]?.equals(MEMO_PROGRAM_ID)) continue;
+      if (Buffer.from(ix.data).toString("utf8").startsWith(needle)) return i.toString();
+    }
+  }
+  return null;
 }
 
 export function loadOrCreateKey(name: string): Keypair {
@@ -81,7 +115,7 @@ export async function setup(log = console.log): Promise<SquadsState> {
     log(`Squads devnet multisig already set up: ${existing.multisig}`);
     return existing;
   }
-  const conn = connection();
+  const conn = await connection();
   const k = keys();
   const bal = await conn.getBalance(k.approverA.publicKey);
   if (bal < 0.3 * LAMPORTS_PER_SOL) {
@@ -168,7 +202,7 @@ export interface Proposed { transactionIndex: string; createSig: string; proposa
 
 /** Agent-signed: create the vault transaction and its proposal. Needs only Initiate permission. */
 export async function proposePayment(s: SquadsState, amountMicro: bigint, memo: string): Promise<Proposed> {
-  const conn = connection();
+  const conn = await connection();
   const { agent } = keys();
   const multisigPda = new PublicKey(s.multisig);
   const ms = await multisig.accounts.Multisig.fromAccountAddress(conn, multisigPda);
@@ -191,7 +225,7 @@ export type Signer = "a" | "b" | "agent";
 
 /** Human approval. Called with "agent" it demonstrates that the agent's vote is refused on chain. */
 export async function approve(s: SquadsState, index: bigint, who: Signer): Promise<string> {
-  const conn = connection();
+  const conn = await connection();
   const k = keys();
   const member = who === "a" ? k.approverA : who === "b" ? k.approverB : k.agent;
   const sig = await multisig.rpc.proposalApprove({ connection: conn, feePayer: member, member, multisigPda: new PublicKey(s.multisig), transactionIndex: index, memo: "Kept settlement approval" });
@@ -200,7 +234,7 @@ export async function approve(s: SquadsState, index: bigint, who: Signer): Promi
 }
 
 export async function execute(s: SquadsState, index: bigint): Promise<string> {
-  const conn = connection();
+  const conn = await connection();
   const { approverA } = keys();
   const sig = await multisig.rpc.vaultTransactionExecute({ connection: conn, feePayer: approverA, multisigPda: new PublicKey(s.multisig), transactionIndex: index, member: approverA.publicKey });
   await conn.confirmTransaction(sig, "confirmed");
@@ -208,14 +242,14 @@ export async function execute(s: SquadsState, index: bigint): Promise<string> {
 }
 
 export async function proposalStatus(s: SquadsState, index: bigint): Promise<{ status: string; approved: string[] }> {
-  const conn = connection();
+  const conn = await connection();
   const [pda] = multisig.getProposalPda({ multisigPda: new PublicKey(s.multisig), transactionIndex: index });
   const p = await multisig.accounts.Proposal.fromAccountAddress(conn, pda);
   return { status: p.status.__kind, approved: p.approved.map((x) => x.toBase58()) };
 }
 
 export async function balances(s: SquadsState) {
-  const conn = connection();
+  const conn = await connection();
   const v = await getAccount(conn, new PublicKey(s.vaultAta));
   const p = await getAccount(conn, new PublicKey(s.payeeAta));
   return { vault: v.amount, payee: p.amount };
