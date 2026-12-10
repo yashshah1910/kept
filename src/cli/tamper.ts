@@ -12,7 +12,7 @@ import "../env.ts";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, symlinkSync, mkdirSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { gunzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { hashReport, type Report } from "../report.ts";
@@ -73,6 +73,29 @@ const FORGERIES: Record<string, { what: string; apply: (r: Report, tmp: string) 
         }
         v.corroboration.fetch_ids = ids;
       }
+    },
+  },
+  plant: {
+    what: "plant other tokens' responses, rewritten as three coins' earlier baseline, then cite them for a forged verdict",
+    apply: (r, tmp) => {
+      FORGERIES.verdict.apply(r, tmp);
+      const day = r.period.start.slice(0, 10);
+      const coins = readdirSync(join(tmp, "raw", day)).filter((c) => c !== "_" && c !== r.mandate.coin_id);
+      const donor = readdirSync(join(tmp, "raw", day, coins[0])).filter((f) => /-tickers_p1\./.test(f)).sort()[0];
+      const content = JSON.parse(gunzipSync(readFileSync(join(tmp, "raw", day, coins[0], donor))).toString("utf8"));
+      const early = new Date(Date.parse(r.period.start) - 10 * 60_000);
+      const hhmmss = early.toISOString().slice(11, 19).replace(/:/g, "");
+      let id = 910_000_000;
+      const planted: number[] = [];
+      for (const coin of coins.slice(1, 4)) {
+        // Relabel every ticker as this coin's, so only the timing inside the file can give it away.
+        const body = JSON.stringify({ ...content, tickers: content.tickers.map((t: any) => ({ ...t, coin_id: coin })) });
+        const rel = join("raw", day, coin, `${hhmmss}-tickers_p1.json.gz`);
+        writeFileSync(join(tmp, rel), gzipSync(body));
+        r.evidence[id] = { fetch_id: id, url: `https://pro-api.coingecko.com/api/v3/coins/${coin}/tickers?page=1`, fetched_at: early.toISOString(), sha256: createHash("sha256").update(body).digest("hex"), raw_path: rel };
+        planted.push(id++);
+      }
+      for (const v of r.verdicts ?? []) if (v.corroboration) v.corroboration.fetch_ids = planted;
     },
   },
   droprun: {
@@ -140,7 +163,14 @@ const FORGERIES: Record<string, { what: string; apply: (r: Report, tmp: string) 
 
 // Forged copies live in a temp tree that links to the real raw evidence and investigations, as verify expects.
 const tmp = mkdtempSync(join(tmpdir(), "kept-tamper-"));
-for (const d of ["raw", "settlements"]) if (existsSync(join(base, d))) symlinkSync(join(base, d), join(tmp, d));
+if (existsSync(join(base, "settlements"))) symlinkSync(join(base, "settlements"), join(tmp, "settlements"));
+// raw/ is rebuilt from real folders holding links to each real file, so a forgery can plant files in it
+// without ever writing into the real data.
+for (const day of readdirSync(join(base, "raw")))
+  for (const coin of readdirSync(join(base, "raw", day))) {
+    mkdirSync(join(tmp, "raw", day, coin), { recursive: true });
+    for (const f of readdirSync(join(base, "raw", day, coin))) symlinkSync(join(base, "raw", day, coin, f), join(tmp, "raw", day, coin, f));
+  }
 // investigations/ is a real folder here (linking each mandate's folder), so a forged file can be added beside them.
 mkdirSync(join(tmp, "investigations", "forged"), { recursive: true });
 if (existsSync(join(base, "investigations"))) for (const d of readdirSync(join(base, "investigations"))) symlinkSync(join(base, "investigations", d), join(tmp, "investigations", d));
