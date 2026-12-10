@@ -36,6 +36,8 @@ The first sample Kept stored shows why this matters. On 10 Dec 2026 at 19:20 UTC
                     └──────────────┘      USDC transferChecked + memo with report sha256
 ```
 
+**Agent loop** (`src/agent/loop.ts`). Ties the steps below together with no one at the keyboard. After every sample it investigates, notifies (Telegram, Discord or Slack), watches the loaned tokens, and settles each period when it closes, through the same guarded path as the CLI.
+
 1. **Collector** (`src/collector`). Every 5 minutes it stores each CoinGecko response gzipped, with its URL, fetch time and sha256, and normalises the tickers into one row per venue.
 2. **Rule engine** (`src/sla/score.ts`). Pure functions with tests. A 5-minute slot is *ok*, *breach*, *excused* or *no data*. Stale or missing data is never counted as a breach. A SOL or BTC move above the mandate threshold excuses a slot. Uptime is ok ÷ (ok + breach). Payout runs linearly from 0 at `zero_at` to the full retainer at `full_at`, minus penalties for over-long outages, rounded down to the micro-USDC. Below 90% evidence coverage the period is labelled *insufficient evidence* and pays the lower of the contract default and the measured amount, so missing data never pays more than measured delivery. Slots where Kept's own collector was down are reported separately ("collector up"), so the monitor's gaps are never blamed on the market maker.
 3. **Investigator** (`src/agent`). Claude (`claude-opus-5-5`, adaptive thinking, high effort) runs a tool loop through the Messages API tool runner. It checks whether the venue's exchange was degraded for every other token, whether the token's other venues held up, whether the market moved, and what the news says. It then classifies the incident.
@@ -94,14 +96,19 @@ cp .env.example .env    # then fill in your keys
 - `ANTHROPIC_API_KEY`: for the investigator.
 - `SQUADS_RPC_URL`: optional; defaults to public devnet.
 
-### 1. Collect
+### 1. Run the agent
 
 ```bash
-scripts/collector.sh start     # samples every 5 minutes in the background
-scripts/collector.sh status    # last run, run count, errors
+scripts/collector.sh start     # starts the collector and the agent loop in the background
+scripts/collector.sh status    # last run, run count, errors, last agent actions
 ```
 
-Or run `npm run collect` once from cron or launchd. Tokens are listed in `config/tokens.yaml`.
+Two processes run on their own from here:
+
+- **collector** samples CoinGecko every 5 minutes (`data/collector.log`).
+- **agent** (`npm run agent`) wakes 90 seconds after each sample. It sends Claude every incident that is new or has run on (within `KEPT_MAX_INVESTIGATIONS_PER_HOUR`, default 4), posts each verdict notice and each loaned-inventory alert, and when a settlement period closes, plans it and proposes the payment in Squads (only with `DRY_RUN=0`, and only if nothing blocks it). Otherwise it posts why not. It also restarts the collector if its heartbeat goes stale. It never passes a human's `--accept-*` flag.
+
+Notices always go to `data/notices.log`. Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, or `KEPT_WEBHOOK_URL` (a Discord or Slack incoming webhook), in `.env` to receive them in chat. Tokens are listed in `config/tokens.yaml`.
 
 ### 2. Score
 
@@ -152,7 +159,7 @@ npm run dashboard               # http://localhost:4747
 
 | Time | Screen | Say |
 |---|---|---|
-| 0:00 to 0:15 | Dashboard header | "Token teams pay market makers every month and lend them tokens. The only proof they get is the market maker's own report. Kept checks the work, and it controls the payment." |
+| 0:00 to 0:15 | Telegram chat with Kept's notices, then the dashboard header | "Token teams pay market makers every month and lend them tokens. The only proof they get is the market maker's own report. Kept is an agent that checks the work on its own, every 5 minutes, and controls the payment. These notices arrived without anyone running a command." |
 | 0:15 to 0:45 | *Venues now* grid for KMNO | "Every 5 minutes Kept pulls spread and ±2% depth for every venue from CoinGecko, CEX and Solana DEX." Click the Poloniex row and the raw CoinGecko response opens with its URL and hash. "Six figures of daily volume on a book with zero dollars within 2%. Binance, same pair, same minute: 0.11% and $165k a side." |
 | 0:45 to 1:05 | Mandate file, then the *Uptime by venue* heatmap | "This is the mandate: spread, depth on each side, uptime, the longest allowed outage. Each column is a 5-minute sample. Red bands are breaches." |
 | 1:05 to 1:45 | Incident card, expand the agent trace | "A breach over 30 minutes goes to Claude. It checks whether the exchange was degraded for the other nine tokens, whether KMNO held up elsewhere, whether SOL or BTC moved, and the news. Then it decides: excused, breach, or needs a human." Hover a figure in the notice to show its source. "Claude cannot type a number. Every figure is a reference that code fills from stored data, and a notice with a stray digit is rejected." |
@@ -172,7 +179,7 @@ npm run dashboard               # http://localhost:4747
 config/            tokens.yaml, mandates/*.yaml
 src/collector/     5-minute sampler, ticker normaliser, loan-wallet inventory
 src/sla/           rule engine (pure), mandate loader, standard league mandate
-src/agent/         Claude investigator, tools, fact registry and verifier
+src/agent/         agent loop, notifier, Claude investigator, tools, fact registry and verifier
 src/settle/        settlement planning, ledger, Squads devnet client
 src/server/        dashboard API and page
 src/cli/           score, investigate, settle, squads, verify
