@@ -104,7 +104,7 @@ if (existsSync(rdir))
       // Reports from before version 2 don't cite every input, so verify can't fully check them: leave them out.
       const why = a < from ? `starts before ${from}` : b > new Date(Date.parse(to) + 5 * 60_000).toISOString() ? `ends after ${to}` : (JSON.parse(readFileSync(join(rdir, m, f), "utf8")).version ?? 1) < 2 ? "format version 1" : "";
       if (why) { rmSync(join(rdir, m, f)); console.log(`report left out: ${m}/${f} (${why})`); }
-      else console.log(`report kept:     ${m}/${f}${Date.parse(b) - Date.parse(a) === DAY && Date.parse(a) % DAY === 0 ? " (a settlement period)" : " (a preview window)"}`);
+      else console.log(`report in window: ${m}/${f}${Date.parse(b) - Date.parse(a) === DAY && Date.parse(a) % DAY === 0 ? " (a settlement period)" : " (a preview window)"}`);
     }
 
 // What the remaining reports cite: raw responses (e.g. other tokens' tickers a corroboration read) and
@@ -133,7 +133,9 @@ if (existsSync(rdir))
     for (const f of readdirSync(join(rdir, m))) {
       try {
         execFileSync(process.execPath, ["--no-warnings", "--import", "tsx", join(import.meta.dirname, "verify.ts"), join(rdir, m, f)], { stdio: "pipe" });
-      } catch {
+      } catch (e: any) {
+        const why = String(e.stdout ?? "").split("\n").find((l) => l.includes("FAIL"))?.replace(/^\s*FAIL should hold, but does not:\s*/, "") ?? "verify failed";
+        console.log(`report left out: ${m}/${f} (fails verify on the exported data: ${why.slice(0, 140)})`);
         rmSync(join(rdir, m, f));
         dropped++;
       }
