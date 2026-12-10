@@ -38,6 +38,7 @@ import { matchPools, normalizeTickers } from "../collector/normalize.ts";
 import { BASELINE_HOURS, decide, exchangeOf, windowsFromResponses, type TickersResponse } from "../settle/corroborate.ts";
 import { contextFromPrices } from "../sla/load.ts";
 import { chainProblems, fileTime, readAnchors } from "../anchor.ts";
+import { reclassShift, requiredApprovals, unresolvedIn } from "../settle/plan.ts";
 import type { Sample } from "../sla/types.ts";
 
 const args = process.argv.slice(2);
@@ -365,6 +366,16 @@ if (r.context) {
   const nExc = [...excused.values()].reduce((a, x) => a + x.size, 0);
   ok(re.uptime === r.score.uptime, `re-scored blended uptime ${re.uptime === null ? "n/a" : (re.uptime * 100).toFixed(3) + "%"} matches the report${nExc ? ` (${nExc} slots excused by the corroborated verdicts listed in the report)` : ""}`);
   ok(re.payout.payable_micro === BigInt(r.score.payout.payable_micro as unknown as string), `re-scored payable ${fromMicro(re.payout.payable_micro).toFixed(6)} USDC matches the report`);
+
+  // 3f. Guardrails: every one the report trips must carry the human's override in the hashed approvals,
+  // by the same rule settlement uses. Without it the report was never allowed to be paid.
+  const base = scorePeriod(r.mandate, samplesByVenue, Date.parse(r.period.start), Date.parse(r.period.end), contextFromPrices(r.context.prices), new Map(), up);
+  const retainerMicro = base.payout.payable_micro + base.payout.withheld_micro;
+  const shift = reclassShift(base.payout.payable_micro, re.payout.payable_micro, retainerMicro);
+  const need = requiredApprovals(r.mandate, r, unresolvedIn(r), shift).filter((x) => !(r.approvals ?? []).includes(x.flag));
+  const needFlags = [...new Set(need.map((x) => x.flag))];
+  if (isSettlementPeriod) ok(need.length === 0, need.length ? `guardrails tripped without a human override in the report: ${needFlags.join(", ")}` : `every guardrail the report trips carries a human override in it${r.approvals?.length ? ` (${r.approvals.join(", ")})` : " (none tripped)"}`);
+  else if (need.length) console.log(`       (as a settlement this window would need a human to pass ${needFlags.join(", ")})`);
 } else ok(false, "report has no scoring context (made by an older version): cannot re-score");
 
 // 4. On-chain: published evidence-chain heads, then the vault transaction's memo and the transfer it would make.

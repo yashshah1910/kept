@@ -79,6 +79,30 @@ export function reclassShift(basePayable: bigint, finalPayable: bigint, retainer
 
 export const RECLASS_LIMIT = 0.1;
 
+/**
+ * Pure: the guardrails a report trips, each with the human flag that overrides it. Settlement is blocked
+ * by every one whose flag is not in the report's `approvals`; verify applies the same rule to the report.
+ */
+export function requiredApprovals(m: Mandate, final: Report, unresolved: number, shift: number): Array<{ flag: string; reason: string }> {
+  const out: Array<{ flag: string; reason: string }> = [];
+  if (unresolved) out.push({ flag: "--accept-unresolved", reason: `${unresolved} incident(s) unresolved; investigate them or pass --accept-unresolved to settle with them counted as breaches.` });
+  if (final.score.payout.basis === "insufficient_evidence")
+    out.push({ flag: "--accept-thin-evidence", reason: `evidence coverage is below the mandate minimum; a human must review it and pass --accept-thin-evidence (pay would be the lower of the default and the measured amount).` });
+  const inv = final.inventory;
+  if (inv && inv.slots && inv.covered / inv.slots < m.payout.min_coverage)
+    out.push({ flag: "--accept-inventory", reason: `loaned-inventory balances were read in only ${inv.covered} of ${inv.slots} slots, below the ${Math.round(m.payout.min_coverage * 100)}% minimum; a human must review and pass --accept-inventory.` });
+  const invAlerts = inv?.alerts.length ?? 0;
+  if (invAlerts) out.push({ flag: "--accept-inventory", reason: `${invAlerts} loaned-inventory alert(s) in the period (balance under the floor or a large transfer off the allowlist); a human must review them and pass --accept-inventory.` });
+  if (shift > RECLASS_LIMIT) out.push({ flag: "--approve-reclass", reason: `investigation verdicts move the payout by ${(shift * 100).toFixed(1)}% of the retainer (limit ${RECLASS_LIMIT * 100}%); a human must pass --approve-reclass.` });
+  return out;
+}
+
+/** Pure: incidents in a report with no resolving verdict (an applied 'excused' or an 'mm_breach'). */
+export function unresolvedIn(r: Report): number {
+  const ok = (r.verdicts ?? []).filter((v) => v.classification === "mm_breach" || (v.classification === "excused" && v.applied));
+  return r.incidents.filter((i) => !ok.some((v) => v.venue === i.venue && v.start === i.start && v.end === i.end)).length;
+}
+
 export interface Plan {
   periodId: string;
   base: Report;
@@ -89,6 +113,8 @@ export interface Plan {
   shift: number;
   unresolved: Array<{ venue: string; start: string; reason: string }>;
   blocked: string[];
+  /** A human's settle command overriding every guardrail tripped, if any. */
+  overrideCommand?: string;
 }
 
 export function planSettlement(m: Mandate, start: number, end: number, opts: { approveReclass?: boolean; acceptUnresolved?: boolean; acceptInventory?: boolean; acceptThinEvidence?: boolean } = {}): Plan {
@@ -107,20 +133,14 @@ export function planSettlement(m: Mandate, start: number, end: number, opts: { a
   const reportPath = saveReport(final);
   const retainer = base.score.payout.payable_micro + base.score.payout.withheld_micro;
   const shift = reclassShift(base.score.payout.payable_micro, final.score.payout.payable_micro, retainer);
-  const blocked: string[] = [];
-  if (unresolved.length && !opts.acceptUnresolved) blocked.push(`${unresolved.length} incident(s) unresolved; investigate them or pass --accept-unresolved to settle with them counted as breaches.`);
-  if (final.score.payout.basis === "insufficient_evidence" && !opts.acceptThinEvidence)
-    blocked.push(`evidence coverage is below the mandate minimum; a human must review it and pass --accept-thin-evidence (pay would be the lower of the default and the measured amount).`);
-  const inv = final.inventory;
-  if (inv && inv.slots && inv.covered / inv.slots < m.payout.min_coverage && !opts.acceptInventory)
-    blocked.push(`loaned-inventory balances were read in only ${inv.covered} of ${inv.slots} slots, below the ${Math.round(m.payout.min_coverage * 100)}% minimum; a human must review and pass --accept-inventory.`);
-  const invAlerts = final.inventory?.alerts.length ?? 0;
-  if (invAlerts && !opts.acceptInventory) blocked.push(`${invAlerts} loaned-inventory alert(s) in the period (balance under the floor or a large transfer off the allowlist); a human must review them and pass --accept-inventory.`);
-  if (shift > RECLASS_LIMIT && !opts.approveReclass) blocked.push(`investigation verdicts move the payout by ${(shift * 100).toFixed(1)}% of the retainer (limit ${RECLASS_LIMIT * 100}%); a human must pass --approve-reclass.`);
+  const missing = requiredApprovals(m, final, unresolved.length, shift).filter((x) => !final.approvals!.includes(x.flag));
+  const blocked = missing.map((x) => x.reason);
+  /** The human's command that would override every guardrail this period trips (after reviewing them). */
+  const overrideCommand = missing.length ? `DRY_RUN=0 npm run settle -- ${m.id} --period ${final.period.start.slice(0, 10)} ${[...new Set(missing.map((x) => x.flag))].join(" ")}` : undefined;
   const periodId = `${m.id}:${final.period.start}/${final.period.end}`;
   const amountMicro = final.score.payout.payable_micro;
   const memo = `kept:v1 ${periodId} pay=${fromMicro(amountMicro).toFixed(6)} sha256=${final.sha256}`;
-  return { periodId, base, final, reportPath, amountMicro, memo, shift, unresolved, blocked };
+  return { periodId, base, final, reportPath, amountMicro, memo, shift, unresolved, blocked, overrideCommand };
 }
 
 // ---- ledger: one proposal per period ----------------------------------------

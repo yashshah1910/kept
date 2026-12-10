@@ -188,3 +188,14 @@ test("a token that is usually stale on the exchange is not degraded by being sta
   const fresh = responses.map((r, k) => ({ ...r, tickers: [tk("a", k >= 12 && k % 2 === 0)] }));
   assert.equal(exchangeWideShare(windowsFromResponses("foo", fresh, Date.parse(at(0)), Date.parse(at(60)), 5)).degraded, 1);
 });
+
+test("guardrails name the human flag that overrides each, and resolved incidents are not counted", async () => {
+  const { requiredApprovals, unresolvedIn } = await import("../src/settle/plan.ts");
+  const m = { payout: { min_coverage: 0.9 } } as any;
+  const inc = { venue: "mxc:KMNO/USDT", start: "a", end: "b" };
+  const r = { score: { payout: { basis: "insufficient_evidence" } }, inventory: { slots: 10, covered: 5, alerts: [] }, incidents: [inc, { ...inc, venue: "poloniex:KMNO/USDT" }], verdicts: [{ ...inc, classification: "mm_breach", applied: false }] } as any;
+  assert.equal(unresolvedIn(r), 1);
+  const flags = requiredApprovals(m, r, unresolvedIn(r), 0.2).map((x) => x.flag);
+  assert.deepEqual(flags, ["--accept-unresolved", "--accept-thin-evidence", "--accept-inventory", "--approve-reclass"]);
+  assert.deepEqual(requiredApprovals(m, { ...r, score: { payout: { basis: "measured" } }, inventory: null }, 0, 0), []);
+});
