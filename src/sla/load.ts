@@ -6,7 +6,7 @@ import type { Mandate, Sample } from "./types.ts";
 
 export function loadSamples(m: Mandate, start: number, end: number): Map<string, Sample[]> {
   const rows = db()
-    .prepare(`SELECT venue, sampled_at, spread_pct, depth_up_usd, depth_down_usd, volume_usd, is_stale, last_fetch_at, fetch_id, is_dex, pool
+    .prepare(`SELECT venue, sampled_at, spread_pct, depth_up_usd, depth_down_usd, volume_usd, is_stale, last_fetch_at, fetch_id, is_dex, pool, rank
               FROM tickers WHERE coin_id = ? AND sampled_at >= ? AND sampled_at < ? ORDER BY sampled_at`)
     .all(m.coin_id, new Date(start).toISOString(), new Date(end).toISOString()) as any[];
   // A venue pinned to a pool takes that pool's rows whatever rank suffix CoinGecko's order gave them.
@@ -23,13 +23,22 @@ export function loadSamples(m: Mandate, start: number, end: number): Map<string,
   return out;
 }
 
-export function loadMarketContext(start: number, end: number): MarketContext {
+/** SOL and BTC prices behind the market-move excuse, from 2h before the period (for the 1h look-back). */
+export function loadContextPrices(start: number, end: number): Array<[string, string, number]> {
   const rows = db()
-    .prepare(`SELECT coin_id, sampled_at, usd FROM prices WHERE coin_id IN ('solana','bitcoin') AND sampled_at >= ? AND sampled_at < ?`)
+    .prepare(`SELECT coin_id, sampled_at, usd FROM prices WHERE coin_id IN ('solana','bitcoin') AND sampled_at >= ? AND sampled_at < ? ORDER BY sampled_at`)
     .all(new Date(start - 2 * 3600_000).toISOString(), new Date(end).toISOString()) as any[];
+  return rows.filter((r) => r.usd).map((r) => [r.coin_id, r.sampled_at, r.usd]);
+}
+
+export function contextFromPrices(prices: Array<[string, string, number]>): MarketContext {
   const series: Record<string, Array<[number, number]>> = { solana: [], bitcoin: [] };
-  for (const r of rows) if (r.usd) series[r.coin_id].push([Date.parse(r.sampled_at), r.usd]);
+  for (const [coin, at, usd] of prices) (series[coin] ??= []).push([Date.parse(at), usd]);
   return marketContextFrom(series);
+}
+
+export function loadMarketContext(start: number, end: number): MarketContext {
+  return contextFromPrices(loadContextPrices(start, end));
 }
 
 /** Slot starts in which the collector stored a ticker response for this coin (the monitor was up). */

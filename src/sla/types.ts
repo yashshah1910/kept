@@ -80,6 +80,8 @@ export interface Sample {
   fetch_id?: number;
   /** Solana DEX pool rather than an exchange order book. */
   is_dex?: boolean;
+  /** 1-based position in CoinGecko's tickers list for that run (all pages), to find it in the raw response. */
+  rank?: number;
 }
 
 export type SlotStatus = "ok" | "breach" | "excused" | "no_data";

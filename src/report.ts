@@ -1,10 +1,10 @@
 /** Build a period report: the scored SLA plus the evidence behind every figure. */
 import { createHash } from "node:crypto";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DATA_DIR } from "./env.ts";
 import { db } from "./store.ts";
-import { loadInventory, loadMarketContext, loadSamples, dataRange, monitorSlots } from "./sla/load.ts";
+import { contextFromPrices, loadContextPrices, loadInventory, loadSamples, dataRange, monitorSlots } from "./sla/load.ts";
 import { scoreInventory, shortAddr, type InventoryScore } from "./sla/inventory.ts";
 import { incidentsFrom, scorePeriod, slotStart, fromMicro } from "./sla/score.ts";
 import type { Mandate, Outage, PeriodScore } from "./sla/types.ts";
@@ -21,6 +21,8 @@ export interface Report {
   incidents: Outage[];
   evidence: Record<number, Evidence>;
   attribution: "Data provided by CoinGecko (coingecko.com)";
+  /** Inputs besides the samples that the score depends on, so `npm run verify` can re-score the period. */
+  context?: { prices: Array<[string, string, number]>; monitor_slots: string[]; excused_slots: Record<string, string[]> };
   /** Loan-wallet watch, when the mandate lists loan wallets. */
   inventory?: InventoryScore;
   /** Investigation verdicts applied to this report (settlement reports only). */
@@ -63,8 +65,9 @@ export function currentPeriod(m: Mandate): { start: number; end: number; periodS
 
 export function buildReport(m: Mandate, start: number, end: number, excused?: Map<string, Set<string>>): Report {
   const samples = loadSamples(m, start, end);
-  const ctx = loadMarketContext(start, end);
-  const score = scorePeriod(m, samples, start, end, ctx, excused, monitorSlots(m.coin_id, start, end, m.sample_interval_min));
+  const prices = loadContextPrices(start, end);
+  const up = monitorSlots(m.coin_id, start, end, m.sample_interval_min);
+  const score = scorePeriod(m, samples, start, end, contextFromPrices(prices), excused, up);
   const ids = new Set<number>();
   for (const v of score.venues) for (const s of v.slots) if (s.sample?.fetch_id) ids.add(s.sample.fetch_id);
   let inventory: InventoryScore | undefined;
@@ -83,6 +86,11 @@ export function buildReport(m: Mandate, start: number, end: number, excused?: Ma
     period: { start: new Date(start).toISOString(), end: new Date(end).toISOString() },
     score, incidents: incidentsFrom(score, m.incident_min_minutes), evidence,
     attribution: "Data provided by CoinGecko (coingecko.com)",
+    context: {
+      prices,
+      monitor_slots: [...up].sort((a, b) => a - b).map((t) => new Date(t).toISOString()),
+      excused_slots: Object.fromEntries([...(excused ?? new Map())].map(([v, set]) => [v, [...set].sort()])),
+    },
     ...(inventory ? { inventory } : {}),
   };
 }
@@ -102,12 +110,16 @@ export function hashReport(r: Report): string {
   return createHash("sha256").update(canonical(rest)).digest("hex");
 }
 
+/**
+ * Reports are content-addressed: the file name carries the hash, so a report a payment memo points at is
+ * never overwritten by a later re-run (with a changed mandate or new verdicts) for the same period.
+ */
 export function saveReport(r: Report): string {
   r.sha256 = hashReport(r);
   const dir = join(DATA_DIR, "reports", r.mandate.id);
   mkdirSync(dir, { recursive: true });
-  const p = join(dir, `${r.period.start.replace(/[:.]/g, "")}_${r.period.end.replace(/[:.]/g, "")}.json`);
-  writeFileSync(p, JSON.stringify(r, replacer, 2));
+  const p = join(dir, `${r.period.start.replace(/[:.]/g, "")}_${r.period.end.replace(/[:.]/g, "")}_${r.sha256.slice(0, 16)}.json`);
+  if (!existsSync(p)) writeFileSync(p, JSON.stringify(r, replacer, 2));
   return p;
 }
 
