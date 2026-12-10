@@ -88,7 +88,7 @@ export function median(xs: number[]): number | null {
  * `excusedSlots` holds slot starts (ISO) that an accepted investigation found excused:
  * a breach in one of those slots counts as excused instead.
  */
-export function scoreVenue(ob: VenueObligation, samples: Sample[], m: Mandate, start: number, end: number, ctx?: MarketContext, excusedSlots?: Set<string>): VenueScore {
+export function scoreVenue(ob: VenueObligation, samples: Sample[], m: Mandate, start: number, end: number, ctx?: MarketContext, excusedSlots?: Set<string>, monitorUp?: Set<number>): VenueScore {
   // Latest sample per slot.
   const bySlot = new Map<number, Sample>();
   for (const s of samples) {
@@ -100,6 +100,9 @@ export function scoreVenue(ob: VenueObligation, samples: Sample[], m: Mandate, s
   }
   const slots: SlotResult[] = slotGrid(start, end, m.sample_interval_min).map((t) => {
     const sample = bySlot.get(t);
+    // Kept sampled the token in this slot and the venue was not in CoinGecko's tickers at all: the venue was
+    // not quoting, which is the market maker's obligation. (Stale or old data stays "no data".)
+    if (!sample && monitorUp?.has(t)) return { slot: iso(t), status: "breach" as const, reasons: ["venue absent from CoinGecko tickers while Kept was sampling"], sample };
     const c = classify(sample, ob, m, t, ctx);
     if (c.status === "breach" && excusedSlots?.has(iso(t))) return { slot: iso(t), status: "excused" as const, reasons: [...c.reasons, "excused by investigation"], sample };
     return { slot: iso(t), status: c.status, reasons: c.reasons, sample };
@@ -144,7 +147,15 @@ export function payoutFraction(uptime: number, fullAt: number, zeroAt: number): 
 export const toMicro = (usdc: number) => BigInt(Math.round(usdc * 1_000_000));
 export const fromMicro = (m: bigint) => Number(m) / 1_000_000;
 
-export function computePayout(m: Mandate, uptime: number | null, coverage: number, longOutages: Outage[], monitorCoverage?: number): Payout {
+function worstVenue(venues: VenueScore[]): { venue: string; coverage: number } | undefined {
+  return venues.reduce<{ venue: string; coverage: number } | undefined>((w, v) => (!w || v.coverage < w.coverage ? { venue: v.venue, coverage: v.coverage } : w), undefined);
+}
+
+/**
+ * `worst` is the venue with the least evidence. Every venue must meet the coverage minimum on its own:
+ * otherwise a venue that goes dark (stale, unscorable) would drop out of the blend and raise the pay.
+ */
+export function computePayout(m: Mandate, uptime: number | null, coverage: number, longOutages: Outage[], monitorCoverage?: number, worst?: { venue: string; coverage: number }): Payout {
   const p = m.payout;
   const retainer = toMicro(p.retainer_usdc);
   const lines: string[] = [];
@@ -162,9 +173,11 @@ export function computePayout(m: Mandate, uptime: number | null, coverage: numbe
       measured = Math.max(0, measured - pen);
     }
   }
-  if (uptime === null || coverage < p.min_coverage) {
+  const venueShort = worst !== undefined && worst.coverage < p.min_coverage;
+  if (uptime === null || coverage < p.min_coverage || venueShort) {
     basis = "insufficient_evidence";
-    lines.push(`Evidence coverage ${fmtPct(coverage * 100)} is below the ${fmtPct(p.min_coverage * 100)} minimum.`);
+    if (coverage < p.min_coverage || uptime === null) lines.push(`Evidence coverage ${fmtPct(coverage * 100)} is below the ${fmtPct(p.min_coverage * 100)} minimum.`);
+    if (venueShort) lines.push(`${worst!.venue} has evidence for only ${fmtPct(worst!.coverage * 100)} of the period, below the ${fmtPct(p.min_coverage * 100)} minimum every venue must meet.`);
     if (monitorCoverage !== undefined && monitorCoverage < p.min_coverage)
       lines.push(`Kept's own collector ran in only ${fmtPct(monitorCoverage * 100)} of the period's slots; that gap is the monitor's, not the market maker's.`);
     lines.push(...measuredLines);
@@ -190,7 +203,7 @@ export function computePayout(m: Mandate, uptime: number | null, coverage: numbe
  * are the monitor's downtime; they are reported separately so a gap is never blamed on the market maker.
  */
 export function scorePeriod(m: Mandate, samplesByVenue: Map<string, Sample[]>, start: number, end: number, ctx?: MarketContext, excused?: Map<string, Set<string>>, monitorUp?: Set<number>): PeriodScore {
-  const venues = m.venues.map((ob) => scoreVenue(ob, samplesByVenue.get(ob.venue) ?? [], m, start, end, ctx, excused?.get(ob.venue)));
+  const venues = m.venues.map((ob) => scoreVenue(ob, samplesByVenue.get(ob.venue) ?? [], m, start, end, ctx, excused?.get(ob.venue), monitorUp));
   let wSum = 0, uSum = 0;
   for (const v of venues) if (v.uptime !== null) { wSum += v.weight; uSum += v.weight * v.uptime; }
   const uptime = wSum ? uSum / wSum : null;
@@ -202,7 +215,7 @@ export function scorePeriod(m: Mandate, samplesByVenue: Map<string, Sample[]>, s
   return {
     mandate_id: m.id, start: iso(start), end: iso(end), venues, uptime, coverage, outages_over_limit,
     ...(monitor_coverage !== undefined ? { monitor_coverage } : {}),
-    payout: computePayout(m, uptime, coverage, outages_over_limit, monitor_coverage),
+    payout: computePayout(m, uptime, coverage, outages_over_limit, monitor_coverage, worstVenue(venues)),
   };
 }
 

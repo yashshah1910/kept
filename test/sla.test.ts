@@ -213,3 +213,21 @@ test("DEX tickers pin to pools by 24h volume, each pool once, quote symbol must 
   assert.equal(m.has("orca:KMNO/USDT"), false, "no pool with that quote");
   assert.equal(m.get("raydium:KMNO/USDC"), "ray", "raydium matches raydium-clmm");
 });
+
+test("a venue that goes dark cannot raise the pay: absent while sampled is a breach, stale fails the per-venue floor", () => {
+  const m = mandate({ venues: [{ venue: "a", max_spread_bps: 50, min_depth_2pct_usd: 1000, weight: 13 }, { venue: "b", max_spread_bps: 50, min_depth_2pct_usd: 1000, weight: 1 }] });
+  const good = Array.from({ length: 12 }, (_, i) => ({ ...sample(i * 5), venue: "a" }));
+  const up = new Set(Array.from({ length: 12 }, (_, i) => T0 + i * 5 * MIN));
+  // b missing from the tickers while Kept sampled: every slot is a breach.
+  const absent = scorePeriod(m, new Map([["a", good]]), T0, T0 + 60 * MIN, undefined, undefined, up);
+  assert.equal(absent.venues[1].counts.breach, 12);
+  assert.equal(absent.uptime, 13 / 14);
+  // b present but stale every slot: no data, so b alone fails the coverage floor and pay is capped and gated.
+  const stale = Array.from({ length: 12 }, (_, i) => ({ ...sample(i * 5, { is_stale: true }), venue: "b" }));
+  const s = scorePeriod(m, new Map([["a", good], ["b", stale]]), T0, T0 + 60 * MIN, undefined, undefined, up);
+  assert.equal(s.uptime, 1, "b drops out of the blend");
+  assert.ok(s.coverage > 0.9, "blended coverage alone would pass");
+  assert.equal(s.payout.basis, "insufficient_evidence");
+  assert.equal(s.payout.fraction, 0.5, "capped at the default, not the measured full pay");
+  assert.ok(s.payout.lines.some((l) => /b has evidence for only/.test(l)));
+});
