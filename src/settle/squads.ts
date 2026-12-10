@@ -4,7 +4,7 @@
  * Two human approvers (threshold 2) hold Vote and Execute.
  *
  * Keys are devnet test keys generated into ./keys (gitignored). Nothing here
- * touches mainnet: the RPC URL must contain "devnet" or the code refuses to run.
+ * touches mainnet: SQUADS_RPC_URL must contain "devnet" or the code refuses to run.
  */
 import * as multisig from "@sqds/multisig";
 import {
@@ -41,8 +41,8 @@ export interface SquadsState {
 }
 
 export function connection(): Connection {
-  const url = process.env.SOLANA_RPC_URL || "https://api.devnet.solana.com";
-  if (!/devnet/i.test(url)) throw new Error(`Refusing to run: SOLANA_RPC_URL must be a devnet endpoint (got a non-devnet URL).`);
+  const url = process.env.SQUADS_RPC_URL || "https://api.devnet.solana.com";
+  if (!/devnet/i.test(url)) throw new Error(`Refusing to run: SQUADS_RPC_URL must be a devnet endpoint (got a non-devnet URL).`);
   return new Connection(url, "confirmed");
 }
 
