@@ -26,6 +26,7 @@ import { settle } from "../settle/propose.ts";
 import { channels, notify, type Notice } from "./notify.ts";
 import { shortAddr } from "../sla/inventory.ts";
 import { readAnchors } from "../anchor.ts";
+import { corroborator } from "../settle/corroborate.ts";
 import { loadState } from "../settle/squads.ts";
 
 const LOG = join(DATA_DIR, "agent.log");
@@ -133,11 +134,14 @@ async function handleIncidents(m: Mandate, incidents: Outage[], periodEnd: strin
     }
     delete state.sent["noauth"];
     const f = inv.finding!;
-    const verdict = { mm_breach: "MM breach", excused: "Excused", needs_human: "Needs a human" }[f.classification];
+    // Claude's "excused" moves money only if code corroborates it; the notice says which, so it never
+    // contradicts the settlement that follows.
+    const check = f.classification === "excused" ? corroborator(m)(inc) : null;
+    const verdict = { mm_breach: "MM breach", excused: check?.ok ? "Excused (code check: corroborated)" : "Claude says excused; code check: not corroborated, so a human decides", needs_human: "Needs a human" }[f.classification];
     await send(state, `inv:${m.id}:${inc.venue}:${inc.start}:${inc.end}`, {
-      level: f.classification === "mm_breach" ? "alert" : f.classification === "needs_human" ? "warn" : "info",
+      level: f.classification === "mm_breach" ? "alert" : f.classification === "needs_human" || (check && !check.ok) ? "warn" : "info",
       title: `${label(m)}: ${inc.venue} ${hhmm(inc.start)}–${hhmm(inc.end)} UTC · ${verdict} (${f.confidence} confidence)`,
-      body: `${inv.rendered_headline}\n\n${inv.rendered_notice}`,
+      body: `${inv.rendered_headline}\n\n${inv.rendered_notice}${check ? `\n\nCode check: ${check.basis}.` : ""}`,
     });
   }
 }

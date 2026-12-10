@@ -280,9 +280,11 @@ function mdToHtml(md, facts) {
 function renderIncidents(d) {
   const el = $("#incidents");
   if (!d.investigations.length) { el.innerHTML = `<div class="card empty">No venue has been below its thresholds for ${d.mandate.incident_min_minutes} minutes or more in this period.</div>`; return; }
-  el.innerHTML = d.investigations.map(({ incident: i, investigation: v }) => {
+  el.innerHTML = d.investigations.map(({ incident: i, investigation: v, code_check: cc }) => {
     const f = v?.finding;
-    const tag = f ? `<span class="tag ${f.classification === "mm_breach" ? "breach" : f.classification === "excused" ? "excused" : "muted"}">${{ mm_breach: "MM breach", excused: "excused", needs_human: "needs a human" }[f.classification]}</span> <span class="dim" style="font-size:12px">${esc(f.confidence)} confidence</span>` : `<span class="tag muted">${v?.error ? "investigation failed" : "not investigated yet"}</span>`;
+    // An "excused" verdict moves money only when code corroborates it: show which, next to Claude's call.
+    const ccTag = cc ? ` <span class="tag ${cc.ok ? "excused" : "muted"}" title="${esc(cc.basis)}">code check: ${cc.ok ? "corroborated" : "not corroborated, a human decides"}</span>` : "";
+    const tag = f ? `<span class="tag ${f.classification === "mm_breach" ? "breach" : f.classification === "excused" ? "excused" : "muted"}">${{ mm_breach: "MM breach", excused: "excused", needs_human: "needs a human" }[f.classification]}</span> <span class="dim" style="font-size:12px">${esc(f.confidence)} confidence</span>${ccTag}` : `<span class="tag muted">${v?.error ? "investigation failed" : "not investigated yet"}</span>`;
     const trace = v?.trace?.length ? `<details><summary>Agent trace: ${v.trace.length} steps · ${v.model} · ${v.usage.input_tokens + v.usage.output_tokens} tokens</summary><ul class="trace">${v.trace.map((t) => `<li>${esc(t.tool)} <span class="tin">${esc(JSON.stringify(t.input)).slice(0, 140)}</span></li>`).join("")}</ul>${v.thinking_summaries?.length ? `<div class="think">${esc(v.thinking_summaries.join("\n\n")).slice(0, 2400)}</div>` : ""}</details>` : "";
     return `<div class="card inc"><div class="hd"><span class="venue">${esc(i.venue)}</span>${tag}<span class="when">${hhmm(i.start)} → ${hhmm(i.end)} · ${i.minutes} min</span></div>
       ${f ? `<h3>${mdToHtml(f.headline, v.facts).replace(/^<p>|<\/p>$/g, "")}</h3><div class="notice">${mdToHtml(f.notice_markdown, v.facts)}</div>` : v?.error ? `<p class="dim">${esc(v.error)}</p>` : `<p class="dim">Run <code>npm run investigate</code> to have Claude look into it.</p>`}${trace}</div>`;

@@ -71,7 +71,8 @@ function investigationsFor(m: Mandate, r: Report) {
   return r.incidents.map((inc) => {
     const p = investigationPath(m, inc);
     const inv: Investigation | null = existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null;
-    return { incident: inc, investigation: inv && inv.error ? { ...inv, error: explainError(inv.error) } : inv };
+    const check = inv?.finding?.classification === "excused" ? corroborator(m)(inc) : null;
+    return { incident: inc, investigation: inv && inv.error ? { ...inv, error: explainError(inv.error) } : inv, code_check: check && { ok: check.ok, basis: check.basis } };
   });
 }
 
