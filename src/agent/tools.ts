@@ -10,6 +10,7 @@ import * as cg from "../cg.ts";
 import { db, saveRaw } from "../store.ts";
 import { loadTokens } from "../config.ts";
 import { classify, median } from "../sla/score.ts";
+import { BASELINE_HOURS, MIN_OTHER_TOKENS, WIDENING_FACTOR, corroborator, exchangeOf } from "../settle/corroborate.ts";
 import type { Mandate, Outage, Sample } from "../sla/types.ts";
 import { fmt, type FactRegistry, type FactSource } from "./facts.ts";
 
@@ -136,7 +137,7 @@ export function buildTools(ctx: ToolContext) {
   const exchangeAcrossTokens = betaZodTool({
     name: "exchange_across_tokens",
     description:
-      "How the same exchange looked for every other token Kept samples during the incident window. If many unrelated tokens are stale or wide on this exchange at the same time, the cause is likely the exchange, not the market maker.",
+      "How the same exchange looked for every other token Kept samples during the incident window, against each token's own median over the six hours before. If many unrelated tokens are stale, missing or much wider than their usual on this exchange at the same time, the cause is likely the exchange, not the market maker. Also returns whether the code-side corroboration rule (the one that decides whether an 'excused' verdict moves money) holds.",
     inputSchema: z.object({ exchange: z.string().describe('CoinGecko exchange id, e.g. "poloniex", "mxc", "binance", "orca"') }),
     run: traced(ctx, "exchange_across_tokens", ({ exchange }: { exchange: string }) => {
       const w = window(ctx, 0, 0);
@@ -145,15 +146,23 @@ export function buildTools(ctx: ToolContext) {
         .all(exchange, new Date(w.from).toISOString(), new Date(w.to).toISOString()) as any[];
       const by = new Map<string, any[]>();
       for (const r of rows) (by.get(r.coin_id) ?? by.set(r.coin_id, []).get(r.coin_id)!).push(r);
+      // Each token's own usual on this exchange: the median live spread over the hours before the window.
+      const prior = db().prepare(`SELECT coin_id, spread_pct FROM tickers WHERE exchange = ? AND sampled_at >= ? AND sampled_at < ? AND venue NOT LIKE '%#%' AND spread_pct IS NOT NULL AND NOT is_stale`)
+        .all(exchange, new Date(w.from - BASELINE_HOURS * 3600_000).toISOString(), new Date(w.from).toISOString()) as any[];
+      const usual = new Map<string, number[]>();
+      for (const r of prior) (usual.get(r.coin_id) ?? usual.set(r.coin_id, []).get(r.coin_id)!).push(r.spread_pct);
       const tokens = loadTokens();
       const per = [...by.entries()].map(([coin, rs]) => {
         const live = rs.filter((r) => r.spread_pct !== null && !r.is_stale);
         const sym = tokens.find((t) => t.coin_id === coin)?.symbol ?? coin;
         const ms = median(live.map((r) => r.spread_pct));
         const md = median(live.map((r) => Math.min(r.depth_up_usd ?? 0, r.depth_down_usd ?? 0)));
+        const base = median(usual.get(coin) ?? []);
         return {
           token: sym,
           is_incident_token: coin === m.coin_id,
+          usual_spread: base === null ? null : F.ref(`${exchange} ${sym} median spread over the ${BASELINE_HOURS} h before`, base, fmt.pct(base), computed(`median over the ${BASELINE_HOURS} hours before the incident`)),
+          spread_vs_usual: base && ms !== null ? F.ref(`${exchange} ${sym} spread vs its usual`, ms / base, `${(ms / base).toFixed(1)}x`, computed("incident median / prior median")) : null,
           samples: rs.length,
           stale_share: F.ref(`${exchange} ${sym} stale share`, rs.filter((r) => r.is_stale).length / rs.length, fmt.pct((100 * rs.filter((r) => r.is_stale).length) / rs.length), computed("share of samples flagged is_stale")),
           median_spread: ms === null ? null : F.ref(`${exchange} ${sym} median spread`, ms, fmt.pct(ms), computed("median over incident window")),
@@ -165,6 +174,10 @@ export function buildTools(ctx: ToolContext) {
         tokens_listed_here: F.ref(`${exchange} tokens with samples`, per.length, fmt.int(per.length), computed("count")),
         tokens_sampled_by_kept: F.ref("tokens Kept samples", tokens.length, fmt.int(tokens.length), computed("config/tokens.yaml")),
         per_token: per,
+        code_check: exchange !== exchangeOf(ctx.incident.venue) ? undefined : (() => {
+          const c = corroborator(m)(ctx.incident);
+          return { corroborated: c.ok, rule: `An 'excused' verdict moves money only if at least half (and at least ${MIN_OTHER_TOKENS}) of the other tokens on the exchange were missing or stale in at least half the incident's runs, or at least ${WIDENING_FACTOR}x wider than their own prior median.` };
+        })(),
       };
     }),
   });
