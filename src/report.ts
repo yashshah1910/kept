@@ -56,6 +56,17 @@ export function latestClosedPeriod(m: Mandate): { start: number; end: number } |
   return closed.end > Date.parse(r.first!) ? closed : null;
 }
 
+/** Every fully elapsed settlement period overlapping the collected data, oldest first, at most `max`. */
+export function closedPeriods(m: Mandate, max = 7): Array<{ start: number; end: number }> {
+  const latest = latestClosedPeriod(m);
+  const r = dataRange(m.coin_id);
+  if (!latest || !r.first) return [];
+  const len = latest.end - latest.start;
+  const out: Array<{ start: number; end: number }> = [];
+  for (let p = latest; p.end > Date.parse(r.first) && out.length < max; p = { start: p.start - len, end: p.start }) out.unshift(p);
+  return out;
+}
+
 /** The open period so far, for the dashboard: from the later of period start and first sample, to the last sample. */
 export function currentPeriod(m: Mandate): { start: number; end: number; periodStart: number; periodEnd: number } {
   const d = defaultPeriod(m);

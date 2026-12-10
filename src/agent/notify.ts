@@ -22,10 +22,12 @@ export function format(n: Notice, max = 1900): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
-export async function notify(n: Notice): Promise<string[]> {
+export async function notify(n: Notice, opts: { log?: boolean } = {}): Promise<string[]> {
   const text = format(n);
-  mkdirSync(DATA_DIR, { recursive: true });
-  appendFileSync(join(DATA_DIR, "notices.log"), `--- ${new Date().toISOString()} [${n.level}]\n${text}\n\n`);
+  if (opts.log !== false) {
+    mkdirSync(DATA_DIR, { recursive: true });
+    appendFileSync(join(DATA_DIR, "notices.log"), `--- ${new Date().toISOString()} [${n.level}]\n${text}\n\n`);
+  }
   const failures: string[] = [];
   const tg = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
   if (tg && chat) {

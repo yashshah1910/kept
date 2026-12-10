@@ -2,7 +2,7 @@
  * npm run agent [-- --once]
  *
  * The autonomous loop. Ninety seconds after each 5-minute collection it, for every mandate:
- *  1. scores the open period and the latest closed, unsettled period;
+ *  1. scores the open period and every closed, unsettled period of the last week;
  *  2. sends Claude every incident that is new, failed before, or has run on (it re-investigates
  *     an open incident each time it grows by another hour, and once it ends), within an hourly budget;
  *  3. posts each verdict notice, each loaned-inventory alert, and each incident it cannot investigate;
@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { DATA_DIR, ROOT } from "../env.ts";
 import { spawn } from "node:child_process";
 import { listMandates, loadMandate } from "../sla/mandate.ts";
-import { buildReport, currentPeriod, latestClosedPeriod } from "../report.ts";
+import { buildReport, closedPeriods, currentPeriod } from "../report.ts";
 import { fromMicro } from "../sla/score.ts";
 import type { Mandate, Outage } from "../sla/types.ts";
 import { investigate, loadInvestigation, type Investigation } from "./investigate.ts";
@@ -33,7 +33,9 @@ const OFFSET_MS = 90_000;
 const BUDGET_PER_HOUR = Number(process.env.KEPT_MAX_INVESTIGATIONS_PER_HOUR ?? 4);
 const REGROW_MIN = 60;
 
-interface State { sent: Record<string, string>; investigations: string[]; authBackoffUntil?: string }
+interface State { sent: Record<string, string>; investigations: string[]; authBackoffUntil?: string; retries?: Record<string, number> }
+
+const MAX_DELIVERY_ATTEMPTS = 6;
 
 function log(msg: string) {
   const line = `${new Date().toISOString()} ${msg}`;
@@ -63,12 +65,21 @@ export function needsInvestigation(inc: Outage, prev: Investigation | null, peri
 
 const isAuthError = (e?: string) => !!e && /authentication|api[_ ]?key|401|unauthori[sz]ed|credential/i.test(e);
 
+/** Send a notice once. A chat delivery failure is retried on later ticks (the log file gets it only once). */
 async function send(state: State, key: string, n: Notice) {
   if (state.sent[key]) return;
-  const failures = await notify(n);
-  state.sent[key] = new Date().toISOString();
+  state.retries ??= {};
+  const attempt = (state.retries[key] ?? 0) + 1;
+  const failures = await notify(n, { log: attempt === 1 });
+  if (failures.length && attempt < MAX_DELIVERY_ATTEMPTS) {
+    state.retries[key] = attempt;
+    log(`notice ${key}: delivery failed (${failures.join(", ")}), attempt ${attempt} of ${MAX_DELIVERY_ATTEMPTS}; will retry`);
+  } else {
+    state.sent[key] = new Date().toISOString();
+    delete state.retries[key];
+    log(`notice ${key}${failures.length ? ` (gave up on: ${failures.join(", ")})` : ""}`);
+  }
   saveAgentState(state);
-  log(`notice ${key}${failures.length ? ` (delivery: ${failures.join(", ")})` : ""}`);
 }
 
 /** An incident Kept cannot investigate right now: said once, with rule-engine figures only. */
@@ -148,12 +159,14 @@ async function tick() {
       const cur = currentPeriod(m);
       const curEnd = new Date(cur.end).toISOString();
       const open = buildReport(m, cur.start, cur.end);
-      const closed = latestClosedPeriod(m);
-      const closedReport = closed ? buildReport(m, closed.start, closed.end) : null;
-      const settled = closedReport && readLedger(m)[`${m.id}:${closedReport.period.start}/${closedReport.period.end}`]?.status === "proposed";
+      // Every closed period not yet proposed (up to a week back), oldest first: none is forgotten when a newer one closes.
+      const ledger = readLedger(m);
+      const unsettled = closedPeriods(m)
+        .map((p) => ({ p, r: buildReport(m, p.start, p.end) }))
+        .filter(({ r }) => ledger[`${m.id}:${r.period.start}/${r.period.end}`]?.status !== "proposed");
 
-      // 2–3. Incidents: the closed period's first (they gate settlement), then the open period's.
-      if (closedReport && !settled) await handleIncidents(m, closedReport.incidents, closedReport.period.end, state);
+      // 2–3. Incidents: closed periods' first (they gate settlement), then the open period's.
+      for (const { r } of unsettled) await handleIncidents(m, r.incidents, r.period.end, state);
       await handleIncidents(m, open.incidents, curEnd, state);
 
       // 3. Loaned-inventory alerts.
@@ -168,17 +181,20 @@ async function tick() {
         });
       }
 
-      // 4. Settle the latest closed period.
-      if (closed && !settled) {
-        const plan = planSettlement(m, closed.start, closed.end);
-        const o = await settle(m, plan, closed.start, closed.end, { dryRun: process.env.DRY_RUN !== "0" });
+      // 4. Settle each closed, unsettled period.
+      for (const { p } of unsettled) {
+        const plan = planSettlement(m, p.start, p.end);
+        const o = await settle(m, plan, p.start, p.end, { dryRun: process.env.DRY_RUN !== "0" });
         const pay = fromMicro(plan.amountMicro).toFixed(2);
         await send(state, `settle:${plan.periodId}:${o.kind}:${o.detail.length}`, {
           level: o.kind === "proposed" || o.kind === "dry_run" || o.kind === "already" ? "info" : "warn",
           title: `${label(m)}: period ${plan.final.period.start.slice(0, 16)} → ${plan.final.period.end.slice(0, 16)} UTC closed, ${pay} of ${m.payout.retainer_usdc} USDC payable`,
           body: `${plan.final.score.payout.lines.join("\n")}\n\n${o.kind === "blocked" ? `Not proposed:\n- ${o.reasons.join("\n- ")}` : o.detail}${o.kind === "proposed" ? `\n${o.links.join("\n")}` : ""}\n\nReport sha256 ${plan.final.sha256}`,
         });
-        log(`settle ${plan.periodId}: ${o.kind}`);
+        if (!state.sent[`settle-log:${plan.periodId}:${o.kind}`]) {
+          log(`settle ${plan.periodId}: ${o.kind}`);
+          state.sent[`settle-log:${plan.periodId}:${o.kind}`] = new Date().toISOString();
+        }
       }
     } catch (e) {
       log(`tick ${id} crashed: ${(e as Error).stack?.split("\n").slice(0, 3).join(" | ")}`);
