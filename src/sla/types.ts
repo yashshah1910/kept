@@ -85,6 +85,8 @@ export interface Sample {
   /** For a venue pinned to a pool: the pool address and the pools fetch of the same run that identified it. */
   pool?: string;
   pool_fetch_id?: number;
+  /** A ticker for the pinned venue's exchange and pair whose pool could not be identified in this run: no data, not absence. */
+  unidentified?: boolean;
 }
 
 export type SlotStatus = "ok" | "breach" | "excused" | "no_data";

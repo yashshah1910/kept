@@ -248,3 +248,13 @@ test("going stale never pays more than being measured thin, and an excused slot 
   assert.equal(r.venues[0].counts.excused, 12);
   assert.equal(r.venues[0].counts.breach, 0);
 });
+
+test("a pinned pool that could not be identified in a run is no data, not an absent venue", () => {
+  const m = mandate({ venues: [{ venue: "orca:X/USDC", pool: "P", max_spread_bps: 50, min_depth_2pct_usd: 1000 }] });
+  const up = new Set(Array.from({ length: 12 }, (_, i) => T0 + i * 5 * MIN));
+  const s = Array.from({ length: 12 }, (_, i) => ({ ...sample(i * 5), venue: "orca:X/USDC", unidentified: i >= 6 }));
+  const r = scorePeriod(m, new Map([["orca:X/USDC", s]]), T0, T0 + 60 * MIN, undefined, undefined, up);
+  assert.equal(r.venues[0].counts.ok, 6);
+  assert.equal(r.venues[0].counts.no_data, 6);
+  assert.equal(r.venues[0].counts.breach, 0);
+});

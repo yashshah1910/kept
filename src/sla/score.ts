@@ -32,6 +32,7 @@ export function classify(
   ctx?: MarketContext,
 ): { status: SlotStatus; reasons: string[] } {
   if (!s) return { status: "no_data", reasons: ["no sample"] };
+  if (s.unidentified) return { status: "no_data", reasons: ["pool not identified in this run (no listed pool matched the pinned one by 24h volume)"] };
   const sampledAt = Date.parse(s.sampled_at);
   if (s.last_fetch_at) {
     const ageMin = (sampledAt - Date.parse(s.last_fetch_at)) / MIN;

@@ -13,7 +13,7 @@ export function venueFilter(m: Mandate, venue: string): { sql: string; arg: stri
 export function loadSamples(m: Mandate, start: number, end: number): Map<string, Sample[]> {
   const rows = db()
     .prepare(`SELECT venue, sampled_at, spread_pct, depth_up_usd, depth_down_usd, volume_usd, is_stale, last_fetch_at, fetch_id, is_dex, pool, rank,
-                CASE WHEN pool IS NULL THEN NULL ELSE (SELECT f2.id FROM fetches f2 WHERE f2.kind = 'pools' AND f2.coin_id = tickers.coin_id
+                CASE WHEN is_dex = 0 THEN NULL ELSE (SELECT f2.id FROM fetches f2 WHERE f2.kind = 'pools' AND f2.coin_id = tickers.coin_id
                   AND f2.run_id = (SELECT f1.run_id FROM fetches f1 WHERE f1.id = tickers.fetch_id) LIMIT 1) END AS pool_fetch_id
               FROM tickers WHERE coin_id = ? AND sampled_at >= ? AND sampled_at < ? ORDER BY sampled_at`)
     .all(m.coin_id, new Date(start).toISOString(), new Date(end).toISOString()) as any[];
@@ -21,14 +21,34 @@ export function loadSamples(m: Mandate, start: number, end: number): Map<string,
   const byPool = new Map(m.venues.filter((v) => v.pool).map((v) => [v.pool!, v.venue]));
   const byName = new Set(m.venues.filter((v) => !v.pool).map((v) => v.venue));
   const out = new Map<string, Sample[]>();
+  const bare = (v: string) => v.replace(/#\d+$/, "");
+  const pinnedAt = new Set<string>(); // `${venue}|${sampled_at}` that have the pinned pool's row
+  const loose: any[] = [];
   for (const r of rows) {
+    if (r.is_dex && !r.pool) loose.push(r);
     const venue = r.pool && byPool.has(r.pool) ? byPool.get(r.pool)! : byName.has(r.venue) ? r.venue : null;
     if (!venue) continue;
     const { pool, pool_fetch_id, ...rest } = r;
     const s: Sample = { ...rest, venue, is_stale: !!r.is_stale, is_dex: !!r.is_dex };
     // Pinned venues keep the pool and the pools response that matched it, so verify can re-check the pin.
-    if (pool && byPool.has(pool)) Object.assign(s, { pool, ...(pool_fetch_id ? { pool_fetch_id } : {}) });
+    if (pool && byPool.has(pool)) {
+      Object.assign(s, { pool, ...(pool_fetch_id ? { pool_fetch_id } : {}) });
+      pinnedAt.add(`${venue}|${r.sampled_at}`);
+    }
     (out.get(venue) ?? out.set(venue, []).get(venue)!).push(s);
+  }
+  // A pinned venue with no pinned row in a run, but an unmatched pool of the same exchange and pair: the pool
+  // could not be told apart that run. That is missing data, not the market maker being absent.
+  for (const o of m.venues.filter((v) => v.pool)) {
+    for (const r of loose) {
+      const k = `${o.venue}|${r.sampled_at}`;
+      if (bare(r.venue) !== bare(o.venue) || pinnedAt.has(k)) continue;
+      pinnedAt.add(k);
+      const { pool: _p, pool_fetch_id, ...rest } = r;
+      const s: Sample = { ...rest, venue: o.venue, is_stale: !!r.is_stale, is_dex: true, unidentified: true, ...(pool_fetch_id ? { pool_fetch_id } : {}) };
+      (out.get(o.venue) ?? out.set(o.venue, []).get(o.venue)!).push(s);
+    }
+    out.get(o.venue)?.sort((a, b) => a.sampled_at.localeCompare(b.sampled_at));
   }
   return out;
 }
@@ -61,7 +81,12 @@ export function monitorSlots(coinId: string, start: number, end: number, interva
 /** The first-page tickers fetches that make a slot count as "Kept was sampling", for the report's evidence. */
 export function monitorFetches(coinId: string, start: number, end: number, intervalMin: number): Array<{ id: number; slot: number }> {
   const rows = db()
-    .prepare(`SELECT id, fetched_at FROM fetches WHERE coin_id = ? AND kind = 'tickers_p1' AND status = 200 AND fetched_at >= ? AND fetched_at < ?`)
+    // A run counts only if it fetched every ticker page: the last page was short, or it reached page 3, or this
+    // coin never needed a second page. Otherwise a venue missing from the pages fetched may sit on a page that failed.
+    .prepare(`SELECT f.id, f.fetched_at FROM fetches f WHERE f.coin_id = ? AND f.kind = 'tickers_p1' AND f.status = 200 AND f.fetched_at >= ? AND f.fetched_at < ?
+      AND ((SELECT g.n FROM fetches g WHERE g.run_id = f.run_id AND g.coin_id = f.coin_id AND g.kind LIKE 'tickers_p%' ORDER BY g.kind DESC LIMIT 1) < 100
+        OR EXISTS (SELECT 1 FROM fetches g WHERE g.run_id = f.run_id AND g.coin_id = f.coin_id AND g.kind = 'tickers_p3')
+        OR NOT EXISTS (SELECT 1 FROM fetches g WHERE g.coin_id = f.coin_id AND g.kind = 'tickers_p2'))`)
     .all(coinId, new Date(start).toISOString(), new Date(end).toISOString()) as any[];
   const step = intervalMin * 60_000;
   return rows.map((r) => ({ id: r.id, slot: Math.floor(Date.parse(r.fetched_at) / step) * step }));
