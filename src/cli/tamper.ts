@@ -322,7 +322,7 @@ console.log(
   missed
     ? `${missed} forgery(ies) got past verify.`
     : open
-      ? `Every forgery that can be caught today was caught (${raising} of ${Object.keys(FORGERIES).length} would have raised pay on this report). ${open} needs evidence-chain heads published on devnet first.`
+      ? `Every forgery that can be caught today was caught (${raising} of ${Object.keys(FORGERIES).length} would have raised pay on this report). ${open} can only be caught once evidence-chain heads are published on devnet.`
       : `Every forgery was caught (${raising} of ${Object.keys(FORGERIES).length} would have raised pay on this report).`,
 );
 process.exit(missed ? 1 : 0);

@@ -379,7 +379,7 @@ if ((args.includes("--chain") || args.includes("--anchors")) && chainLines.lengt
   }
 }
 if (args.includes("--chain")) {
-  const { findPeriodOnChain, loadState, vaultTxOf } = await import("../settle/squads.ts");
+  const { findPeriodOnChain, loadState, periodIndexesOnChain, vaultTxOf } = await import("../settle/squads.ts");
   const periodId = `${r.mandate.id}:${r.period.start}/${r.period.end}`;
   const s = loadState(BASE);
   const ledgerFile = join(BASE, "settlements", `${r.mandate.id}.json`);
@@ -391,6 +391,9 @@ if (args.includes("--chain")) {
   else if (mismatch) ok(false, "squads-devnet.json names a different multisig, payee or mint than the mandate");
   else {
     if (!ms?.multisig) console.log("       (the mandate does not name a multisig yet, so the one in squads-devnet.json is taken as given)");
+    // One payment per period: no second vault transaction may name it (a duplicate could pay twice).
+    const named = await periodIndexesOnChain(s, periodId);
+    ok(named.length <= 1, named.length > 1 ? `${named.length} vault transactions on devnet name ${periodId} (#${named.join(", #")})` : "no other vault transaction on devnet names this period (last 500 checked)");
     const idx = entry?.transactionIndex || (await findPeriodOnChain(s, periodId));
     const tx = idx ? await vaultTxOf(s, BigInt(idx)) : null;
     if (!tx) ok(false, `no vault transaction on devnet for ${periodId}`);

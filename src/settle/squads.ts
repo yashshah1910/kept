@@ -58,6 +58,16 @@ export async function connection(): Promise<Connection> {
  * Look on chain for a vault transaction whose memo names this period, so a crash between proposing and
  * writing the local ledger (or a wiped data folder) cannot produce a second payment for the same period.
  */
+/** Every vault transaction (index) among the multisig's last `lookback` whose memo names this period. */
+export async function periodIndexesOnChain(s: SquadsState, periodId: string, lookback = 500): Promise<string[]> {
+  const conn = await connection();
+  const ms = await multisig.accounts.Multisig.fromAccountAddress(conn, new PublicKey(s.multisig));
+  const last = BigInt(ms.transactionIndex.toString());
+  const out: string[] = [];
+  for (let i = last; i > 0n && last - i < BigInt(lookback); i--) if ((await memoOf(s, i))?.startsWith(`kept:v1 ${periodId} `)) out.push(i.toString());
+  return out;
+}
+
 export async function findPeriodOnChain(s: SquadsState, periodId: string, lookback = 100): Promise<string | null> {
   const conn = await connection();
   const ms = await multisig.accounts.Multisig.fromAccountAddress(conn, new PublicKey(s.multisig));
