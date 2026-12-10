@@ -96,10 +96,22 @@ for (const e of ev) {
               ? !/\/pools/.test(e.url) ? "url is not a pools call" : ""
               : "";
   paths.add(e.raw_path);
-  if (why) mislabelled.push(`${e.raw_path}: ${why}`);
+  if (why) { mislabelled.push(`${e.raw_path}: ${why}`); continue; }
+  // The content must belong where the name puts it: every ticker is this coin's, and CoinGecko's latest
+  // last_fetch_at sits just before the file's time (a copy saved under another coin or time fails here).
+  if (m && /^tickers_p\d+$/.test(m[6])) {
+    const abs = resolve(BASE, e.raw_path);
+    const j = existsSync(abs) ? JSON.parse(gunzipSync(readFileSync(abs)).toString("utf8")) : null;
+    const ts: any[] = j?.tickers ?? [];
+    const fileT = Date.parse(`${m[1]}T${m[3]}:${m[4]}:${m[5]}Z`);
+    const latest = Math.max(...ts.map((t) => Date.parse(t.last_fetch_at ?? "")).filter(Number.isFinite));
+    if (ts.some((t) => t.coin_id !== m[2] && t.target_coin_id !== m[2])) mislabelled.push(`${e.raw_path}: holds another coin's tickers`);
+    else if (ts.length && !(fileT - latest >= -60_000 && fileT - latest <= 15 * 60_000))
+      mislabelled.push(`${e.raw_path}: CoinGecko's latest fetch in it (${new Date(latest).toISOString()}) does not fit the file's time`);
+  }
 }
 for (const x of mislabelled.slice(0, 3)) console.log(`       ${x}`);
-ok(mislabelled.length === 0, mislabelled.length ? `${mislabelled.length} evidence entries disagree with their file (url, time or duplicate)` : "every evidence entry's url and time agree with its stored file, and none is cited twice");
+ok(mislabelled.length === 0, mislabelled.length ? `${mislabelled.length} evidence entries disagree with their file (url, time, content or duplicate)` : "every evidence entry's url and time agree with its stored file and its contents, and none is cited twice");
 /** Coin a cited tickers file belongs to, from its path (not from the report's url). */
 const coinOfPath = (p: string) => p.split("/")[2];
 
