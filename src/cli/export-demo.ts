@@ -13,9 +13,9 @@
  */
 import { DatabaseSync } from "node:sqlite";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { DATA_DIR, ROOT } from "../env.ts";
-import { SCHEMA } from "../store.ts";
+import { SCHEMA, migrate } from "../store.ts";
 import { listMandates, loadMandate } from "../sla/mandate.ts";
 import { DEXES, TIER1 } from "../sla/standard.ts";
 
@@ -34,6 +34,7 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 const db = new DatabaseSync(join(out, "kept.sqlite"));
 db.exec(SCHEMA.replace("PRAGMA journal_mode = WAL;", "PRAGMA journal_mode = DELETE;"));
+migrate(db);
 db.exec(`ATTACH DATABASE '${join(DATA_DIR, "kept.sqlite").replace(/'/g, "''")}' AS src`);
 
 const mandates = listMandates().map(loadMandate);
@@ -80,6 +81,7 @@ const idir = join(out, "investigations");
 if (existsSync(idir))
   for (const m of readdirSync(idir))
     for (const f of readdirSync(join(idir, m))) {
+      if (!f.endsWith(".json")) continue; // by-hash/ snapshots are kept below only if a report cites them
       const inc = JSON.parse(readFileSync(join(idir, m, f), "utf8")).incident;
       if (!inc || inc.start < from || inc.end > to) rmSync(join(idir, m, f));
     }
@@ -89,8 +91,29 @@ if (existsSync(rdir))
   for (const m of readdirSync(rdir))
     for (const f of readdirSync(join(rdir, m))) {
       const [a, b] = f.replace(/\.json$/, "").split("_").map((x) => x.replace(/T(\d{2})(\d{2})(\d{2})(\d{3})Z/, "T$1:$2:$3.$4Z"));
-      if (a < from || b > to) rmSync(join(rdir, m, f));
+      // A period ends at the slot after its last sample, so allow one interval past `to`.
+      // Reports from before version 2 don't cite every input, so verify can't fully check them: leave them out.
+      if (a < from || b > new Date(Date.parse(to) + 5 * 60_000).toISOString() || (JSON.parse(readFileSync(join(rdir, m, f), "utf8")).version ?? 1) < 2) rmSync(join(rdir, m, f));
     }
+
+// What the remaining reports cite: raw responses (e.g. other tokens' tickers a corroboration read) and
+// investigation snapshots, so `verify` works offline on every exported report.
+const keepSnaps = new Set<string>();
+if (existsSync(rdir))
+  for (const m of readdirSync(rdir))
+    for (const f of readdirSync(join(rdir, m))) {
+      const rep = JSON.parse(readFileSync(join(rdir, m, f), "utf8"));
+      for (const v of rep.verdicts ?? []) keepSnaps.add(v.file);
+      for (const e of Object.values(rep.evidence ?? {}) as Array<{ raw_path: string }>) {
+        const src = join(DATA_DIR, e.raw_path), dst = join(out, e.raw_path);
+        if (existsSync(src) && !existsSync(dst)) { mkdirSync(dirname(dst), { recursive: true }); cpSync(src, dst); copied++; }
+      }
+    }
+if (existsSync(idir))
+  for (const m of readdirSync(idir)) {
+    const snaps = join(idir, m, "by-hash");
+    if (existsSync(snaps)) for (const f of readdirSync(snaps)) if (!keepSnaps.has(join("investigations", m, "by-hash", f))) rmSync(join(snaps, f));
+  }
 
 writeFileSync(
   join(out, "REPLAY.json"),

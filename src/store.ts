@@ -49,14 +49,18 @@ CREATE INDEX IF NOT EXISTS transfers_m ON transfers(mandate_id, block_ts);
 `;
 
 let _db: DatabaseSync | undefined;
+/** Columns added after the first release, appended in this order (so a fresh copy lines up with the live one). */
+export function migrate(d: DatabaseSync) {
+  const cols = (d.prepare(`PRAGMA table_info(tickers)`).all() as any[]).map((c) => c.name);
+  if (!cols.includes("pool")) d.exec(`ALTER TABLE tickers ADD COLUMN pool TEXT`);
+}
+
 export function db(path = join(DATA_DIR, "kept.sqlite")): DatabaseSync {
   if (_db) return _db;
   mkdirSync(dirname(path), { recursive: true });
   _db = new DatabaseSync(path);
   _db.exec(SCHEMA);
-  // Migrations for databases created by earlier versions.
-  const cols = (_db.prepare(`PRAGMA table_info(tickers)`).all() as any[]).map((c) => c.name);
-  if (!cols.includes("pool")) _db.exec(`ALTER TABLE tickers ADD COLUMN pool TEXT`);
+  migrate(_db);
   return _db;
 }
 
