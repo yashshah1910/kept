@@ -31,11 +31,15 @@ async function collectMandate(runId: number, m: Mandate, errors: string[]): Prom
     try {
       if (cg.plan() === "pro") {
         const r = await cg.walletBalances(wallet);
-        const hit = (r.json.data?.attributes?.balances ?? []).find((b) => b.address === m.mint);
+        const hit: any = (r.json.data?.attributes?.balances ?? []).find((b) => b.address === m.mint);
+        // Token absent from the list means a zero balance. A listed token with no usable balance is not evidence: store null.
+        let bal: number | null = !hit ? 0 : hit.balance == null || hit.balance === "" ? NaN : Number(hit.balance);
+        if (hit && !Number.isFinite(bal)) bal = hit.balance_raw != null && hit.decimals != null ? Number(hit.balance_raw) / 10 ** Number(hit.decimals) : null;
+        if (bal !== null && !Number.isFinite(bal)) bal = null;
         tx(() => {
           const fid = saveRaw(runId, "wallet_balances", m.coin_id, r, 1);
           d.prepare(`INSERT INTO inventory(fetch_id, sampled_at, mandate_id, wallet, mint, balance, source) VALUES (?,?,?,?,?,?,?)`)
-            .run(fid, r.fetchedAt, m.id, wallet, m.mint, hit ? Number(hit.balance) : 0, "coingecko");
+            .run(fid, r.fetchedAt, m.id, wallet, m.mint, bal, "coingecko");
         });
       } else {
         const bal = await rpcBalance(wallet, m.mint);
