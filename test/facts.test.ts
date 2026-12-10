@@ -43,3 +43,10 @@ test("verifier rejects quantities written as words but allows ordinary prose", (
   assert.match(v.errors[0], /"three".*"half".*"doubled"/);
   assert.equal(verifyNotice("No one else on the venue; a single exchange was affected at {{f3}}.", reg()).ok, true);
 });
+
+test("verifier also catches zero, quarters and thirds, and digits from other scripts", () => {
+  assert.equal(verifyNotice("Depth fell to zero.", reg()).ok, false);
+  assert.equal(verifyNotice("About two thirds of venues; a quarter of the time.", reg()).ok, false);
+  assert.equal(verifyNotice("Spread was ٣٫٢ wide.", reg()).ok, false, "Arabic-Indic digits");
+  assert.equal(verifyNotice("Spread was ３％ wide.", reg()).ok, false, "full-width digits");
+});
