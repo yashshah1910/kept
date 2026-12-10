@@ -14,7 +14,7 @@ import { listMandates, loadMandate } from "../sla/mandate.ts";
 import { standardMandate } from "../sla/standard.ts";
 import { buildReport, closedPeriods, currentPeriod, defaultPeriod, type Report } from "../report.ts";
 import { fromMicro, isWashLike } from "../sla/score.ts";
-import { verdictOverrides } from "../settle/plan.ts";
+import { reclassShift, requiredApprovals, verdictOverrides } from "../settle/plan.ts";
 import { corroborator } from "../settle/corroborate.ts";
 import { explainError, investigationPath, type Investigation } from "../agent/investigate.ts";
 import { loadState } from "../settle/squads.ts";
@@ -72,7 +72,8 @@ function investigationsFor(m: Mandate, r: Report) {
     const p = investigationPath(m, inc);
     const inv: Investigation | null = existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null;
     const check = inv?.finding?.classification === "excused" ? corroborator(m)(inc) : null;
-    return { incident: inc, investigation: inv && inv.error ? { ...inv, error: explainError(inv.error) } : inv, code_check: check && { ok: check.ok, basis: check.basis } };
+    const error = inv?.error && (process.env.KEPT_REPLAY === "1" ? "The investigation could not run when this was recorded (no Anthropic credential at the time)." : explainError(inv.error));
+    return { incident: inc, investigation: inv && inv.error ? { ...inv, error } : inv, code_check: check && { ok: check.ok, basis: check.basis } };
   });
 }
 
@@ -113,6 +114,9 @@ function overview(id: string, asked: "current" | "closed" | "auto" = "auto") {
   const items = investigationsFor(m, base);
   const { excused, unresolved, applied } = verdictOverrides(m, items, corroborator(m));
   const final = excused.size ? buildReport(m, start, end, excused) : base;
+  // What would block settling this period now, by the rule settlement and verify share.
+  const retainerMicro = base.score.payout.payable_micro + base.score.payout.withheld_micro;
+  const guardrails = requiredApprovals(m, final, unresolved.length, reclassShift(base.score.payout.payable_micro, final.score.payout.payable_micro, retainerMicro));
   const ledgerP = join(DATA_DIR, "settlements", `${m.id}.json`);
   return {
     mandate: m,
@@ -127,6 +131,7 @@ function overview(id: string, asked: "current" | "closed" | "auto" = "auto") {
     grid: latestGrid(m),
     ledger: existsSync(ledgerP) ? JSON.parse(readFileSync(ledgerP, "utf8")) : {},
     squads: loadState(),
+    guardrails,
     view: view === "closed" && lastClosed ? "closed" : "current",
     closed_available: !!lastClosed,
     period: { start: new Date(start).toISOString(), end: new Date(end).toISOString(), period_start: new Date(cur.periodStart).toISOString(), period_end: new Date(cur.periodEnd).toISOString(), hours: m.settlement_period_hours ?? 24 },

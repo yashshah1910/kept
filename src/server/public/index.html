@@ -351,7 +351,8 @@ function renderSettle(d) {
       <div class="big">$${f.payout.payable.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span class="dim" style="font-size:16px">of $${f.payout.retainer_usdc.toLocaleString()}</span></div>
       <div class="bar"><div style="width:${(f.payout.fraction * 100).toFixed(1)}%"></div></div>
       <div class="dim" style="font-size:13px">Withheld $${f.payout.withheld.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${delta ? ` · verdicts moved pay by $${delta.toFixed(2)}` : ""}</div>
-      <ul class="lines">${f.payout.lines.map((l) => `<li>${esc(l)}</li>`).join("")}${d.unresolved.length ? `<li>${d.unresolved.length} incident(s) unresolved: settlement waits for them.</li>` : ""}${d.inventory?.alerts.length ? `<li>${d.inventory.alerts.length} loaned-inventory alert(s): settlement waits for a human.</li>` : ""}</ul>
+      <ul class="lines">${f.payout.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
+      ${d.guardrails?.length ? `<div class="dim" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin-top:10px">${d.view === "closed" ? "Blocked: needs a human" : "Would block settlement now"}</div><ul class="lines">${d.guardrails.map((g) => `<li>${esc(g.reason)}</li>`).join("")}</ul>` : `<p class="dim">No guardrail blocks settling this period.</p>`}
     </div>
     <div class="card">
       ${s ? `<div class="kv"><div>Multisig</div><div><a class="mono" href="https://explorer.solana.com/address/${s.multisig}?cluster=devnet" target="_blank" rel="noopener">${s.multisig.slice(0, 6)}…${s.multisig.slice(-6)}</a> · devnet · ${s.threshold} of ${s.members.filter((x) => x.permissions.includes("Vote")).length} humans</div>
