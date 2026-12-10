@@ -12,6 +12,7 @@
     "collect": "node --no-warnings=ExperimentalWarning --import tsx src/collector/run.ts",
     "collect:loop": "node --no-warnings=ExperimentalWarning --import tsx src/collector/run.ts --loop",
     "score": "node --no-warnings=ExperimentalWarning --import tsx src/cli/score.ts",
+    "investigate": "node --no-warnings=ExperimentalWarning --import tsx src/cli/investigate.ts",
     "test":"node --no-warnings=ExperimentalWarning --import tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
@@ -21,6 +22,8 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "yaml": "^2.9.1"
+    "@anthropic-ai/sdk": "^1.20.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
   }
 }

@@ -1,0 +1,325 @@
+/**
+ * The investigator's toolset. Thin wrappers over the local evidence store and
+ * live CoinGecko calls. Every figure goes through the FactRegistry so Claude can
+ * cite it but never invent it.
+ */
+import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { z } from "zod";
+import * as cg from "../cg.ts";
+import { db, saveRaw } from "../store.ts";
+import { loadTokens } from "../config.ts";
+import { classify, median } from "../sla/score.ts";
+import type { Mandate, Outage, Sample } from "../sla/types.ts";
+import { fmt, type FactRegistry, type FactSource } from "./facts.ts";
+
+const MIN = 60_000;
+
+export interface Finding {
+  classification: "excused" | "mm_breach" | "needs_human";
+  confidence: "high" | "medium" | "low";
+  headline: string;
+  notice_markdown: string;
+  cause: string;
+}
+
+export interface TraceStep {
+  tool: string;
+  input: unknown;
+  output: string;
+  at: string;
+}
+
+export interface ToolContext {
+  mandate: Mandate;
+  incident: Outage;
+  facts: FactRegistry;
+  trace: TraceStep[];
+  /** Called by submit_finding after the notice passes verification. */
+  onFinding: (f: Finding) => string | null;
+}
+
+const fetchSource = (() => {
+  const cache = new Map<number, FactSource>();
+  return (fetchId: number): FactSource => {
+    let s = cache.get(fetchId);
+    if (!s) {
+      const r = db().prepare(`SELECT id, url, fetched_at, sha256, raw_path FROM fetches WHERE id = ?`).get(fetchId) as any;
+      s = r ? { kind: "coingecko", url: r.url, fetched_at: r.fetched_at, sha256: r.sha256, raw_path: r.raw_path, fetch_id: r.id } : { kind: "kept_store", fetch_id: fetchId };
+      cache.set(fetchId, s);
+    }
+    return s;
+  };
+})();
+
+const computed = (note: string): FactSource => ({ kind: "computed", note });
+
+function window(ctx: ToolContext, before: number, after: number) {
+  return { from: Date.parse(ctx.incident.start) - before * MIN, to: Date.parse(ctx.incident.end) + after * MIN };
+}
+
+function traced<T>(ctx: ToolContext, name: string, fn: (input: T) => Promise<unknown> | unknown) {
+  return async (input: T) => {
+    let out: string;
+    try {
+      out = JSON.stringify(await fn(input));
+    } catch (e) {
+      out = JSON.stringify({ error: (e as Error).message.slice(0, 400) });
+    }
+    ctx.trace.push({ tool: name, input, output: out, at: new Date().toISOString() });
+    return out;
+  };
+}
+
+function rowsToSamples(rows: any[]): Sample[] {
+  return rows.map((r) => ({ ...r, is_stale: !!r.is_stale }));
+}
+
+/** Evenly thin a series to at most n points, always keeping first and last. */
+function thin<T>(xs: T[], n: number): T[] {
+  if (xs.length <= n) return xs;
+  const out: T[] = [];
+  for (let i = 0; i < n; i++) out.push(xs[Math.round((i * (xs.length - 1)) / (n - 1))]);
+  return out;
+}
+
+export function buildTools(ctx: ToolContext) {
+  const { mandate: m, facts: F } = ctx;
+  const ob = (venue: string) => m.venues.find((v) => v.venue === venue);
+
+  const venueHistory = betaZodTool({
+    name: "venue_history",
+    description:
+      "Spread and ±2% depth samples (CoinGecko /coins/{id}/tickers?depth=true, stored every 5 minutes) for one venue of this token, around the incident. Use it to see when the shortfall began and ended and how far below the thresholds it was.",
+    inputSchema: z.object({
+      venue: z.string().describe('Venue id, e.g. "poloniex:KMNO/USDT"'),
+      minutes_before: z.number().int().min(0).max(1440).describe("How far before the incident start to include"),
+      minutes_after: z.number().int().min(0).max(1440).describe("How far after the incident end to include"),
+    }),
+    run: traced(ctx, "venue_history", ({ venue, minutes_before, minutes_after }: { venue: string; minutes_before: number; minutes_after: number }) => {
+      const w = window(ctx, minutes_before, minutes_after);
+      const rows = rowsToSamples(
+        db().prepare(`SELECT venue, sampled_at, spread_pct, depth_up_usd, depth_down_usd, volume_usd, is_stale, last_fetch_at, fetch_id FROM tickers
+          WHERE coin_id = ? AND venue = ? AND sampled_at >= ? AND sampled_at < ? ORDER BY sampled_at`)
+          .all(m.coin_id, venue, new Date(w.from).toISOString(), new Date(w.to).toISOString()) as any[],
+      );
+      if (!rows.length) return { venue, samples: 0, note: "No stored samples for this venue in the window." };
+      const o = ob(venue);
+      const breaching = o ? rows.filter((s) => classify(s, o, m, Date.parse(s.sampled_at)).status === "breach").length : null;
+      const live = rows.filter((r) => r.spread_pct !== null);
+      const src = (s: Sample) => fetchSource(s.fetch_id!);
+      return {
+        venue,
+        obligation: o && {
+          max_spread: F.ref(`${venue} mandate max spread`, o.max_spread_bps / 100, fmt.pct(o.max_spread_bps / 100), computed(`mandate ${m.id}`)),
+          min_depth_each_side: F.ref(`${venue} mandate min ±2% depth`, o.min_depth_2pct_usd, fmt.usd(o.min_depth_2pct_usd), computed(`mandate ${m.id}`)),
+        },
+        samples: F.ref(`${venue} samples in window`, rows.length, fmt.int(rows.length), computed("count of stored samples")),
+        breaching_samples: breaching === null ? "venue not in mandate" : F.ref(`${venue} samples below thresholds`, breaching, fmt.int(breaching), computed("rule engine")),
+        stale_samples: rows.filter((r) => r.is_stale).length,
+        median_spread: F.ref(`${venue} median spread`, median(live.map((s) => s.spread_pct!))!, fmt.pct(median(live.map((s) => s.spread_pct!)) ?? 0), computed("median of samples")),
+        median_thinner_side_depth: F.ref(`${venue} median thinner-side ±2% depth`, median(live.map((s) => Math.min(s.depth_up_usd ?? 0, s.depth_down_usd ?? 0)))!, fmt.usd(median(live.map((s) => Math.min(s.depth_up_usd ?? 0, s.depth_down_usd ?? 0))) ?? 0), computed("median of samples")),
+        series: thin(rows, 24).map((s) => ({
+          time: F.ref(`${venue} sample time`, s.sampled_at, fmt.time(s.sampled_at), src(s)),
+          spread: s.spread_pct === null ? null : F.ref(`${venue} spread at ${s.sampled_at}`, s.spread_pct, fmt.pct(s.spread_pct), src(s)),
+          depth_plus_2pct: s.depth_up_usd === null ? null : F.ref(`${venue} +2% depth at ${s.sampled_at}`, s.depth_up_usd, fmt.usd(s.depth_up_usd), src(s)),
+          depth_minus_2pct: s.depth_down_usd === null ? null : F.ref(`${venue} -2% depth at ${s.sampled_at}`, s.depth_down_usd, fmt.usd(s.depth_down_usd), src(s)),
+          volume_24h: s.volume_usd === null ? null : F.ref(`${venue} 24h volume at ${s.sampled_at}`, s.volume_usd, fmt.usd(s.volume_usd), src(s)),
+          stale: s.is_stale,
+        })),
+      };
+    }),
+  });
+
+  const exchangeAcrossTokens = betaZodTool({
+    name: "exchange_across_tokens",
+    description:
+      "How the same exchange looked for every other token Kept samples during the incident window. If many unrelated tokens are stale or wide on this exchange at the same time, the cause is likely the exchange, not the market maker.",
+    inputSchema: z.object({ exchange: z.string().describe('CoinGecko exchange id, e.g. "poloniex", "mxc", "binance", "orca"') }),
+    run: traced(ctx, "exchange_across_tokens", ({ exchange }: { exchange: string }) => {
+      const w = window(ctx, 0, 0);
+      const rows = db().prepare(`SELECT coin_id, venue, spread_pct, depth_up_usd, depth_down_usd, is_stale FROM tickers
+        WHERE exchange = ? AND sampled_at >= ? AND sampled_at < ? AND venue NOT LIKE '%#%'`)
+        .all(exchange, new Date(w.from).toISOString(), new Date(w.to).toISOString()) as any[];
+      const by = new Map<string, any[]>();
+      for (const r of rows) (by.get(r.coin_id) ?? by.set(r.coin_id, []).get(r.coin_id)!).push(r);
+      const tokens = loadTokens();
+      const per = [...by.entries()].map(([coin, rs]) => {
+        const live = rs.filter((r) => r.spread_pct !== null && !r.is_stale);
+        const sym = tokens.find((t) => t.coin_id === coin)?.symbol ?? coin;
+        const ms = median(live.map((r) => r.spread_pct));
+        const md = median(live.map((r) => Math.min(r.depth_up_usd ?? 0, r.depth_down_usd ?? 0)));
+        return {
+          token: sym,
+          is_incident_token: coin === m.coin_id,
+          samples: rs.length,
+          stale_share: F.ref(`${exchange} ${sym} stale share`, rs.filter((r) => r.is_stale).length / rs.length, fmt.pct((100 * rs.filter((r) => r.is_stale).length) / rs.length), computed("share of samples flagged is_stale")),
+          median_spread: ms === null ? null : F.ref(`${exchange} ${sym} median spread`, ms, fmt.pct(ms), computed("median over incident window")),
+          median_thinner_side_depth: md === null ? null : F.ref(`${exchange} ${sym} median thinner ±2% depth`, md, fmt.usd(md), computed("median over incident window")),
+        };
+      });
+      return {
+        exchange,
+        tokens_listed_here: F.ref(`${exchange} tokens with samples`, per.length, fmt.int(per.length), computed("count")),
+        tokens_sampled_by_kept: F.ref("tokens Kept samples", tokens.length, fmt.int(tokens.length), computed("config/tokens.yaml")),
+        per_token: per,
+      };
+    }),
+  });
+
+  const tokenAcrossVenues = betaZodTool({
+    name: "token_across_venues",
+    description:
+      "Every mandate venue for this token at the incident midpoint: spread, ±2% depth and whether it met its obligation. If every venue degraded together, the cause is token-wide (a liquidity event), not one venue.",
+    inputSchema: z.object({}),
+    run: traced(ctx, "token_across_venues", () => {
+      const mid = (Date.parse(ctx.incident.start) + Date.parse(ctx.incident.end)) / 2;
+      const r = db().prepare(`SELECT fetch_id, sampled_at FROM tickers WHERE coin_id = ? AND sampled_at <= ? ORDER BY sampled_at DESC LIMIT 1`).get(m.coin_id, new Date(mid).toISOString()) as any;
+      if (!r) return { note: "no sample at the midpoint" };
+      const rows = rowsToSamples(db().prepare(`SELECT venue, sampled_at, spread_pct, depth_up_usd, depth_down_usd, volume_usd, is_stale, last_fetch_at, fetch_id FROM tickers WHERE coin_id = ? AND fetch_id = ?`).all(m.coin_id, r.fetch_id) as any[]);
+      const src = fetchSource(r.fetch_id);
+      const venues = m.venues.map((o) => {
+        const s = rows.find((x) => x.venue === o.venue);
+        const c = classify(s, o, m, mid);
+        return {
+          venue: o.venue,
+          status: c.status,
+          spread: s?.spread_pct == null ? null : F.ref(`${o.venue} spread at midpoint`, s.spread_pct, fmt.pct(s.spread_pct), src),
+          thinner_side_depth: s?.depth_up_usd == null || s?.depth_down_usd == null ? null : F.ref(`${o.venue} thinner ±2% depth at midpoint`, Math.min(s.depth_up_usd, s.depth_down_usd), fmt.usd(Math.min(s.depth_up_usd, s.depth_down_usd)), src),
+        };
+      });
+      const failing = venues.filter((v) => v.status === "breach").length;
+      return {
+        at: F.ref("midpoint sample time", r.sampled_at, fmt.time(r.sampled_at), src),
+        venues_failing: F.ref("mandate venues below thresholds at midpoint", failing, fmt.int(failing), computed("rule engine")),
+        venues_total: F.ref("mandate venues", venues.length, fmt.int(venues.length), computed(`mandate ${m.id}`)),
+        venues,
+      };
+    }),
+  });
+
+  const marketContext = betaZodTool({
+    name: "market_context",
+    description:
+      "SOL, BTC and this token's price moves around the incident (CoinGecko /simple/price samples Kept stores every 5 minutes, plus a live /coins/{id}/market_chart call). The mandate excuses breaches during large market-wide moves.",
+    inputSchema: z.object({}),
+    run: traced(ctx, "market_context", async () => {
+      const start = Date.parse(ctx.incident.start), end = Date.parse(ctx.incident.end);
+      const at = (coin: string, t: number) =>
+        db().prepare(`SELECT usd, change_24h, fetch_id, sampled_at FROM prices WHERE coin_id = ? AND sampled_at <= ? ORDER BY sampled_at DESC LIMIT 1`).get(coin, new Date(t).toISOString()) as any;
+      const move = (coin: string, label: string, a: number, b: number) => {
+        const pa = at(coin, a), pb = at(coin, b);
+        if (!pa || !pb || pa.fetch_id === pb.fetch_id) return null;
+        const pct = ((pb.usd - pa.usd) / pa.usd) * 100;
+        return F.ref(`${coin} move ${label}`, pct, fmt.signedPct(pct), computed(`from stored /simple/price fetches ${pa.fetch_id} and ${pb.fetch_id}`));
+      };
+      const out: Record<string, unknown> = {
+        mandate_excuse_threshold_1h: m.excuses.market_move_pct_1h === undefined ? "none" : F.ref("mandate market-move excuse threshold", m.excuses.market_move_pct_1h, fmt.pct(m.excuses.market_move_pct_1h), computed(`mandate ${m.id}`)),
+      };
+      for (const coin of ["solana", "bitcoin", m.coin_id]) {
+        const p = at(coin, start);
+        out[coin] = {
+          hour_before_incident: move(coin, "in the hour before the incident", start - 60 * MIN, start),
+          during_incident: move(coin, "during the incident", start, end),
+          change_24h_at_start: p?.change_24h == null ? null : F.ref(`${coin} 24h change at incident start`, p.change_24h, fmt.signedPct(p.change_24h), fetchSource(p.fetch_id)),
+        };
+      }
+      try {
+        const r = await cg.marketChart(m.coin_id, 2);
+        const fid = saveRaw(null, "agent_market_chart", m.coin_id, r, r.json.prices.length);
+        const src = fetchSource(fid);
+        const vols = r.json.total_volumes.map((v) => v[1]);
+        out.live_market_chart = {
+          latest_price: F.ref(`${m.symbol} latest price`, r.json.prices.at(-1)![1], fmt.usdPrice(r.json.prices.at(-1)![1]), src),
+          two_day_change: F.ref(`${m.symbol} two-day change`, ((r.json.prices.at(-1)![1] - r.json.prices[0][1]) / r.json.prices[0][1]) * 100, fmt.signedPct(((r.json.prices.at(-1)![1] - r.json.prices[0][1]) / r.json.prices[0][1]) * 100), src),
+          latest_24h_volume: F.ref(`${m.symbol} 24h volume`, vols.at(-1)!, fmt.usd(vols.at(-1)!), src),
+        };
+      } catch (e) {
+        out.live_market_chart = { error: (e as Error).message.slice(0, 200) };
+      }
+      return out;
+    }),
+  });
+
+  const exchangeProfile = betaZodTool({
+    name: "exchange_profile",
+    description: "Live CoinGecko /exchanges/{id} profile: trust score, rank and 24h volume. Low trust or thin volume makes an exchange-side cause more likely.",
+    inputSchema: z.object({ exchange: z.string() }),
+    run: traced(ctx, "exchange_profile", async ({ exchange }: { exchange: string }) => {
+      const r = await cg.exchange(exchange);
+      const fid = saveRaw(null, "agent_exchange", null, r, 1);
+      const src = fetchSource(fid);
+      const j = r.json as any;
+      return {
+        name: j.name,
+        centralized: j.centralized,
+        trust_score: j.trust_score == null ? null : F.ref(`${exchange} trust score`, j.trust_score, `${j.trust_score}/10`, src),
+        trust_score_rank: j.trust_score_rank == null ? null : F.ref(`${exchange} trust rank`, j.trust_score_rank, `#${j.trust_score_rank}`, src),
+        trade_volume_24h_btc: j.trade_volume_24h_btc == null ? null : F.ref(`${exchange} 24h volume (BTC)`, j.trade_volume_24h_btc, `${fmt.int(j.trade_volume_24h_btc)} BTC`, src),
+      };
+    }),
+  });
+
+  const coinNews = betaZodTool({
+    name: "coin_news",
+    description: "Recent news for this token from CoinGecko /news. Use it to look for a listing change, maintenance notice, hack or announcement that explains the incident.",
+    inputSchema: z.object({}),
+    run: traced(ctx, "coin_news", async () => {
+      const r = await cg.news(m.coin_id);
+      const fid = saveRaw(null, "agent_news", m.coin_id, r, null);
+      const src = fetchSource(fid);
+      const j = r.json as any;
+      const items: any[] = Array.isArray(j) ? j : (j.data ?? j.news ?? []);
+      return {
+        items: items.slice(0, 8).map((it) => {
+          const a = it.attributes ?? it;
+          const when = a.published_at ?? a.created_at ?? a.updated_at ?? null;
+          const whenIso = typeof when === "number" ? new Date(when * (when < 1e12 ? 1000 : 1)).toISOString() : when;
+          return {
+            title: F.ref("news headline", a.title ?? "", `“${a.title ?? ""}”`, src),
+            source: a.news_site ?? a.source ?? a.author ?? null,
+            published: whenIso ? F.ref("news date", whenIso, fmt.time(whenIso), src) : null,
+          };
+        }),
+      };
+    }),
+  });
+
+  const dexPools = betaZodTool({
+    name: "dex_pools",
+    description: "This token's largest Solana pools at the latest stored sample (CoinGecko onchain pools: reserves, 24h volume, last-hour buys and sells). Use it for DEX venue incidents.",
+    inputSchema: z.object({}),
+    run: traced(ctx, "dex_pools", () => {
+      const r = db().prepare(`SELECT max(fetch_id) f FROM pools WHERE coin_id = ? AND sampled_at <= ?`).get(m.coin_id, ctx.incident.end) as any;
+      if (!r?.f) return { note: "no pool samples" };
+      const src = fetchSource(r.f);
+      const rows = db().prepare(`SELECT * FROM pools WHERE fetch_id = ? ORDER BY reserve_usd DESC LIMIT 6`).all(r.f) as any[];
+      return rows.map((p) => ({
+        pool: p.name,
+        dex: p.dex,
+        reserve: p.reserve_usd == null ? null : F.ref(`${p.name} reserve`, p.reserve_usd, fmt.usd(p.reserve_usd), src),
+        volume_24h: p.volume_h24_usd == null ? null : F.ref(`${p.name} 24h volume`, p.volume_h24_usd, fmt.usd(p.volume_h24_usd), src),
+        buys_1h: p.buys_h1, sells_1h: p.sells_h1,
+      }));
+    }),
+  });
+
+  const submitFinding = betaZodTool({
+    name: "submit_finding",
+    description:
+      "Submit your conclusion once. notice_markdown must cite every figure, date and time as {{fN}}; it is rejected if it contains a digit outside a reference. If rejected, fix the notice and call again.",
+    inputSchema: z.object({
+      classification: z.enum(["excused", "mm_breach", "needs_human"]),
+      confidence: z.enum(["high", "medium", "low"]),
+      cause: z.string().describe("One short phrase naming the most likely cause, no digits"),
+      headline: z.string().describe("One sentence for the incident card, no digits except via {{fN}}"),
+      notice_markdown: z.string().describe("The breach notice for the token team's finance lead"),
+    }),
+    run: async (input: Finding) => {
+      const err = ctx.onFinding(input);
+      ctx.trace.push({ tool: "submit_finding", input, output: err ?? "accepted", at: new Date().toISOString() });
+      return err ? `REJECTED: ${err}` : "Accepted. You are done; reply with one short sentence.";
+    },
+  });
+
+  return [venueHistory, exchangeAcrossTokens, tokenAcrossVenues, marketContext, exchangeProfile, coinNews, dexPools, submitFinding];
+}

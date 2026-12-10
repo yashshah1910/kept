@@ -1,0 +1,42 @@
+/**
+ * npm run investigate -- <mandate-id> [--max N] [--force] [--venue V]
+ * Scores the period so far, finds breach runs at least incident_min_minutes long,
+ * and has Claude investigate each one not investigated yet.
+ */
+import { loadMandate } from "../sla/mandate.ts";
+import { buildReport, defaultPeriod } from "../report.ts";
+import { investigate, loadInvestigation, investigationPath } from "../agent/investigate.ts";
+
+const args = process.argv.slice(2);
+const id = args.find((a) => !a.startsWith("--") && !/^\d+$/.test(a)) ?? "kmno-illustrative";
+const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
+const max = Number(opt("--max") ?? 3);
+const m = loadMandate(id);
+if (opt("--min-minutes")) m.incident_min_minutes = Number(opt("--min-minutes"));
+const { start, end } = defaultPeriod(m);
+const report = buildReport(m, start, end);
+let incidents = report.incidents;
+if (opt("--venue")) incidents = incidents.filter((i) => i.venue === opt("--venue"));
+incidents.sort((a, b) => b.minutes - a.minutes);
+console.log(`${incidents.length} incident(s) of at least ${m.incident_min_minutes} min in ${m.id}`);
+
+let done = 0;
+for (const inc of incidents) {
+  if (done >= max) break;
+  const prev = loadInvestigation(m, inc);
+  if (prev && !args.includes("--force") && !prev.error) {
+    console.log(`- ${inc.venue} ${inc.start} (${inc.minutes} min): already ${prev.finding?.classification}, skipping`);
+    continue;
+  }
+  console.log(`- ${inc.venue} ${inc.start} (${inc.minutes} min): investigating…`);
+  const inv = await investigate(m, inc);
+  done++;
+  if (inv.error) console.log(`  ERROR ${inv.error}`);
+  else {
+    console.log(`  ${inv.finding!.classification.toUpperCase()} (${inv.finding!.confidence}): ${inv.rendered_headline}`);
+    console.log(`  tools: ${inv.trace.map((t) => t.tool).join(" → ")}`);
+    console.log(`  tokens in/out ${inv.usage.input_tokens}/${inv.usage.output_tokens}, cache read ${inv.usage.cache_read_input_tokens}`);
+    console.log("\n" + inv.rendered_notice!.split("\n").map((l) => "  " + l).join("\n") + "\n");
+  }
+  console.log(`  saved ${investigationPath(m, inc)}`);
+}
