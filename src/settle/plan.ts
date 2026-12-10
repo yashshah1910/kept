@@ -73,7 +73,7 @@ export interface Plan {
   blocked: string[];
 }
 
-export function planSettlement(m: Mandate, start: number, end: number, opts: { approveReclass?: boolean; acceptUnresolved?: boolean; acceptInventory?: boolean } = {}): Plan {
+export function planSettlement(m: Mandate, start: number, end: number, opts: { approveReclass?: boolean; acceptUnresolved?: boolean; acceptInventory?: boolean; acceptThinEvidence?: boolean } = {}): Plan {
   const base = buildReport(m, start, end);
   const items: VerdictInput[] = base.incidents.map((incident) => {
     const p = investigationPath(m, incident);
@@ -87,6 +87,8 @@ export function planSettlement(m: Mandate, start: number, end: number, opts: { a
   const shift = reclassShift(base.score.payout.payable_micro, final.score.payout.payable_micro, retainer);
   const blocked: string[] = [];
   if (unresolved.length && !opts.acceptUnresolved) blocked.push(`${unresolved.length} incident(s) unresolved; investigate them or pass --accept-unresolved to settle with them counted as breaches.`);
+  if (final.score.payout.basis === "insufficient_evidence" && !opts.acceptThinEvidence)
+    blocked.push(`evidence coverage is below the mandate minimum; a human must review it and pass --accept-thin-evidence (pay would be the lower of the default and the measured amount).`);
   const invAlerts = final.inventory?.alerts.length ?? 0;
   if (invAlerts && !opts.acceptInventory) blocked.push(`${invAlerts} loaned-inventory alert(s) in the period (balance under the floor or a large transfer off the allowlist); a human must review them and pass --accept-inventory.`);
   if (shift > RECLASS_LIMIT && !opts.approveReclass) blocked.push(`investigation verdicts move the payout by ${(shift * 100).toFixed(1)}% of the retainer (limit ${RECLASS_LIMIT * 100}%); a human must pass --approve-reclass.`);

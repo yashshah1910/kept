@@ -1,5 +1,5 @@
 /**
- * npm run settle -- <mandate-id> [--from ISO] [--to ISO] [--approve-reclass] [--accept-unresolved] [--accept-inventory]
+ * npm run settle -- <mandate-id> [--from ISO] [--to ISO] [--approve-reclass] [--accept-unresolved] [--accept-inventory] [--accept-thin-evidence]
  *
  * Plans the period's payment and, only when DRY_RUN=0, has the agent propose it
  * in the Squads devnet multisig. The agent can propose; humans approve and execute.
@@ -23,7 +23,7 @@ const lastHour = slotStart(def.end, 60);
 const end = opt("--to") ? Math.min(Date.parse(opt("--to")!), def.end) : lastHour > def.start ? lastHour : def.end;
 const dryRun = process.env.DRY_RUN !== "0";
 
-const plan = planSettlement(m, start, end, { approveReclass: args.includes("--approve-reclass"), acceptUnresolved: args.includes("--accept-unresolved"), acceptInventory: args.includes("--accept-inventory") });
+const plan = planSettlement(m, start, end, { approveReclass: args.includes("--approve-reclass"), acceptUnresolved: args.includes("--accept-unresolved"), acceptInventory: args.includes("--accept-inventory"), acceptThinEvidence: args.includes("--accept-thin-evidence") });
 console.log(summarize(plan.final));
 console.log("");
 for (const v of plan.final.verdicts ?? []) console.log(`verdict  ${v.venue} ${v.start}: ${v.classification}${v.applied ? " (slots excused)" : ""}`);
