@@ -119,7 +119,8 @@ async function handleIncidents(m: Mandate, incidents: Outage[], periodEnd: strin
       if (isAuthError(inv.error)) {
         state.authBackoffUntil = new Date(Date.now() + 3600_000).toISOString();
         saveAgentState(state);
-        await send(state, `noauth:${new Date().toISOString().slice(0, 13)}`, {
+        // Once, not hourly: it is re-armed only after an investigation succeeds.
+        await send(state, "noauth", {
           level: "warn",
           title: "Kept investigator: no Anthropic credential",
           body: "Incidents are detected and scored, but Claude cannot investigate them until ANTHROPIC_API_KEY is set in .env (or `ant auth login` is run). Retrying in an hour.",
@@ -128,6 +129,7 @@ async function handleIncidents(m: Mandate, incidents: Outage[], periodEnd: strin
       await openNotice(state, m, inc, isAuthError(inv.error) ? "The investigator has no Anthropic credential yet, so this incident waits for one" : "The investigation failed and will be retried");
       continue;
     }
+    delete state.sent["noauth"];
     const f = inv.finding!;
     const verdict = { mm_breach: "MM breach", excused: "Excused", needs_human: "Needs a human" }[f.classification];
     await send(state, `inv:${m.id}:${inc.venue}:${inc.start}:${inc.end}`, {
