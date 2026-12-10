@@ -253,8 +253,13 @@ if (args.includes("--chain")) {
   const s = loadState(BASE);
   const ledgerFile = join(BASE, "settlements", `${r.mandate.id}.json`);
   const entry = existsSync(ledgerFile) ? JSON.parse(readFileSync(ledgerFile, "utf8"))[periodId] : undefined;
+  // The contract names the multisig and payee when they are fixed; then the local state file must agree with it.
+  const ms = r.mandate.squads;
+  const mismatch = s && ms?.multisig && (ms.multisig !== s.multisig || (ms.payee && ms.payee !== s.payee) || (ms.usdc_mint && ms.usdc_mint !== s.usdcMint));
   if (!s) ok(false, `no squads-devnet.json in ${BASE}: cannot check the chain`);
+  else if (mismatch) ok(false, "squads-devnet.json names a different multisig, payee or mint than the mandate");
   else {
+    if (!ms?.multisig) console.log("       (the mandate does not name a multisig yet, so the one in squads-devnet.json is taken as given)");
     const idx = entry?.transactionIndex || (await findPeriodOnChain(s, periodId));
     const tx = idx ? await vaultTxOf(s, BigInt(idx)) : null;
     if (!tx) ok(false, `no vault transaction on devnet for ${periodId}`);

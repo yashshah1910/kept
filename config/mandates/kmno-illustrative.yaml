@@ -58,7 +58,7 @@ loan:
 
 squads:
   cluster: devnet
-  multisig: ""               # filled by `npm run squads:setup`
+  multisig: ""               # paste the lines `npm run squads -- setup` prints; verify --chain then checks against them
   vault_index: 0
   payee: ""
   usdc_mint: ""
