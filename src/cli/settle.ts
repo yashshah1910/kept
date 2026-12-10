@@ -20,6 +20,13 @@ const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i +
 const m = loadMandate(id);
 const def = defaultPeriod(m);
 let start: number, end: number;
+const dryRun = process.env.DRY_RUN !== "0";
+if ((opt("--from") || opt("--to")) && !dryRun) {
+  // The retainer is per settlement period. An arbitrary window would pay a full period's formula for a
+  // fragment of it, and then block the real period as overlapping. Windows are for previews only.
+  console.error("REFUSED: --from/--to is a dry-run preview. Real proposals are made only for whole settlement periods (mandate.settlement_period_hours).");
+  process.exit(2);
+}
 if (opt("--from") || opt("--to")) {
   start = opt("--from") ? Date.parse(opt("--from")!) : def.start;
   // Never past the last sample: empty future slots would read as missing evidence.
@@ -32,7 +39,6 @@ if (opt("--from") || opt("--to")) {
   }
   ({ start, end } = closed);
 }
-const dryRun = process.env.DRY_RUN !== "0";
 
 const plan = planSettlement(m, start, end, { approveReclass: args.includes("--approve-reclass"), acceptUnresolved: args.includes("--accept-unresolved"), acceptInventory: args.includes("--accept-inventory"), acceptThinEvidence: args.includes("--accept-thin-evidence") });
 console.log(summarize(plan.final));

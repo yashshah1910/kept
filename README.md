@@ -142,7 +142,7 @@ Results are saved under `data/investigations/`, with the trace, facts and render
 ```bash
 npm run squads -- setup         # prints an address to fund with devnet SOL at https://faucet.solana.com, then run again
 npm run settle -- kmno-illustrative                  # dry run for the latest closed daily period
-npm run settle -- kmno-illustrative --from 2026-12-10T19:20:00Z --to 2026-12-10T22:00:00Z   # or an explicit window
+npm run settle -- kmno-illustrative --from 2026-12-10T19:20:00Z --to 2026-12-10T22:00:00Z   # preview any window (dry run only)
 DRY_RUN=0 npm run settle -- kmno-illustrative        # the agent proposes the payment
 npm run squads -- approve <index> agent              # refused on chain: the agent has no vote
 npm run squads -- approve <index> a
