@@ -128,3 +128,17 @@ test("a token that was not trading on the exchange before the incident is not co
   ]));
   assert.deepEqual(r, { share: 0.5, degraded: 1, total: 2 });
 });
+
+test("corroboration reads raw responses the same way for the agent and for verify", async () => {
+  const { windowsFromResponses, decide } = await import("../src/settle/corroborate.ts");
+  const t = (id: string, spread: number, stale = false) => ({ base: id.toUpperCase(), target: "USDT", market: { name: "Foo", identifier: "foo", has_trading_incentive: false }, bid_ask_spread_percentage: spread, is_stale: stale } as any);
+  const at = (min: number) => new Date(Date.parse("2026-12-10T12:00:00Z") + min * 60_000).toISOString();
+  const start = Date.parse(at(0)), end = Date.parse(at(30));
+  const resp = (coin: string, min: number, spread: number) => ({ coin, fetched_at: at(min), page: 1, tickers: [t(coin, spread)] });
+  const responses = ["a", "b", "c", "d"].flatMap((c, i) => [resp(c, -30, 0.2), resp(c, -10, 0.2), resp(c, 10, i < 2 ? 0.9 : 0.2)]);
+  const w = windowsFromResponses("foo", responses, start, end, 5);
+  assert.equal(w.size, 4);
+  assert.equal(decide("foo", w).ok, true, "2 of 4 tokens at least twice as wide: half, with four others");
+  const fewer = windowsFromResponses("foo", responses.filter((r) => r.coin !== "c" && r.coin !== "d"), start, end, 5);
+  assert.equal(decide("foo", fewer).ok, false, "two other tokens are not enough");
+});

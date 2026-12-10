@@ -13,7 +13,8 @@ export interface Evidence { fetch_id: number; url: string; fetched_at: string; s
 
 export interface Report {
   kind: "kept.sla_report";
-  version: 1;
+  /** 2: every scoring input is cited (pool-matching, sampling-slot, price and corroboration responses). */
+  version: 1 | 2;
   generated_at: string;
   mandate: Mandate;
   period: { start: string; end: string };
@@ -26,7 +27,7 @@ export interface Report {
   /** Loan-wallet watch, when the mandate lists loan wallets. */
   inventory?: InventoryScore;
   /** Investigation verdicts applied to this report (settlement reports only). */
-  verdicts?: Array<{ venue: string; start: string; end: string; classification: string; applied: boolean; file: string; sha256?: string; note?: string }>;
+  verdicts?: Array<{ venue: string; start: string; end: string; classification: string; applied: boolean; file: string; sha256?: string; note?: string; corroboration?: { ok: boolean; basis: string; fetch_ids: number[] } }>;
   sha256?: string;
 }
 
@@ -88,6 +89,8 @@ export function buildReport(m: Mandate, start: number, end: number, excused?: Ma
     }
   // Every input to the score is cited: the collector's sampling slots and the SOL/BTC prices too.
   for (const x of mon) ids.add(x.id);
+  // Every tickers response of the token in the period, so verify can tell if one was left out.
+  for (const x of db().prepare(`SELECT id FROM fetches WHERE coin_id = ? AND kind LIKE 'tickers_p%' AND fetched_at >= ? AND fetched_at < ?`).all(m.coin_id, new Date(start).toISOString(), new Date(end).toISOString()) as any[]) ids.add(x.id);
   for (const p of prices) if (p[3]) ids.add(p[3]);
   let inventory: InventoryScore | undefined;
   if (m.loan?.wallets?.length) {
@@ -101,7 +104,7 @@ export function buildReport(m: Mandate, start: number, end: number, excused?: Ma
     for (const r of rows) evidence[r.id] = { fetch_id: r.id, url: r.url, fetched_at: r.fetched_at, sha256: r.sha256, raw_path: r.raw_path };
   }
   return {
-    kind: "kept.sla_report", version: 1, generated_at: new Date().toISOString(), mandate: m,
+    kind: "kept.sla_report", version: 2, generated_at: new Date().toISOString(), mandate: m,
     period: { start: new Date(start).toISOString(), end: new Date(end).toISOString() },
     score, incidents: incidentsFrom(score, m.incident_min_minutes), evidence,
     attribution: "Data provided by CoinGecko (coingecko.com)",
@@ -124,6 +127,16 @@ export function canonical(x: unknown): string {
 }
 
 /** Hash of everything except the hash itself and the generation time, so a re-run on the same data matches. */
+/** Add fetches to a report's evidence (e.g. the other tokens' responses a corroboration read). */
+export function addEvidence(r: Report, ids: Iterable<number>) {
+  const want = [...new Set(ids)].filter((id) => !r.evidence[id]);
+  for (let i = 0; i < want.length; i += 500) {
+    const chunk = want.slice(i, i + 500);
+    const rows = db().prepare(`SELECT id, url, fetched_at, sha256, raw_path FROM fetches WHERE id IN (${chunk.join(",")})`).all() as any[];
+    for (const x of rows) r.evidence[x.id] = { fetch_id: x.id, url: x.url, fetched_at: x.fetched_at, sha256: x.sha256, raw_path: x.raw_path };
+  }
+}
+
 export function hashReport(r: Report): string {
   const { sha256: _, generated_at: __, ...rest } = r;
   return createHash("sha256").update(canonical(rest)).digest("hex");

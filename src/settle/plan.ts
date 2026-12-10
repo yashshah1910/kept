@@ -2,11 +2,11 @@
  * Settlement planning: score the period, apply accepted investigation verdicts,
  * enforce the guardrails, and produce the exact amount and memo for the proposal.
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { DATA_DIR } from "../env.ts";
-import { buildReport, saveReport, type Report } from "../report.ts";
+import { addEvidence, buildReport, saveReport, type Report } from "../report.ts";
 import { fromMicro, outageSlots } from "../sla/score.ts";
 import type { Mandate, Outage } from "../sla/types.ts";
 import { investigationPath, type Investigation } from "../agent/investigate.ts";
@@ -35,9 +35,11 @@ export function verdictOverrides(m: Mandate, items: VerdictInput[], corroborate?
     if (c === "needs_human") unresolved.push({ venue: incident.venue, start: incident.start, reason: "investigator asked for a human decision" });
     let apply = c === "excused";
     let note: string | undefined;
+    let corroboration: { ok: boolean; basis: string; fetch_ids: number[] } | undefined;
     if (apply && corroborate) {
       const k = corroborate(incident);
       note = k.basis;
+      corroboration = { ok: k.ok, basis: k.basis, fetch_ids: k.fetch_ids ?? [] };
       if (!k.ok) {
         apply = false;
         unresolved.push({ venue: incident.venue, start: incident.start, reason: `excused verdict not corroborated by stored data: ${k.basis}` });
@@ -48,10 +50,22 @@ export function verdictOverrides(m: Mandate, items: VerdictInput[], corroborate?
       for (const s of outageSlots(inv.incident, m.sample_interval_min)) set.add(s);
       excused.set(incident.venue, set);
     }
-    // The investigation file's hash pins the exact finding this verdict came from.
+    // Snapshot the investigation under its own hash, so a later re-investigation (which rewrites the
+    // incident's file) can never change what an earlier report points at.
     const p = investigationPath(m, incident);
-    const sha256 = existsSync(p) ? createHash("sha256").update(readFileSync(p)).digest("hex") : undefined;
-    applied.push({ venue: incident.venue, start: inv.incident.start, end: inv.incident.end, classification: c, applied: apply, file, ...(sha256 ? { sha256 } : {}), ...(note ? { note } : {}) });
+    let sha256: string | undefined;
+    let snap = file;
+    if (existsSync(p)) {
+      const body = readFileSync(p);
+      sha256 = createHash("sha256").update(body).digest("hex");
+      const abs = join(DATA_DIR, "investigations", m.id, "by-hash", `${sha256}.json`);
+      if (!existsSync(abs)) {
+        mkdirSync(dirname(abs), { recursive: true });
+        copyFileSync(p, abs);
+      }
+      snap = relative(DATA_DIR, abs);
+    }
+    applied.push({ venue: incident.venue, start: inv.incident.start, end: inv.incident.end, classification: c, applied: apply, file: snap, ...(sha256 ? { sha256 } : {}), ...(note ? { note } : {}), ...(corroboration ? { corroboration } : {}) });
   }
   return { excused, unresolved, applied };
 }
@@ -86,6 +100,7 @@ export function planSettlement(m: Mandate, start: number, end: number, opts: { a
   const { excused, unresolved, applied } = verdictOverrides(m, items, corroborator(m));
   const final = buildReport(m, start, end, excused);
   final.verdicts = applied;
+  addEvidence(final, applied.flatMap((v) => v.corroboration?.fetch_ids ?? []));
   const reportPath = saveReport(final);
   const retainer = base.score.payout.payable_micro + base.score.payout.withheld_micro;
   const shift = reclassShift(base.score.payout.payable_micro, final.score.payout.payable_micro, retainer);
