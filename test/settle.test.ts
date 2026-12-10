@@ -175,3 +175,16 @@ test("one missing run per token over a long incident is not exchange-wide degrad
   const half = responses.map((r) => (Date.parse(r.fetched_at) >= Date.parse(at(30)) && r.coin !== "d" ? { ...r, tickers: [] } : r));
   assert.equal(decide("foo", windowsFromResponses("foo", half, Date.parse(at(0)), Date.parse(at(60)), 5)).ok, true);
 });
+
+test("a token that is usually stale on the exchange is not degraded by being stale again", async () => {
+  const { windowsFromResponses, exchangeWideShare } = await import("../src/settle/corroborate.ts");
+  const tk = (coin: string, stale: boolean) => ({ base: coin.toUpperCase(), target: "USDT", market: { name: "Foo", identifier: "foo", has_trading_incentive: false }, bid_ask_spread_percentage: 0.2, is_stale: stale } as any);
+  const at = (min: number) => new Date(Date.parse("2026-12-10T12:00:00Z") + min * 60_000).toISOString();
+  // Stale in every other run, before and during.
+  const responses = Array.from({ length: 24 }, (_, k) => ({ coin: "a", fetched_at: at((k - 12) * 5 + 1), page: 1, tickers: [tk("a", k % 2 === 0)] }));
+  const w = windowsFromResponses("foo", responses, Date.parse(at(0)), Date.parse(at(60)), 5);
+  assert.equal(exchangeWideShare(w).degraded, 0);
+  // Never stale before, stale in half the incident: degraded.
+  const fresh = responses.map((r, k) => ({ ...r, tickers: [tk("a", k >= 12 && k % 2 === 0)] }));
+  assert.equal(exchangeWideShare(windowsFromResponses("foo", fresh, Date.parse(at(0)), Date.parse(at(60)), 5)).degraded, 1);
+});
