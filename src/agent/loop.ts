@@ -25,6 +25,8 @@ import { planSettlement, readLedger } from "../settle/plan.ts";
 import { settle } from "../settle/propose.ts";
 import { channels, notify, type Notice } from "./notify.ts";
 import { shortAddr } from "../sla/inventory.ts";
+import { readAnchors } from "../anchor.ts";
+import { loadState } from "../settle/squads.ts";
 
 const LOG = join(DATA_DIR, "agent.log");
 const STATE = join(DATA_DIR, "agent-state.json");
@@ -34,7 +36,7 @@ const OFFSET_MS = 90_000;
 const BUDGET_PER_HOUR = Number(process.env.KEPT_MAX_INVESTIGATIONS_PER_HOUR ?? 4);
 const REGROW_MIN = 60;
 
-interface State { sent: Record<string, string>; investigations: string[]; authBackoffUntil?: string; retries?: Record<string, { attempt: number; channels: string[] }> }
+interface State { sent: Record<string, string>; investigations: string[]; authBackoffUntil?: string; anchoredRun?: number; anchorTryAt?: string; retries?: Record<string, { attempt: number; channels: string[] }> }
 
 const MAX_DELIVERY_ATTEMPTS = 6;
 
@@ -210,7 +212,32 @@ async function tick() {
       log(`tick ${id} crashed: ${(e as Error).stack?.split("\n").slice(0, 3).join(" | ")}`);
     }
   }
+  await anchorTick(state);
   saveAgentState(state);
+}
+
+/**
+ * About once an hour, publish the evidence chain's head as a devnet memo signed by the agent key. Until a
+ * head is published, the raw responses behind a report can be fabricated after the fact without trace.
+ */
+async function anchorTick(state: State) {
+  const last = readAnchors().at(-1);
+  if (!last || (state.anchoredRun ?? 0) >= last.run) return;
+  if (state.anchorTryAt && Date.now() - Date.parse(state.anchorTryAt) < 55 * 60_000) return;
+  state.anchorTryAt = new Date().toISOString();
+  if (!loadState()) {
+    log(`evidence chain at run ${last.run}, head ${last.head}: not published, no devnet setup yet (npm run squads -- setup)`);
+    return;
+  }
+  try {
+    const { publishAnchor } = await import("../settle/anchor-chain.ts");
+    const sig = await publishAnchor(last);
+    state.anchoredRun = last.run;
+    appendFileSync(join(DATA_DIR, "anchors-published.jsonl"), JSON.stringify({ run: last.run, at: last.at, head: last.head, sig }) + "\n");
+    log(`evidence chain head for run ${last.run} published on devnet: ${sig}`);
+  } catch (e) {
+    log(`publishing the evidence chain head failed (retrying in an hour): ${(e as Error).message.slice(0, 200)}`);
+  }
 }
 
 let releaseLock = () => {};
