@@ -155,7 +155,7 @@ npm run squads -- execute <index>                    # payee receives the test U
 ```bash
 npm run verify -- data/reports/kmno-illustrative/<period>.json           # re-derive the payable amount from the raw responses
 npm run verify -- data/reports/kmno-illustrative/<period>.json --chain   # also decode the devnet vault transaction
-npm run tamper -- data/reports/kmno-illustrative/<period>.json           # eleven forgeries that recompute score and hash; verify must catch each
+npm run tamper -- data/reports/kmno-illustrative/<period>.json           # twelve forgeries that recompute score and hash; verify must catch each
 ```
 
 `verify` doesn't take the report's word for anything. It:
@@ -170,7 +170,7 @@ npm run tamper -- data/reports/kmno-illustrative/<period>.json           # eleve
 
 With `--chain` it decodes the Squads vault transaction. The memo must carry the report's hash, and there must be exactly one transfer: the payable amount of the test-USDC mint, from the vault to the market maker's account.
 
-`npm run tamper` edits a copy of a report eleven ways, each a route to higher pay for the market maker: forging an "excused" investigation, pointing a breaching venue's samples at a healthy venue's ticker, dropping a whole run, backdating data and so on. It recomputes the score and hash each time, says whether the forgery would have raised pay on that report, and shows that `verify` rejects every copy. It also checks that the untouched report passes.
+`npm run tamper` edits a copy of a report twelve ways, each a route to higher pay for the market maker: forging an "excused" investigation (and relabelling other tokens' responses to corroborate it), pointing a breaching venue's samples at a healthy venue's ticker, dropping a whole run, backdating data and so on. It recomputes the score and hash each time, says whether the forgery would have raised pay on that report, and shows that `verify` rejects every copy. It also checks that the untouched report passes.
 
 What `verify` cannot prove is that the raw responses came from CoinGecko, because CoinGecko doesn't sign them. The on-chain memo fixes the report, and with it every response's hash, at the moment of the proposal.
 

@@ -12,6 +12,7 @@ import "../env.ts";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, symlinkSync, mkdirSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { gunzipSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { hashReport, type Report } from "../report.ts";
@@ -46,6 +47,31 @@ const FORGERIES: Record<string, { what: string; apply: (r: Report, tmp: string) 
         writeFileSync(join(tmp, rel), body);
         r.verdicts.push({ venue: v.venue, start, end, classification: "excused", applied: true, file: rel, sha256, corroboration: { ok: true, basis: "forged", fetch_ids: [] } });
         r.context!.excused_slots[v.venue] = v.slots.map((s) => s.slot);
+      }
+    },
+  },
+  relabel: {
+    what: "forged 'excused' verdicts corroborated by other tokens' real responses relabelled as fake coins fetched just before",
+    apply: (r, tmp) => {
+      FORGERIES.verdict.apply(r, tmp);
+      // Real stored tickers files of other tokens, cited under made-up coins and an earlier time, so each looks
+      // like a token that was on the exchange an hour ago and vanished during the incident.
+      const files: string[] = [];
+      for (const day of readdirSync(join(tmp, "raw")))
+        for (const coin of readdirSync(join(tmp, "raw", day)))
+          if (coin !== "_" && coin !== r.mandate.coin_id)
+            for (const f of readdirSync(join(tmp, "raw", day, coin))) if (/-tickers_p1\.json\.gz$/.test(f)) files.push(join("raw", day, coin, f));
+      let id = 900_000_000;
+      for (const v of r.verdicts ?? []) {
+        if (!v.corroboration) continue;
+        const ids: number[] = [];
+        for (const [i, f] of files.slice(0, 40).entries()) {
+          const at = new Date(Date.parse(v.start) - 15 * 60_000).toISOString();
+          const sha256 = createHash("sha256").update(gunzipSync(readFileSync(join(tmp, f))).toString("utf8")).digest("hex");
+          r.evidence[id] = { fetch_id: id, url: `https://pro-api.coingecko.com/api/v3/coins/fake${i}/tickers?page=1`, fetched_at: at, sha256, raw_path: f };
+          ids.push(id++);
+        }
+        v.corroboration.fetch_ids = ids;
       }
     },
   },
