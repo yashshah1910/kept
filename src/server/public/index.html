@@ -134,6 +134,12 @@ dialog button { font: inherit; background: none; border: 1px solid var(--rule); 
     <div class="incidents" id="incidents"></div>
   </section>
 
+  <section id="invsec" hidden>
+    <h2>Loaned inventory</h2>
+    <p class="sub">Tokens the project lent its market maker, read every run from CoinGecko's Solana wallet endpoints (balances and outgoing transfers). Kept alerts when the balance drops under the floor or a large amount leaves for an address the MM did not declare, and settlement waits for a human.</p>
+    <div class="settle" id="inventory"></div>
+  </section>
+
   <section>
     <h2>Settlement</h2>
     <p class="sub">Payable retainer for the period so far, after accepted verdicts. The agent can only propose the payment in Squads; two humans approve.</p>
@@ -197,7 +203,7 @@ async function render() {
     ["Incidents", String(f.incidents.length), `${inv} investigated · ${d.unresolved.length} open`],
     ["Payable so far", `$${f.payout.payable.toLocaleString(undefined, { maximumFractionDigits: 2 })}`, `of $${f.payout.retainer_usdc.toLocaleString()} retainer · ${pct(f.payout.fraction, 1)}`],
   ].map(([k, v, s]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
-  renderGrid(d); renderHeat(f, m); renderIncidents(d); renderSettle(d);
+  renderGrid(d); renderHeat(f, m); renderIncidents(d); renderInventory(d); renderSettle(d);
   $("#hash").textContent = `period ${hhmm(f.period.start)} → ${hhmm(f.period.end)}`;
 }
 
@@ -268,6 +274,40 @@ function renderIncidents(d) {
   el.querySelectorAll(".fact").forEach((s) => { s.onmousemove = (e) => showTip(e, s.dataset.tip); s.onmouseleave = hideTip; if (s.dataset.f) s.onclick = () => openRaw(s.dataset.f); });
 }
 
+function renderInventory(d) {
+  const v = d.inventory, sec = $("#invsec");
+  sec.hidden = !v;
+  if (!v) return;
+  const n = (x) => (x == null ? "n/a" : Math.round(x).toLocaleString());
+  const sym = d.mandate.symbol, note = d.mandate.loan?.note;
+  const short = (a) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : "unknown");
+  const held = v.held_fraction ?? 0, floorPct = v.loaned ? v.floor / v.loaned : 0;
+  $("#inventory").innerHTML = `<div class="card">
+      <div class="dim" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em">Still held</div>
+      <div class="big">${pct(v.held_fraction)} <span class="dim" style="font-size:16px">${n(v.last_total)} of ${n(v.loaned)} ${esc(sym)}</span></div>
+      <div class="bar" style="position:relative"><div style="width:${Math.min(100, held * 100).toFixed(1)}%;${v.last_total < v.floor ? "background:var(--breach)" : ""}"></div><i title="floor" style="position:absolute;top:-3px;bottom:-3px;left:${(floorPct * 100).toFixed(1)}%;border-left:2px dashed var(--ink)"></i></div>
+      <div class="dim" style="font-size:13px">Floor ${n(v.floor)} (${pct(floorPct, 0)}) · low ${n(v.min_total)} · ${v.covered}/${v.slots} slots sampled · ${v.wallets.length} wallet${v.wallets.length === 1 ? "" : "s"}</div>
+      <canvas id="invspark" height="70" style="width:100%;margin-top:12px"></canvas>
+      ${note ? `<p class="dim" style="font-size:12px;margin:8px 0 0">${esc(note)}</p>` : ""}
+    </div>
+    <div class="card">
+      <div class="kv"><div>Outflows</div><div>${n(v.outflow_total)} ${esc(sym)} this period</div><div>Alerts</div><div>${v.alerts.length ? `<span class="tag breach">${v.alerts.length}</span>` : `<span class="tag ok">none</span>`}</div></div>
+      <ul class="lines">${v.alerts.length ? v.alerts.slice(-8).reverse().map((a) => `<li>${hhmm(a.at)} · ${a.kind === "below_floor" ? `balance ${n(a.amount)} ${esc(sym)} fell under the floor` : `${n(a.amount)} ${esc(sym)} sent to unlisted address <span class="mono">${esc(short(a.counterparty))}</span>${a.tx_hash ? ` · <a href="https://solscan.io/tx/${encodeURIComponent(a.tx_hash)}" target="_blank" rel="noopener">tx</a>` : ""}`}</li>`).join("") : `<li>No balance under the floor and no outflow of ${pct(d.mandate.loan?.large_transfer_fraction ?? 0.01, 0)} of the loan or more to an address off the allowlist.</li>`}</ul>
+    </div>`;
+  const c = $("#invspark"), pts = v.series;
+  if (!pts.length) return;
+  const dpr = devicePixelRatio || 1, W = c.clientWidth, H = 70;
+  c.width = W * dpr; c.height = H * dpr;
+  const g = c.getContext("2d"); g.scale(dpr, dpr);
+  const css = getComputedStyle(document.documentElement);
+  const lo = Math.min(v.floor, ...pts.map((p) => p.total)) * 0.995, hi = Math.max(v.loaned, ...pts.map((p) => p.total)) * 1.002;
+  const y = (x) => H - 4 - ((x - lo) / (hi - lo || 1)) * (H - 8);
+  g.strokeStyle = css.getPropertyValue("--breach"); g.setLineDash([4, 4]); g.beginPath(); g.moveTo(0, y(v.floor)); g.lineTo(W, y(v.floor)); g.stroke();
+  g.setLineDash([]); g.strokeStyle = css.getPropertyValue("--ok"); g.lineWidth = 1.5; g.beginPath();
+  pts.forEach((p, i) => { const x = pts.length === 1 ? W / 2 : (i / (pts.length - 1)) * W; i ? g.lineTo(x, y(p.total)) : g.moveTo(x, y(p.total)); });
+  g.stroke();
+}
+
 function renderSettle(d) {
   const f = d.final, b = d.base, s = d.squads, led = Object.values(d.ledger || {});
   const last = led[led.length - 1];
@@ -277,7 +317,7 @@ function renderSettle(d) {
       <div class="big">$${f.payout.payable.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span class="dim" style="font-size:16px">of $${f.payout.retainer_usdc.toLocaleString()}</span></div>
       <div class="bar"><div style="width:${(f.payout.fraction * 100).toFixed(1)}%"></div></div>
       <div class="dim" style="font-size:13px">Withheld $${f.payout.withheld.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${delta ? ` · verdicts moved pay by $${delta.toFixed(2)}` : ""}</div>
-      <ul class="lines">${f.payout.lines.map((l) => `<li>${esc(l)}</li>`).join("")}${d.unresolved.length ? `<li>${d.unresolved.length} incident(s) unresolved: settlement waits for them.</li>` : ""}</ul>
+      <ul class="lines">${f.payout.lines.map((l) => `<li>${esc(l)}</li>`).join("")}${d.unresolved.length ? `<li>${d.unresolved.length} incident(s) unresolved: settlement waits for them.</li>` : ""}${d.inventory?.alerts.length ? `<li>${d.inventory.alerts.length} loaned-inventory alert(s): settlement waits for a human.</li>` : ""}</ul>
     </div>
     <div class="card">
       ${s ? `<div class="kv"><div>Multisig</div><div><a class="mono" href="https://explorer.solana.com/address/${s.multisig}?cluster=devnet" target="_blank" rel="noopener">${s.multisig.slice(0, 6)}…${s.multisig.slice(-6)}</a> · devnet · ${s.threshold} of ${s.members.filter((x) => x.permissions.includes("Vote")).length} humans</div>

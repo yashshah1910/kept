@@ -111,6 +111,7 @@ function overview(id: string) {
     grid: latestGrid(m),
     ledger: existsSync(ledgerP) ? JSON.parse(readFileSync(ledgerP, "utf8")) : {},
     squads: loadState(),
+    inventory: final.inventory ? { ...final.inventory, series: final.inventory.series.slice(-288) } : null,
   };
 }
 

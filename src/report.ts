@@ -4,7 +4,8 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DATA_DIR } from "./env.ts";
 import { db } from "./store.ts";
-import { loadMarketContext, loadSamples, dataRange } from "./sla/load.ts";
+import { loadInventory, loadMarketContext, loadSamples, dataRange } from "./sla/load.ts";
+import { scoreInventory, shortAddr, type InventoryScore } from "./sla/inventory.ts";
 import { incidentsFrom, scorePeriod, slotStart, fromMicro } from "./sla/score.ts";
 import type { Mandate, Outage, PeriodScore } from "./sla/types.ts";
 
@@ -20,6 +21,8 @@ export interface Report {
   incidents: Outage[];
   evidence: Record<number, Evidence>;
   attribution: "Data provided by CoinGecko (coingecko.com)";
+  /** Loan-wallet watch, when the mandate lists loan wallets. */
+  inventory?: InventoryScore;
   /** Investigation verdicts applied to this report (settlement reports only). */
   verdicts?: Array<{ venue: string; start: string; end: string; classification: string; applied: boolean; file: string }>;
   sha256?: string;
@@ -40,6 +43,12 @@ export function buildReport(m: Mandate, start: number, end: number, excused?: Ma
   const score = scorePeriod(m, samples, start, end, ctx, excused);
   const ids = new Set<number>();
   for (const v of score.venues) for (const s of v.slots) if (s.sample?.fetch_id) ids.add(s.sample.fetch_id);
+  let inventory: InventoryScore | undefined;
+  if (m.loan?.wallets?.length) {
+    const inv = loadInventory(m, start, end);
+    inventory = scoreInventory(m.loan, inv.samples, inv.transfers, start, end, m.sample_interval_min);
+    for (const s of inv.samples) if (s.fetch_id) ids.add(s.fetch_id);
+  }
   const evidence: Record<number, Evidence> = {};
   if (ids.size) {
     const rows = db().prepare(`SELECT id, url, fetched_at, sha256, raw_path FROM fetches WHERE id IN (${[...ids].join(",")})`).all() as any[];
@@ -50,6 +59,7 @@ export function buildReport(m: Mandate, start: number, end: number, excused?: Ma
     period: { start: new Date(start).toISOString(), end: new Date(end).toISOString() },
     score, incidents: incidentsFrom(score, m.incident_min_minutes), evidence,
     attribution: "Data provided by CoinGecko (coingecko.com)",
+    ...(inventory ? { inventory } : {}),
   };
 }
 
@@ -105,6 +115,15 @@ export function summarize(r: Report): string {
   lines.push("", `Blended uptime ${pct(s.uptime)}   evidence coverage ${pct(s.coverage)}   incidents ${r.incidents.length}`);
   for (const l of s.payout.lines) lines.push(`  ${l}`);
   lines.push(`Payable ${fromMicro(s.payout.payable_micro).toFixed(6)} of ${s.payout.retainer_usdc} USDC, withheld ${fromMicro(s.payout.withheld_micro).toFixed(6)}`);
+  const inv = r.inventory;
+  if (inv) {
+    const n = (x: number | null) => (x === null ? "n/a" : Math.round(x).toLocaleString("en-US"));
+    lines.push("", `Loaned inventory: ${n(inv.last_total)} of ${n(inv.loaned)} ${r.mandate.symbol} held (${pct(inv.held_fraction)}), floor ${n(inv.floor)}, low ${n(inv.min_total)}, ${inv.covered}/${inv.slots} slots sampled`);
+    if (r.mandate.loan?.note) lines.push(`  ${r.mandate.loan.note}`);
+    lines.push(`  outflows ${n(inv.outflow_total)}, alerts ${inv.alerts.length}`);
+    for (const a of inv.alerts.slice(0, 5))
+      lines.push(`  ! ${a.at} ${a.kind === "below_floor" ? `balance ${n(a.amount)} below floor` : `${n(a.amount)} ${r.mandate.symbol} sent to unlisted ${shortAddr(a.counterparty)}`}`);
+  }
   lines.push("", r.attribution);
   return lines.join("\n");
 }

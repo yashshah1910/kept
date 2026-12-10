@@ -41,7 +41,8 @@ The first sample Kept stored shows why this matters. On 10 Dec 2026 at 19:20 UTC
 3. **Investigator** (`src/agent`). Claude (`claude-opus-5-5`, adaptive thinking, high effort) runs a tool loop through the Messages API tool runner. It checks whether the venue's exchange was degraded for every other token, whether the token's other venues held up, whether the market moved, and what the news says. It then classifies the incident.
    - **It never writes a number.** Each tool registers every figure it returns as a fact (`f1`, `f2`, …) with its source. The notice cites facts as `{{f12}}`, code fills them in, and `submit_finding` rejects any notice with a digit outside a reference.
 4. **Settlement** (`src/settle`). It applies accepted verdicts (excused incidents stop counting against the market maker) and enforces the guardrails. It then has the agent create a Squads v4 vault transaction and proposal: test-USDC `transferChecked` from the vault to the payee, plus an SPL memo carrying the report's sha256.
-5. **Dashboard** (`src/server`). Shows the venue grid with one-click raw evidence, the uptime heatmap, incident cards with the agent's trace, the settlement, and a league table of ten Solana tokens.
+5. **Inventory watch** (`src/collector/inventory.ts`, `src/sla/inventory.ts`). Teams lend market makers tokens, and the fear is that the MM sells them. Every run Kept reads the balance of each loan wallet in the mandate and its outgoing transfers of the token, through CoinGecko's Solana wallet endpoints. Without an Analyst key it falls back to Solana RPC for balances. It raises an alert when the summed balance falls under the floor (`loaned_amount × floor_fraction`, one alert per dip), or when a single outflow of at least `large_transfer_fraction` of the loan goes to an address off the allowlist, such as an undeclared exchange deposit. Moves between the loan wallets are ignored. Alerts block settlement until a human passes `--accept-inventory`.
+6. **Dashboard** (`src/server`). Shows the venue grid with one-click raw evidence, the uptime heatmap, incident cards with the agent's trace, loaned inventory against its floor, the settlement, and a league table of ten Solana tokens.
 
 ### Guardrails
 
@@ -51,6 +52,7 @@ The first sample Kept stored shows why this matters. On 10 Dec 2026 at 19:20 UTC
 - Payable never exceeds the retainer and is rounded down.
 - One proposal per period, and none for a period that overlaps a settled one.
 - Unresolved incidents (not investigated, failed, or `needs_human`) block settlement unless a human passes `--accept-unresolved`.
+- Loaned-inventory alerts (balance under the floor, or a large transfer to an address off the allowlist) block settlement unless a human passes `--accept-inventory`.
 - Verdicts that move the payout by more than 10% of the retainer need a human to pass `--approve-reclass`.
 - Thin evidence (below 90% coverage) pays the contract default and says so. Kept never infers missing data.
 
@@ -64,6 +66,8 @@ The first sample Kept stored shows why this matters. On 10 Dec 2026 at 19:20 UTC
 | `/coins/{id}/market_chart` | Investigator: the token's price and volume around an incident. |
 | `/exchanges/{id}` | Investigator: the exchange's trust score, rank and volume. |
 | `/news?coin_id=` | Investigator: announcements, listings or maintenance that explain an incident. |
+| `/onchain/wallets/{addr}/balances?networks=solana` | Inventory watch: the token balance of each MM loan wallet, every run (Analyst plan). |
+| `/onchain/networks/solana/wallets/{addr}/transfers?token={mint}&direction=out` | Inventory watch: outgoing transfers of the loaned token and where they went (Analyst plan). |
 
 CoinGecko keeps no history of order-book depth, so Kept builds its own: every figure on screen and in every notice traces back to a stored response (URL, time, sha256), which you can open from the dashboard. Data provided by [CoinGecko](https://www.coingecko.com/en/api).
 
@@ -147,13 +151,14 @@ npm run dashboard               # http://localhost:4747
 
 - CoinGecko's ±2% depth for DEX tickers looks modelled from pool state rather than read from an order book: up and down are nearly symmetric. Kept treats it as CoinGecko's published figure and labels it.
 - The effective sampling resolution depends on how often CoinGecko refreshes each ticker (`last_fetch_at`). Samples older than the mandate's `freshness_max_min` count as no evidence, not as a breach.
+- **The KMNO mandate's loan wallet is a stand-in.** It is the public Orca KMNO/USDC pool account, a program account and not a person's wallet, chosen because its balance moves all the time. It is not a market maker, and nothing was lent to it. In a real mandate you list the MM's declared loan wallets. The transfers endpoint returns the latest 100 transfers per call, so a wallet as busy as a pool can have gaps between 5-minute runs. An MM loan wallet moves far less often.
 - Venues are identified as `exchange:BASE/QUOTE`. When an exchange lists the same pair in several pools, the highest-volume pool keeps the plain id and the others get `#2`, `#3`.
 
 ## Layout
 
 ```
 config/            tokens.yaml, mandates/*.yaml
-src/collector/     5-minute sampler and ticker normaliser
+src/collector/     5-minute sampler, ticker normaliser, loan-wallet inventory
 src/sla/           rule engine (pure), mandate loader, standard league mandate
 src/agent/         Claude investigator, tools, fact registry and verifier
 src/settle/        settlement planning, ledger, Squads devnet client
