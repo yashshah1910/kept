@@ -14,11 +14,14 @@
  *     - excused slots are exactly the slots of the applied verdicts, and each verdict's
  *       investigation file is present, unchanged (sha256) and says what the report says;
  *     then re-score the period from those inputs and compare uptime and the payable amount;
- *  4. with --chain, decode the Squads vault transaction for the period on devnet: its memo carries
+ *  4. with --chain, check the evidence chain against the heads the agent published on devnet (every run
+ *     behind the report anchored within two hours of collection), and decode the Squads vault
+ *     transaction for the period on devnet: its memo carries
  *     this report's hash, and its one token transfer moves exactly the payable amount of the test
  *     USDC mint from the vault to the market maker.
- * What it cannot prove: that the raw responses came from CoinGecko (they are not signed). The on-chain
- * memo pins the report, and so the responses' hashes, at the time of the proposal.
+ * What it cannot prove: that the raw responses came from CoinGecko (they are not signed). Published
+ * chain heads prove the responses existed within two hours of collection; the payment memo pins the
+ * report at the time of the proposal.
  * Exit code 0 only if every check passes.
  */
 import "../env.ts";
@@ -34,6 +37,7 @@ import { balanceOf, scoreInventory, type InventoryScore } from "../sla/inventory
 import { matchPools, normalizeTickers } from "../collector/normalize.ts";
 import { BASELINE_HOURS, decide, exchangeOf, windowsFromResponses, type TickersResponse } from "../settle/corroborate.ts";
 import { contextFromPrices } from "../sla/load.ts";
+import { chainProblems, readAnchors } from "../anchor.ts";
 import type { Sample } from "../sla/types.ts";
 
 const args = process.argv.slice(2);
@@ -114,6 +118,27 @@ for (const e of ev) {
 }
 for (const x of mislabelled.slice(0, 3)) console.log(`       ${x}`);
 ok(mislabelled.length === 0, mislabelled.length ? `${mislabelled.length} evidence entries disagree with their file (url, time, content or duplicate)` : "every evidence entry's url and time agree with its stored file and its contents, and none is cited twice");
+// 2c. The evidence hash chain (anchors.jsonl): every cited response must be in the run the collector
+// chained it into, with the same sha256, and the chain must be internally consistent. Offline this only
+// shows the files and the chain agree; --chain checks the chain against heads published on devnet.
+const chainLines = readAnchors(BASE);
+const runOfFile = new Map<string, { run: number; sha: string }>();
+for (const l of chainLines) for (const [p, h] of l.files) runOfFile.set(p, { run: l.run, sha: h });
+const citedRuns = new Set<number>();
+if (!chainLines.length) console.log(`       (no evidence chain (anchors.jsonl) in ${BASE}: responses are not tied to the time they were collected)`);
+else {
+  const probs = chainProblems(chainLines);
+  for (const x of probs.slice(0, 3)) console.log(`       ${x}`);
+  ok(probs.length === 0, `the evidence chain links up through ${chainLines.length} runs (to run ${chainLines.at(-1)!.run})`);
+  const outside = ev.filter((e) => {
+    const c = runOfFile.get(e.raw_path);
+    if (c) citedRuns.add(c.run);
+    return !c || c.sha !== e.sha256;
+  });
+  for (const e of outside.slice(0, 3)) console.log(`       ${e.raw_path}: ${runOfFile.has(e.raw_path) ? "a different sha256 in the chain" : "not in any run of the chain"}`);
+  ok(outside.length === 0, outside.length ? `${outside.length} cited responses are not in the evidence chain as cited` : `every cited response is in the evidence chain, in ${citedRuns.size} runs`);
+}
+
 /** Coin a cited tickers file belongs to, from its path (not from the report's url). */
 const coinOfPath = (p: string) => p.split("/")[2];
 
@@ -325,7 +350,23 @@ if (r.context) {
   ok(re.payout.payable_micro === BigInt(r.score.payout.payable_micro as unknown as string), `re-scored payable ${fromMicro(re.payout.payable_micro).toFixed(6)} USDC matches the report`);
 } else ok(false, "report has no scoring context (made by an older version): cannot re-score");
 
-// 4. On-chain: the vault transaction's memo and the transfer it would make.
+// 4. On-chain: published evidence-chain heads, then the vault transaction's memo and the transfer it would make.
+// --anchors runs only this part (tamper uses it); --chain runs it and the payment check below.
+if ((args.includes("--chain") || args.includes("--anchors")) && !chainLines.length) ok(false, "no evidence chain to check against devnet");
+if ((args.includes("--chain") || args.includes("--anchors")) && chainLines.length) {
+  const { loadState } = await import("../settle/squads.ts");
+  const { agentKeyOf, checkAgainstPublished, publishedAnchors, ANCHOR_LAG_MS } = await import("../settle/anchor-chain.ts");
+  const agent = (() => { const s = loadState(BASE); return s ? agentKeyOf(s) : undefined; })();
+  if (!agent) ok(false, "no agent key in squads-devnet.json: cannot look up published evidence-chain heads");
+  else {
+    const pub = await publishedAnchors(agent);
+    const { conflicts, anchored } = checkAgainstPublished(chainLines, pub);
+    for (const c of conflicts.slice(0, 3)) console.log(`       run ${c.run}: devnet says head ${c.head.slice(0, 16)}… (${c.sig.slice(0, 16)}…), the chain says otherwise`);
+    ok(pub.length > 0 && conflicts.length === 0, pub.length ? `${pub.length} evidence-chain heads the agent published on devnet agree with the chain` : "the agent has published no evidence-chain heads on devnet");
+    const late = [...citedRuns].filter((run) => !anchored(run));
+    ok(late.length === 0, late.length ? `${late.length} of ${citedRuns.size} runs behind this report were not anchored on devnet within ${ANCHOR_LAG_MS / 3600_000} h (first: run ${Math.min(...late)})` : `all ${citedRuns.size} runs behind this report were anchored on devnet within ${ANCHOR_LAG_MS / 3600_000} h of collection`);
+  }
+}
 if (args.includes("--chain")) {
   const { findPeriodOnChain, loadState, vaultTxOf } = await import("../settle/squads.ts");
   const periodId = `${r.mandate.id}:${r.period.start}/${r.period.end}`;

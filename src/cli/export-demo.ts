@@ -76,7 +76,7 @@ db.close();
 
 for (const d of ["investigations", "reports", "settlements"]) if (existsSync(join(DATA_DIR, d))) cpSync(join(DATA_DIR, d), join(out, d), { recursive: true });
 // Public multisig addresses (no keys) and what the agent did and said, so the replay shows the loop and the chain.
-for (const f of ["squads-devnet.json", "notices.log", "agent.log", "heartbeat.json"]) if (existsSync(join(DATA_DIR, f))) cpSync(join(DATA_DIR, f), join(out, f));
+for (const f of ["squads-devnet.json", "notices.log", "agent.log", "heartbeat.json", "anchors.jsonl", "anchors-published.jsonl"]) if (existsSync(join(DATA_DIR, f))) cpSync(join(DATA_DIR, f), join(out, f));
 // Investigations of incidents outside the window would point at samples the replay does not have.
 const idir = join(out, "investigations");
 if (existsSync(idir))

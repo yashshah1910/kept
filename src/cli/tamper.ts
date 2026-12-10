@@ -16,6 +16,7 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { hashReport, type Report } from "../report.ts";
+import { GENESIS, readAnchors, runDigest } from "../anchor.ts";
 import { fromMicro, scorePeriod } from "../sla/score.ts";
 import { contextFromPrices } from "../sla/load.ts";
 import type { Sample } from "../sla/types.ts";
@@ -33,7 +34,66 @@ const worst = (r: Report) => r.score.venues.filter((v) => v.counts.breach > 0).m
 
 const step = (r: Report) => r.mandate.sample_interval_min * 60_000;
 
-const FORGERIES: Record<string, { what: string; apply: (r: Report, tmp: string) => void }> = {
+/** Raw files a forgery replaced in the temp tree; put back (as links to the real files) after each forgery. */
+const touched = new Set<string>();
+const sha = (s: string) => createHash("sha256").update(s).digest("hex");
+
+/**
+ * Rewrite the cited responses behind the breaching venues' samples so those venues look healthy, and the
+ * samples with them. Every content check passes: the files are self-consistent. Only the evidence chain
+ * remembers what was collected.
+ */
+function editResponses(r: Report, tmp: string) {
+  const changed = new Map<number, any>();
+  for (const v of r.score.venues)
+    for (const sl of v.slots) {
+      const smp = sl.sample;
+      if (sl.status !== "breach" || !smp?.fetch_id || !smp.rank) continue;
+      const e = r.evidence[smp.fetch_id];
+      const j = changed.get(smp.fetch_id) ?? JSON.parse(gunzipSync(readFileSync(join(tmp, e.raw_path))).toString("utf8"));
+      const page = Number(/[?&]page=(\d+)/.exec(e.url)?.[1] ?? 1);
+      const t = j.tickers?.[smp.rank - 1 - (page - 1) * 100];
+      if (!t) continue;
+      t.bid_ask_spread_percentage = smp.spread_pct = 0.1;
+      t.cost_to_move_up_usd = smp.depth_up_usd = 250_000;
+      t.cost_to_move_down_usd = smp.depth_down_usd = 250_000;
+      t.is_stale = smp.is_stale = false;
+      changed.set(smp.fetch_id, j);
+    }
+  for (const [fid, j] of changed) {
+    const e = r.evidence[fid];
+    const body = JSON.stringify(j);
+    rmSync(join(tmp, e.raw_path)); // a link to the real file: remove the link, never write through it
+    writeFileSync(join(tmp, e.raw_path), gzipSync(body));
+    touched.add(e.raw_path);
+    e.sha256 = sha(body);
+  }
+}
+
+const FORGERIES: Record<string, { what: string; apply: (r: Report, tmp: string) => void; needsPublishedHeads?: boolean }> = {
+  edit: {
+    what: "rewrite the stored CoinGecko responses behind the breaches so the venues look healthy, re-hash them",
+    apply: editResponses,
+  },
+  rechain: {
+    what: "the same, and rebuild the whole evidence chain so it lists the rewritten responses",
+    needsPublishedHeads: true,
+    apply: (r, tmp) => {
+      editResponses(r, tmp);
+      const lines = readAnchors(tmp);
+      const now = new Map(Object.values(r.evidence).map((e) => [e.raw_path, e.sha256]));
+      let prev = GENESIS;
+      const out = lines.map((l) => {
+        const files = l.files.map(([p, h]) => [p, now.get(p) ?? h] as [string, string]);
+        const digest = runDigest(files.map(([raw_path, sha256]) => ({ raw_path, sha256 })));
+        const head = sha(prev + digest);
+        const x = { ...l, files, digest, prev, head };
+        prev = head;
+        return x;
+      });
+      writeFileSync(join(tmp, "anchors.jsonl"), out.map((l) => JSON.stringify(l)).join("\n") + "\n");
+    },
+  },
   verdict: {
     what: "add a forged 'excused' investigation for each breaching venue, hashed, with a claimed corroboration",
     apply: (r, tmp) => {
@@ -189,11 +249,16 @@ for (const day of readdirSync(join(base, "raw")))
 // investigations/ is a real folder here (linking each mandate's folder), so a forged file can be added beside them.
 mkdirSync(join(tmp, "investigations", "forged"), { recursive: true });
 if (existsSync(join(base, "investigations"))) for (const d of readdirSync(join(base, "investigations"))) symlinkSync(join(base, "investigations", d), join(tmp, "investigations", d));
+// The evidence chain is copied (a forgery may rewrite it) and restored before each forgery.
+const chainFile = join(base, "anchors.jsonl");
+const chainText = existsSync(chainFile) ? readFileSync(chainFile, "utf8") : null;
+if (chainText !== null) writeFileSync(join(tmp, "anchors.jsonl"), chainText);
+if (existsSync(join(base, "squads-devnet.json"))) symlinkSync(join(base, "squads-devnet.json"), join(tmp, "squads-devnet.json"));
 const dir = join(tmp, "reports", "forged");
 mkdirSync(dir, { recursive: true });
 
 // Control: the untouched report must pass in this same setup, or "caught" below would mean nothing.
-const verifyIn = (path: string) => execFileSync(process.execPath, ["--no-warnings", "--import", "tsx", join(import.meta.dirname, "verify.ts"), path], { stdio: "pipe" });
+const verifyIn = (path: string, ...flags: string[]) => execFileSync(process.execPath, ["--no-warnings", "--import", "tsx", join(import.meta.dirname, "verify.ts"), path, ...flags], { stdio: "pipe" });
 writeFileSync(join(dir, basename(file)), original);
 try {
   verifyIn(join(dir, basename(file)));
@@ -204,10 +269,13 @@ try {
 }
 const before = JSON.parse(original) as Report;
 console.log(`Original: ${fromMicro(BigInt(before.score.payout.payable_micro as unknown as string)).toFixed(2)} USDC payable; verify passes it.\n`);
-let missed = 0, raising = 0;
+let missed = 0, raising = 0, open = 0;
 for (const [name, f] of Object.entries(FORGERIES)) {
   const r = JSON.parse(original) as Report;
   if (!r.context) { console.error("report has no scoring context; make a fresh one with npm run settle"); process.exit(2); }
+  for (const rel of touched) { rmSync(join(tmp, rel), { force: true }); symlinkSync(join(base, rel), join(tmp, rel)); }
+  touched.clear();
+  if (chainText !== null) writeFileSync(join(tmp, "anchors.jsonl"), chainText);
   f.apply(r, tmp);
   const samples = new Map<string, Sample[]>();
   for (const v of r.score.venues) samples.set(v.venue, v.slots.flatMap((s) => (s.sample ? [s.sample] : [])));
@@ -217,18 +285,37 @@ for (const [name, f] of Object.entries(FORGERIES)) {
   const out = join(dir, `${name}-${basename(file)}`);
   writeFileSync(out, JSON.stringify(r, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2));
   let caught: string;
+  let note = "";
   try {
     verifyIn(out);
     caught = "";
-    missed++;
   } catch (e: any) {
     caught = String(e.stdout ?? "").split("\n").find((l) => l.includes("FAIL"))?.replace(/^\s*FAIL should hold, but does not:\s*/, "") ?? "failed";
   }
+  // Offline, a rewritten chain is indistinguishable from the real one: only heads published on devnet can tell.
+  if (!caught && f.needsPublishedHeads) {
+    try {
+      verifyIn(out, "--anchors");
+      note = "verify --anchors passed it too";
+    } catch (e: any) {
+      const why = String(e.stdout ?? "").split("\n").find((l) => l.includes("FAIL"))?.replace(/^\s*FAIL should hold, but does not:\s*/, "") ?? "failed";
+      if (/published no evidence-chain heads|no agent key/.test(why)) note = `not catchable yet: ${why}. Publishing heads needs the devnet setup (npm run squads -- setup)`;
+      else caught = `with --anchors: ${why}`;
+    }
+  }
+  const status = caught ? "caught" : note.startsWith("not catchable") ? "OPEN  " : "MISSED";
+  if (!caught) (note.startsWith("not catchable") ? open++ : missed++);
   const forged = r.score.payout.payable_micro, real = BigInt(before.score.payout.payable_micro as unknown as string);
   const effect = forged > real ? `raises pay to ${fromMicro(forged).toFixed(2)} USDC` : forged === real ? "pay-neutral on this report's data" : `lowers pay here (${fromMicro(forged).toFixed(2)} USDC)`;
   if (forged > real) raising++;
-  console.log(`${caught ? "caught" : "MISSED"}  ${name.padEnd(10)} ${f.what}\n            ${effect}; ${caught ? `verify rejects it. Failed check: "${caught}"` : "verify passed it"}\n`);
+  console.log(`${status}  ${name.padEnd(10)} ${f.what}\n            ${effect}; ${caught ? `verify rejects it. Failed check: "${caught}"` : note || "verify passed it"}\n`);
 }
 rmSync(tmp, { recursive: true, force: true });
-console.log(missed ? `${missed} forgery(ies) got past verify.` : `Every forgery was caught (${raising} of ${Object.keys(FORGERIES).length} would have raised pay on this report).`);
+console.log(
+  missed
+    ? `${missed} forgery(ies) got past verify.`
+    : open
+      ? `Every forgery that can be caught today was caught (${raising} of ${Object.keys(FORGERIES).length} would have raised pay on this report). ${open} needs evidence-chain heads published on devnet first.`
+      : `Every forgery was caught (${raising} of ${Object.keys(FORGERIES).length} would have raised pay on this report).`,
+);
 process.exit(missed ? 1 : 0);
