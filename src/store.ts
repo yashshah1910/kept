@@ -35,6 +35,16 @@ CREATE TABLE IF NOT EXISTS prices (
   fetch_id INTEGER NOT NULL, sampled_at TEXT NOT NULL, coin_id TEXT NOT NULL, usd REAL, change_24h REAL, vol_24h REAL
 );
 CREATE INDEX IF NOT EXISTS prices_c ON prices(coin_id, sampled_at);
+CREATE TABLE IF NOT EXISTS inventory (
+  fetch_id INTEGER, sampled_at TEXT NOT NULL, mandate_id TEXT NOT NULL, wallet TEXT NOT NULL, mint TEXT NOT NULL,
+  balance REAL, source TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS inventory_m ON inventory(mandate_id, sampled_at);
+CREATE TABLE IF NOT EXISTS transfers (
+  id TEXT PRIMARY KEY, fetch_id INTEGER, mandate_id TEXT NOT NULL, wallet TEXT NOT NULL, mint TEXT NOT NULL,
+  tx_hash TEXT, block_ts TEXT NOT NULL, direction TEXT NOT NULL, amount REAL NOT NULL, counterparty TEXT
+);
+CREATE INDEX IF NOT EXISTS transfers_m ON transfers(mandate_id, block_ts);
 `;
 
 let _db: DatabaseSync | undefined;

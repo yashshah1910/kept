@@ -41,11 +41,18 @@ payout:
   min_coverage: 0.90
   default_fraction: 0.5
 
-# Inventory lent to the market maker. Wallets here are test wallets you control.
+# Inventory lent to the market maker. In a real mandate these are the MM's
+# declared loan wallets. ILLUSTRATIVE STAND-IN: the wallet below is the public
+# Orca KMNO/USDC pool account, a program account rather than a person's wallet,
+# used only because its balance moves every few minutes. It is not a market
+# maker and nothing was lent to it.
 loan:
-  wallets: []
-  loaned_amount: 0
-  floor_fraction: 0.9
+  note: "Stand-in: the Orca KMNO/USDC pool account, not a market maker"
+  wallets:
+    - 3ndjN1nJVUKGrJBc1hhVpER6kWTZKHdyDrPyCJyX3CXK
+  loaned_amount: 60000000
+  floor_fraction: 0.9          # alert below 90% of the loan still held
+  large_transfer_fraction: 0.01 # alert on any single outflow >= 1% of the loan off the allowlist
   allowlist: []
 
 squads:

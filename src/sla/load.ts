@@ -1,4 +1,5 @@
 /** Read stored samples for a mandate's venues out of SQLite. */
+import type { InventorySample, TransferRow } from "./inventory.ts";
 import { db } from "../store.ts";
 import { marketContextFrom, type MarketContext } from "./score.ts";
 import type { Mandate, Sample } from "./types.ts";
@@ -31,4 +32,16 @@ export function loadMarketContext(start: number, end: number): MarketContext {
 export function dataRange(coinId: string): { first: string | null; last: string | null; runs: number } {
   const r = db().prepare(`SELECT min(sampled_at) first, max(sampled_at) last, count(DISTINCT fetch_id) runs FROM tickers WHERE coin_id = ?`).get(coinId) as any;
   return r;
+}
+
+/** Loan-wallet balances and transfers stored by the collector for a mandate. */
+export function loadInventory(m: Mandate, start: number, end: number): { samples: InventorySample[]; transfers: TransferRow[] } {
+  const a = new Date(start).toISOString(), b = new Date(end).toISOString();
+  const samples = db()
+    .prepare(`SELECT sampled_at, wallet, balance, source, fetch_id FROM inventory WHERE mandate_id = ? AND sampled_at >= ? AND sampled_at < ? ORDER BY sampled_at`)
+    .all(m.id, a, b) as unknown as InventorySample[];
+  const transfers = db()
+    .prepare(`SELECT id, tx_hash, block_ts, wallet, direction, amount, counterparty FROM transfers WHERE mandate_id = ? AND block_ts >= ? AND block_ts < ? ORDER BY block_ts`)
+    .all(m.id, a, b) as unknown as TransferRow[];
+  return { samples, transfers };
 }

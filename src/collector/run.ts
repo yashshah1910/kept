@@ -8,6 +8,7 @@
  *   npm run collect          one run (for launchd / cron)
  *   npm run collect:loop     run every 5 minutes, aligned to the clock
  */
+import { collectInventory } from "./inventory.ts";
 import { existsSync, readFileSync, writeFileSync, unlinkSync, appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { DATA_DIR } from "../env.ts";
@@ -109,10 +110,13 @@ export async function runOnce(): Promise<{ ok: boolean; errors: string[] }> {
     }
   }
 
+  // Tokens lent to the MM, for every mandate that lists loan wallets.
+  const nWallets = await collectInventory(runId, errors);
+
   const finishedAt = new Date().toISOString();
   d.prepare(`UPDATE runs SET finished_at = ?, ok = ?, errors = ? WHERE id = ?`).run(finishedAt, errors.length ? 0 : 1, errors.join("\n") || null, runId);
-  writeFileSync(join(DATA_DIR, "heartbeat.json"), JSON.stringify({ runId, startedAt, finishedAt, plan: cg.plan(), tickers: nTickers, pools: nPools, errors }, null, 2));
-  log(`run ${runId} plan=${cg.plan()} tickers=${nTickers} pools=${nPools} errors=${errors.length}${errors.length ? " :: " + errors.map((e) => e.slice(0, 160)).join(" | ") : ""}`);
+  writeFileSync(join(DATA_DIR, "heartbeat.json"), JSON.stringify({ runId, startedAt, finishedAt, plan: cg.plan(), tickers: nTickers, pools: nPools, wallets: nWallets, errors }, null, 2));
+  log(`run ${runId} plan=${cg.plan()} tickers=${nTickers} pools=${nPools} wallets=${nWallets} errors=${errors.length}${errors.length ? " :: " + errors.map((e) => e.slice(0, 160)).join(" | ") : ""}`);
   return { ok: errors.length === 0, errors };
 }
 

@@ -156,8 +156,16 @@ export const poolTrades = (pool: string) =>
   get<{ data: Array<{ attributes: Record<string, any> }> }>(`${onchainBase()}/networks/solana/pools/${pool}/trades`);
 
 /** Analyst plan: token transfers out of / into a Solana wallet. */
-export const walletTransfers = (addr: string, mint: string) =>
-  get<unknown>(`${onchainBase()}/networks/solana/wallets/${addr}/transfers?${qs({ token: mint })}`);
+export const walletTransfers = (addr: string, mint: string, direction?: "in" | "out") =>
+  get<{ data: Array<{ id: string; attributes: Record<string, any> }> }>(
+    `${onchainBase()}/networks/solana/wallets/${addr}/transfers?${qs(direction ? { token: mint, direction } : { token: mint })}`,
+  );
+
+/** Analyst plan: every token a wallet holds, with balances. */
+export const walletBalances = (addr: string) =>
+  get<{ data: { attributes: { balances: Array<{ address: string; balance: string; symbol?: string }> } } }>(
+    `${onchainBase()}/wallets/${addr}/balances?${qs({ networks: "solana" })}`,
+  );
 
 /** URL without any key, for citing in reports. */
 export const redact = (u: string) => u.replace(/([?&](x_cg_[a-z]+_api_key)=)[^&]+/g, "$1REDACTED");

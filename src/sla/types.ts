@@ -46,7 +46,17 @@ export interface Mandate {
   };
   /** Volume-to-depth ratio above which a venue is flagged as wash-like. */
   wash_ratio?: number;
-  loan?: { wallets: string[]; loaned_amount: number; floor_fraction: number; allowlist: string[] };
+  /** Tokens lent to the MM. Balances and transfers of these wallets are watched every run. */
+  loan?: {
+    wallets: string[];
+    loaned_amount: number;
+    floor_fraction: number;
+    allowlist: string[];
+    /** Outflows at least this share of the loan, to an address off the allowlist, raise an alert. Default 0.01. */
+    large_transfer_fraction?: number;
+    /** Shown with the figures: what these wallets are. */
+    note?: string;
+  };
   squads?: { cluster: "devnet"; multisig: string; vault_index: number; payee: string; usdc_mint: string };
 }
 
