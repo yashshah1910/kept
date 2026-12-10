@@ -87,7 +87,9 @@ CoinGecko keeps no history of order-book depth, so Kept builds its own: every fi
 ```bash
 npm install
 npm run demo        # dashboard at http://localhost:4747 on recorded data in demo-data/ (marked REPLAY)
-npm run verify -- demo-data/reports/kmno-illustrative/<period>.json   # re-checks a report against the recorded raw data
+ls demo-data/reports/kmno-illustrative/                              # reports are named <start>_<end>_<sha256 prefix>.json
+npm run verify -- demo-data/reports/kmno-illustrative/<report>.json   # re-checks a report against the recorded raw data
+npm run tamper -- demo-data/reports/kmno-illustrative/<report>.json   # and shows forged copies failing
 ```
 
 `demo-data/` is a replay of real collected CoinGecko data, made with `npm run export-demo`. It includes Claude's investigations and the settlement reports. Traders' wallet addresses are left out.
@@ -153,9 +155,9 @@ npm run squads -- execute <index>                    # payee receives the test U
 ### Verify a report
 
 ```bash
-npm run verify -- data/reports/kmno-illustrative/<period>.json           # re-derive the payable amount from the raw responses
-npm run verify -- data/reports/kmno-illustrative/<period>.json --chain   # also decode the devnet vault transaction
-npm run tamper -- data/reports/kmno-illustrative/<period>.json           # thirteen forgeries that recompute score and hash; verify must catch each
+npm run verify -- data/reports/kmno-illustrative/<report>.json           # re-derive the payable amount from the raw responses
+npm run verify -- data/reports/kmno-illustrative/<report>.json --chain   # also decode the devnet vault transaction
+npm run tamper -- data/reports/kmno-illustrative/<report>.json           # fourteen forgeries that recompute score and hash; verify must catch each
 ```
 
 `verify` doesn't take the report's word for anything. It:
@@ -170,7 +172,7 @@ npm run tamper -- data/reports/kmno-illustrative/<period>.json           # thirt
 
 With `--chain` it decodes the Squads vault transaction. The memo must carry the report's hash, and there must be exactly one transfer: the payable amount of the test-USDC mint, from the vault to the market maker's account.
 
-`npm run tamper` edits a copy of a report thirteen ways, each a route to higher pay for the market maker: forging an "excused" investigation (and relabelling or planting other tokens' responses to corroborate it), pointing a breaching venue's samples at a healthy venue's ticker, dropping a whole run, backdating data and so on. It recomputes the score and hash each time, says whether the forgery would have raised pay on that report, and shows that `verify` rejects every copy. It also checks that the untouched report passes.
+`npm run tamper` edits a copy of a report fourteen ways, each a route to higher pay for the market maker: forging an "excused" investigation (and relabelling or planting other tokens' responses to corroborate it), pointing a breaching venue's samples at a healthy venue's ticker, dropping a whole run, backdating data and so on. It recomputes the score and hash each time, says whether the forgery would have raised pay on that report, and shows that `verify` rejects every copy. It also checks that the untouched report passes.
 
 What `verify` cannot prove is that the raw responses came from CoinGecko, because CoinGecko doesn't sign them. The on-chain memo fixes the report, and with it every response's hash, at the moment of the proposal.
 
@@ -185,11 +187,12 @@ npm run dashboard               # http://localhost:4747
 | Time | Screen | Say |
 |---|---|---|
 | 0:00 to 0:15 | Telegram chat with Kept's notices, then the dashboard header | "Token teams pay market makers every month and lend them tokens. The only proof they get is the market maker's own report. Kept is an agent that checks the work on its own, every 5 minutes, and controls the payment. These notices arrived without anyone running a command." |
-| 0:15 to 0:45 | *Venues now* grid for KMNO | "Every 5 minutes Kept pulls spread and ±2% depth for every venue from CoinGecko, CEX and Solana DEX." Click the Poloniex row and the raw CoinGecko response opens with its URL and hash. "Six figures of daily volume on a book with zero dollars within 2%. Binance, same pair, same minute: 0.11% and $165k a side." |
+| 0:15 to 0:45 | *Venues now* grid for KMNO | "Every 5 minutes Kept pulls spread and ±2% depth for every venue from CoinGecko, CEX and Solana DEX." Click the Poloniex row and the raw CoinGecko response opens with its URL and hash. Read the figures off the screen: Poloniex's spread and its ±2% depth against Binance's for the same pair, in the same minute. |
 | 0:45 to 1:05 | Mandate file, then the *Uptime by venue* heatmap | "This is the mandate: spread, depth on each side, uptime, the longest allowed outage. Each column is a 5-minute sample. Red bands are breaches." |
-| 1:05 to 1:45 | Incident card, expand the agent trace | "A breach over 30 minutes goes to Claude. It checks whether the exchange was degraded for the other nine tokens, whether KMNO held up elsewhere, whether SOL or BTC moved, and the news. Then it decides: excused, breach, or needs a human." Hover a figure in the notice to show its source. "Claude cannot type a number. Every figure is a reference that code fills from stored data, and a notice with a stray digit is rejected." |
-| 1:45 to 2:30 | Terminal: `npm run settle`, then `DRY_RUN=0`, then `approve … agent` | "Settlement: uptime gives X% of the retainer, Y is withheld, here's why. The agent proposes the payment in Squads. Watch it try to approve its own proposal: the chain refuses. Two humans approve and execute, and the market maker is paid for the uptime delivered." Show the memo on the explorer, with the report's sha256. |
-| 2:30 to 3:00 | *League table* | "The same standard mandate across ten Solana tokens: who gets the liquidity they pay for. Everything runs from the README in a few commands, on CoinGecko data." |
+| 1:05 to 1:45 | Incident card, expand the agent trace | "A breach over 30 minutes goes to Claude. It checks whether the exchange was degraded for the other tokens Kept tracks there, whether KMNO held up on other venues, whether SOL or BTC moved, and the news. Then it decides: excused, breach, or needs a human. An 'excused' only moves money if code confirms it: at least three other tokens on that exchange degraded at the same time. On Poloniex too few tracked tokens trade for that, so KMNO's breaches there stay the market maker's." Hover a figure in the notice to show its source. "Claude cannot type a number. Every figure is a reference that code fills from stored data, and a notice with a stray digit is rejected." |
+| 1:45 to 2:25 | The agent's settlement notice for the last full UTC day, then the terminal: `npm run squads -- approve <i> agent`, then the two approvals and `execute` | "At midnight UTC the day closed. The agent scored it, and proposed the payment in Squads on its own: uptime gives X% of the retainer, Y is withheld, here's why. Watch the agent try to approve its own proposal: the chain refuses. Two humans approve and execute, and the market maker is paid for the uptime delivered." Show the memo on the explorer, with the report's sha256. |
+| 2:25 to 2:45 | Terminal: `npm run verify -- <report> --chain`, then `npm run tamper -- <report>` | "Nobody has to trust Kept. verify re-derives the amount from the raw CoinGecko responses and decodes the transfer on chain. tamper forges the report fourteen ways, recomputing the hash each time, and every one fails." |
+| 2:45 to 3:00 | *League table* | "The same standard mandate across ten Solana tokens: who gets the liquidity they pay for. Everything runs from the README in a few commands, on CoinGecko data." |
 
 ## Data notes and limits
 
