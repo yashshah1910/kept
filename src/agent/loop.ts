@@ -56,9 +56,14 @@ const hhmm = (iso: string) => iso.slice(11, 16);
 const label = (m: Mandate) => `${m.symbol}${m.illustrative ? " (illustrative mandate)" : ""}`;
 
 /** Pure: does this incident need (another) investigation? */
-export function needsInvestigation(inc: Outage, prev: Investigation | null, periodEnd: string): boolean {
+/**
+ * In a closed period an incident can no longer grow, so any difference from the investigated one means the
+ * verdict is stale and would block settlement: re-investigate it (including one that ran to the period's end).
+ */
+export function needsInvestigation(inc: Outage, prev: Investigation | null, periodEnd: string, closed = false): boolean {
   if (!prev || prev.error || !prev.finding) return true;
   if (prev.incident.end === inc.end) return false;
+  if (closed) return true;
   const ended = inc.end < periodEnd;
   const grownMin = (Date.parse(inc.end) - Date.parse(prev.incident.end)) / 60_000;
   return ended || grownMin >= REGROW_MIN;
@@ -94,10 +99,10 @@ async function openNotice(state: State, m: Mandate, inc: Outage, why: string) {
   });
 }
 
-async function handleIncidents(m: Mandate, incidents: Outage[], periodEnd: string, state: State) {
+async function handleIncidents(m: Mandate, incidents: Outage[], periodEnd: string, state: State, closed = false) {
   for (const inc of incidents.sort((a, b) => b.minutes - a.minutes)) {
     const prev = loadInvestigation(m, inc);
-    if (!needsInvestigation(inc, prev, periodEnd)) continue;
+    if (!needsInvestigation(inc, prev, periodEnd, closed)) continue;
     const now = Date.now();
     state.investigations = state.investigations.filter((t) => now - Date.parse(t) < 3600_000);
     const backoff = state.authBackoffUntil && Date.parse(state.authBackoffUntil) > now;
@@ -169,7 +174,7 @@ async function tick() {
         .filter(({ r }) => ledger[`${m.id}:${r.period.start}/${r.period.end}`]?.status !== "proposed");
 
       // 2–3. Incidents: closed periods' first (they gate settlement), then the open period's.
-      for (const { r } of unsettled) await handleIncidents(m, r.incidents, r.period.end, state);
+      for (const { r } of unsettled) await handleIncidents(m, r.incidents, r.period.end, state, true);
       await handleIncidents(m, open.incidents, curEnd, state);
 
       // 3. Loaned-inventory alerts.

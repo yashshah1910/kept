@@ -56,3 +56,11 @@ test("a notice retry goes only to the chat that failed", async () => {
       if (v === undefined) delete process.env[k]; else process.env[k] = v;
   }
 });
+
+test("in a closed period, an incident that ran to the period's end is re-investigated once, then left alone", () => {
+  // Investigated at 23:00 while open (end 60); the period closed with the breach still on (end 90 == period end).
+  assert.equal(needsInvestigation(inc(90), inv(60), at(90), true), true, "stale verdict would block settlement");
+  assert.equal(needsInvestigation(inc(90), inv(90), at(90), true), false, "covered now");
+  // The same incident in the open period would wait for another hour of growth.
+  assert.equal(needsInvestigation(inc(90), inv(60), at(90)), false);
+});
