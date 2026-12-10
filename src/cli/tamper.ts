@@ -86,6 +86,17 @@ function rebuildChain(r: Report, tmp: string, shift: number) {
   writeFileSync(join(tmp, "anchors.jsonl"), out.map((l) => JSON.stringify(l)).join("\n") + "\n");
 }
 
+/** Remove one run's tickers responses, samples and sampling slot from the report; returns the removed files. */
+function dropRun(r: Report, slot: string): string[] {
+  const t0 = Date.parse(slot);
+  const inSlot = (iso: string) => Date.parse(iso) >= t0 && Date.parse(iso) < t0 + step(r);
+  for (const v of r.score.venues) for (const s of v.slots) if (s.sample && inSlot(s.sample.sampled_at)) delete s.sample;
+  const gone: string[] = [];
+  for (const [id, e] of Object.entries(r.evidence)) if (/\/tickers/.test(e.url) && inSlot(e.fetched_at)) { gone.push(e.raw_path); delete r.evidence[Number(id)]; }
+  r.context!.monitor_slots = r.context!.monitor_slots.filter((x) => !inSlot(x));
+  return gone;
+}
+
 const FORGERIES: Record<string, { what: string; apply: (r: Report, tmp: string) => void; needsPublishedHeads?: boolean }> = {
   edit: {
     what: "rewrite the stored CoinGecko responses behind the breaches so the venues look healthy, re-hash them",
@@ -182,12 +193,15 @@ const FORGERIES: Record<string, { what: string; apply: (r: Report, tmp: string) 
   },
   droprun: {
     what: "drop one whole run: its responses, its samples and its sampling slot",
-    apply: (r) => {
-      const slot = r.context!.monitor_slots.at(-1)!;
-      const t0 = Date.parse(slot);
-      for (const v of r.score.venues) for (const s of v.slots) if (s.sample && Date.parse(s.sample.sampled_at) >= t0 && Date.parse(s.sample.sampled_at) < t0 + step(r)) delete s.sample;
-      for (const [id, e] of Object.entries(r.evidence)) if (/\/tickers/.test(e.url) && Date.parse(e.fetched_at) >= t0 && Date.parse(e.fetched_at) < t0 + step(r)) delete r.evidence[Number(id)];
-      r.context!.monitor_slots = r.context!.monitor_slots.filter((x) => x !== slot);
+    apply: (r) => { dropRun(r, r.context!.monitor_slots.at(-1)!); },
+  },
+  deleterun: {
+    what: "drop the run in the middle of the longest outage, and delete its responses from disk, to split the outage under the limit",
+    apply: (r, tmp) => {
+      const v = [...r.score.venues].sort((a, b) => (b.longest_outage_min ?? 0) - (a.longest_outage_min ?? 0))[0];
+      const breach = v.slots.filter((s) => s.status === "breach").map((s) => s.slot);
+      const slot = breach[Math.floor(breach.length / 2)] ?? r.context!.monitor_slots.at(-1)!;
+      for (const rel of dropRun(r, slot)) if (existsSync(join(tmp, rel))) { rmSync(join(tmp, rel)); touched.add(rel); }
     },
   },
   backdate: {
