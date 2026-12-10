@@ -24,7 +24,7 @@ export interface Report {
   /** Loan-wallet watch, when the mandate lists loan wallets. */
   inventory?: InventoryScore;
   /** Investigation verdicts applied to this report (settlement reports only). */
-  verdicts?: Array<{ venue: string; start: string; end: string; classification: string; applied: boolean; file: string }>;
+  verdicts?: Array<{ venue: string; start: string; end: string; classification: string; applied: boolean; file: string; note?: string }>;
   sha256?: string;
 }
 

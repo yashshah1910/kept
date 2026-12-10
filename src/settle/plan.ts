@@ -9,11 +9,12 @@ import { buildReport, saveReport, type Report } from "../report.ts";
 import { fromMicro, outageSlots } from "../sla/score.ts";
 import type { Mandate, Outage } from "../sla/types.ts";
 import { investigationPath, type Investigation } from "../agent/investigate.ts";
+import { corroborator, type Corroborator } from "./corroborate.ts";
 
 /** Pure guardrail logic, kept separate so it can be tested without a database. */
 export interface VerdictInput { incident: Outage; investigation: Investigation | null }
 
-export function verdictOverrides(m: Mandate, items: VerdictInput[]) {
+export function verdictOverrides(m: Mandate, items: VerdictInput[], corroborate?: Corroborator) {
   const excused = new Map<string, Set<string>>();
   const unresolved: Array<{ venue: string; start: string; reason: string }> = [];
   const applied: NonNullable<Report["verdicts"]> = [];
@@ -24,13 +25,29 @@ export function verdictOverrides(m: Mandate, items: VerdictInput[]) {
       continue;
     }
     const c = inv.finding.classification;
+    // A verdict covers the incident as it was when investigated. If the breach ran on, the newer part is unreviewed.
+    if (inv.incident.end !== incident.end) {
+      unresolved.push({ venue: incident.venue, start: incident.start, reason: `the incident ran on to ${incident.end} after it was investigated (to ${inv.incident.end})` });
+      applied.push({ venue: incident.venue, start: inv.incident.start, end: inv.incident.end, classification: c, applied: false, file, note: "stale: incident grew" });
+      continue;
+    }
     if (c === "needs_human") unresolved.push({ venue: incident.venue, start: incident.start, reason: "investigator asked for a human decision" });
-    if (c === "excused") {
+    let apply = c === "excused";
+    let note: string | undefined;
+    if (apply && corroborate) {
+      const k = corroborate(incident);
+      note = k.basis;
+      if (!k.ok) {
+        apply = false;
+        unresolved.push({ venue: incident.venue, start: incident.start, reason: `excused verdict not corroborated by stored data: ${k.basis}` });
+      }
+    }
+    if (apply) {
       const set = excused.get(incident.venue) ?? new Set<string>();
       for (const s of outageSlots(inv.incident, m.sample_interval_min)) set.add(s);
       excused.set(incident.venue, set);
     }
-    applied.push({ venue: incident.venue, start: inv.incident.start, end: inv.incident.end, classification: c, applied: c === "excused", file });
+    applied.push({ venue: incident.venue, start: inv.incident.start, end: inv.incident.end, classification: c, applied: apply, file, ...(note ? { note } : {}) });
   }
   return { excused, unresolved, applied };
 }
@@ -62,7 +79,7 @@ export function planSettlement(m: Mandate, start: number, end: number, opts: { a
     const p = investigationPath(m, incident);
     return { incident, investigation: existsSync(p) ? (JSON.parse(readFileSync(p, "utf8")) as Investigation) : null };
   });
-  const { excused, unresolved, applied } = verdictOverrides(m, items);
+  const { excused, unresolved, applied } = verdictOverrides(m, items, corroborator(m));
   const final = buildReport(m, start, end, excused);
   final.verdicts = applied;
   const reportPath = saveReport(final);

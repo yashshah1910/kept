@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reclassShift, verdictOverrides } from "../src/settle/plan.ts";
+import { exchangeWideShare } from "../src/settle/corroborate.ts";
 import { outageSlots, scorePeriod } from "../src/sla/score.ts";
 import { paymentInstructions, MEMO_PROGRAM_ID } from "../src/settle/squads.ts";
 import type { Mandate, Outage, Sample } from "../src/sla/types.ts";
@@ -76,4 +77,37 @@ test("payment instructions: transferChecked from the vault then a memo, with exa
   assert.equal(xfer.data[9], 6, "decimals");
   assert.ok(memo.programId.equals(MEMO_PROGRAM_ID));
   assert.equal(memo.data.toString(), "kept:v1 test");
+});
+
+test("a verdict on an incident that has since grown is stale: unresolved and not applied", () => {
+  const grown: Outage = { ...out, end: new Date(T0 + 90 * MIN).toISOString(), minutes: 60, slots: 12 };
+  const r = verdictOverrides(m, [{ incident: grown, investigation: inv("excused") }]);
+  assert.equal(r.excused.size, 0);
+  assert.equal(r.unresolved.length, 1);
+  assert.match(r.unresolved[0].reason, /ran on/);
+  assert.equal(r.applied[0].applied, false);
+});
+
+test("an excused verdict moves money only when the code-side check corroborates it", () => {
+  const no = verdictOverrides(m, [{ incident: out, investigation: inv("excused") }], () => ({ ok: false, basis: "only 0 of 3 other tokens degraded" }));
+  assert.equal(no.excused.size, 0);
+  assert.match(no.unresolved[0].reason, /not corroborated/);
+  const yes = verdictOverrides(m, [{ incident: out, investigation: inv("excused") }], () => ({ ok: true, basis: "3 of 4 degraded" }));
+  assert.equal(yes.excused.get("v")!.size, 6);
+  assert.equal(yes.applied[0].note, "3 of 4 degraded");
+  // mm_breach never needs corroboration and never excuses.
+  const br = verdictOverrides(m, [{ incident: out, investigation: inv("mm_breach") }], () => { throw new Error("not called"); });
+  assert.equal(br.unresolved.length, 0);
+});
+
+test("exchange-wide degradation: stale, missing or 2x-wide tokens count; tokens without a baseline do not", () => {
+  const w = (before: number[], during: Array<[number | null, boolean]>) => ({ before, during: during.map(([spread_pct, is_stale]) => ({ spread_pct, is_stale })) });
+  const r = exchangeWideShare(new Map([
+    ["a", w([0.2, 0.2], [[0.5, false]])], // 2.5x wider: degraded
+    ["b", w([0.2], [[0.25, false]])], // normal
+    ["c", w([0.3], [[0.3, true]])], // stale: degraded
+    ["d", w([0.3], [])], // missing during the window: degraded
+    ["e", w([], [[9, false]])], // no baseline: ignored
+  ]));
+  assert.deepEqual(r, { share: 0.75, degraded: 3, total: 4 });
 });

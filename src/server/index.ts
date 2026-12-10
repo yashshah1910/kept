@@ -15,6 +15,7 @@ import { standardMandate } from "../sla/standard.ts";
 import { buildReport, defaultPeriod, type Report } from "../report.ts";
 import { fromMicro, isWashLike } from "../sla/score.ts";
 import { verdictOverrides } from "../settle/plan.ts";
+import { corroborator } from "../settle/corroborate.ts";
 import { investigationPath, type Investigation } from "../agent/investigate.ts";
 import { loadState } from "../settle/squads.ts";
 import type { Mandate } from "../sla/types.ts";
@@ -97,7 +98,7 @@ function overview(id: string) {
   const { start, end } = defaultPeriod(m);
   const base = buildReport(m, start, end);
   const items = investigationsFor(m, base);
-  const { excused, unresolved } = verdictOverrides(m, items);
+  const { excused, unresolved, applied } = verdictOverrides(m, items, corroborator(m));
   const final = excused.size ? buildReport(m, start, end, excused) : base;
   const ledgerP = join(DATA_DIR, "settlements", `${m.id}.json`);
   return {
@@ -108,6 +109,7 @@ function overview(id: string) {
     final: compactReport(final),
     investigations: items,
     unresolved,
+    verdicts: applied,
     grid: latestGrid(m),
     ledger: existsSync(ledgerP) ? JSON.parse(readFileSync(ledgerP, "utf8")) : {},
     squads: loadState(),
