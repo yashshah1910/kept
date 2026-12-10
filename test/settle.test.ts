@@ -102,12 +102,13 @@ test("an excused verdict moves money only when the code-side check corroborates 
 });
 
 test("exchange-wide degradation: stale, missing or 2x-wide tokens count; tokens without a baseline do not", () => {
-  const w = (before: number[], during: Array<[number | null, boolean]>) => ({ before, during: during.map(([spread_pct, is_stale]) => ({ spread_pct, is_stale })) });
+  const w = (before: number[], during: Array<[number | null, boolean]>): import("../src/settle/corroborate.ts").TokenWindow => ({ before, during: during.map(([spread_pct, is_stale]) => ({ spread_pct, is_stale })) });
   const r = exchangeWideShare(new Map([
     ["a", w([0.2, 0.2], [[0.5, false]])], // 2.5x wider: degraded
     ["b", w([0.2], [[0.25, false]])], // normal
     ["c", w([0.3], [[0.3, true]])], // stale: degraded
-    ["d", w([0.3], [])], // missing during the window: degraded
+    ["d", { ...w([0.3], []), missing: 1 }], // fetched during the window, exchange not listed: degraded
+    ["f", w([0.3], [])], // not fetched during the window at all: no evidence, ignored
     ["e", w([], [[9, false]])], // no baseline: ignored
   ]));
   assert.deepEqual(r, { share: 0.75, degraded: 3, total: 4 });
@@ -123,8 +124,8 @@ test("settlement periods align to UTC midnight", () => {
 
 test("a token that was not trading on the exchange before the incident is not counted as degraded by its absence", () => {
   const r = exchangeWideShare(new Map([
-    ["old", { before: [0.2], recent: false, during: [] }], // last seen hours ago: absence says nothing
-    ["live", { before: [0.2], recent: true, during: [] }], // seen in the last hour, gone now: degraded
+    ["old", { before: [0.2], recent: false, during: [], missing: 1 }], // last seen hours ago: absence says nothing
+    ["live", { before: [0.2], recent: true, during: [], missing: 1 }], // seen in the last hour, gone now: degraded
   ]));
   assert.deepEqual(r, { share: 0.5, degraded: 1, total: 2 });
 });
@@ -141,4 +142,19 @@ test("corroboration reads raw responses the same way for the agent and for verif
   assert.equal(decide("foo", w).ok, true, "2 of 4 tokens at least twice as wide: half, with four others");
   const fewer = windowsFromResponses("foo", responses.filter((r) => r.coin !== "c" && r.coin !== "d"), start, end, 5);
   assert.equal(decide("foo", fewer).ok, false, "two other tokens are not enough");
+});
+
+test("a token Kept failed to fetch during the incident is no evidence; one fetched without the exchange is", async () => {
+  const { windowsFromResponses } = await import("../src/settle/corroborate.ts");
+  const tk = (coin: string) => ({ base: coin.toUpperCase(), target: "USDT", market: { name: "Foo", identifier: "foo", has_trading_incentive: false }, bid_ask_spread_percentage: 0.2, is_stale: false } as any);
+  const at = (min: number) => new Date(Date.parse("2026-12-10T12:00:00Z") + min * 60_000).toISOString();
+  const responses = [
+    { coin: "a", fetched_at: at(-10), page: 1, tickers: [tk("a")] }, // a: no response during the window
+    { coin: "b", fetched_at: at(-10), page: 1, tickers: [tk("b")] },
+    { coin: "b", fetched_at: at(10), page: 1, tickers: [] }, // b: fetched, exchange gone
+  ];
+  const w = windowsFromResponses("foo", responses, Date.parse(at(0)), Date.parse(at(30)), 5);
+  assert.equal(w.get("a")?.missing ?? 0, 0);
+  assert.equal(w.get("b")?.missing, 1);
+  assert.deepEqual(exchangeWideShare(w), { share: 1, degraded: 1, total: 1 });
 });

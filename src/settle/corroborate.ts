@@ -34,6 +34,8 @@ export interface TokenWindow {
   recent?: boolean;
   /** Samples during the incident window. */
   during: Array<{ spread_pct: number | null; is_stale: boolean }>;
+  /** Runs during the window that fetched this token and did not list it on the exchange. */
+  missing?: number;
 }
 
 /** Pure: share of other tokens on the exchange that were degraded during the window. */
@@ -41,10 +43,14 @@ export function exchangeWideShare(tokens: Map<string, TokenWindow>): { share: nu
   let degraded = 0, total = 0;
   for (const w of tokens.values()) {
     if (!w.before.length) continue; // no baseline: not evidence either way
+    // Not fetched at all during the window (a collector error, not the exchange): no evidence either way.
+    if (!w.during.length && !w.missing) continue;
     total++;
     const base = median(w.before)!;
     const live = w.during.filter((s) => !s.is_stale && s.spread_pct !== null).map((s) => s.spread_pct!);
-    const stale = (w.during.length === 0 && w.recent !== false) || w.during.some((s) => s.is_stale);
+    // Absent counts only when Kept did fetch the token and the exchange was not in the response, and the
+    // token was on that exchange in the hour before.
+    const stale = (!!w.missing && w.recent !== false) || w.during.some((s) => s.is_stale);
     const wide = live.length > 0 && base > 0 && median(live)! >= WIDENING_FACTOR * base;
     if (stale || wide) degraded++;
   }
@@ -75,11 +81,14 @@ export function windowsFromResponses(ex: string, responses: TickersResponse[], s
   for (const pages of runs.values()) {
     pages.sort((a, b) => a.page - b.page);
     const seen = new Map<string, number>();
+    const t0 = Date.parse(pages[0].fetched_at);
+    let listed = false;
     for (const pg of pages) {
       const t = Date.parse(pg.fetched_at);
       if (t < start - BASELINE_HOURS * 3600_000 || t >= end) continue;
       for (const row of normalizeTickers("?", pg.tickers ?? [], (pg.page - 1) * 100, seen)) {
         if (row.exchange !== ex || row.venue.includes("#")) continue;
+        listed = true;
         const w = by.get(pg.coin) ?? { before: [], during: [], recent: false };
         if (t < start) {
           if (!row.is_stale && row.spread_pct !== null) w.before.push(row.spread_pct);
@@ -87,6 +96,11 @@ export function windowsFromResponses(ex: string, responses: TickersResponse[], s
         } else w.during.push({ spread_pct: row.spread_pct, is_stale: !!row.is_stale });
         by.set(pg.coin, w);
       }
+    }
+    if (!listed && t0 >= start && t0 < end) {
+      const w = by.get(pages[0].coin) ?? { before: [], during: [], recent: false };
+      w.missing = (w.missing ?? 0) + 1;
+      by.set(pages[0].coin, w);
     }
   }
   return by;
