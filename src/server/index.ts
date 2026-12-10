@@ -203,4 +203,4 @@ createServer((req, res) => {
   } catch (e) {
     send(res, 500, JSON.stringify({ error: (e as Error).message }));
   }
-}).listen(PORT, () => console.log(`Kept dashboard on http://localhost:${PORT}`));
+}).listen(PORT, process.env.HOST ?? "127.0.0.1", () => console.log(`Kept dashboard on http://localhost:${PORT}`));

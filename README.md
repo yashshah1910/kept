@@ -53,7 +53,7 @@ The first sample Kept stored shows why this matters. On 10 Dec 2026 at 19:20 UTC
 - Settlement code refuses any RPC endpoint whose genesis hash is not devnet's.
 - Payable never exceeds the retainer and is rounded down.
 - One proposal per period, and none for a period that overlaps a settled one. Periods are fixed (`settlement_period_hours`, daily by default, aligned to UTC midnight). Before proposing, Kept writes a *pending* ledger entry and searches the multisig's recent vault transactions for a memo naming the period, so a crash or a wiped data folder cannot cause a second payment.
-- An *excused* verdict from Claude moves money only when code corroborates it from stored data: at least half of the other tokens on the same exchange were stale or at least twice as wide as usual at the same time, or SOL or BTC moved past the mandate's threshold. Otherwise it counts as needing a human. News never counts as corroboration.
+- An *excused* verdict from Claude moves money only when code corroborates it from stored data: at least half (and at least three) of the other tokens on the same exchange were stale or at least twice as wide as usual at the same time, or SOL or BTC moved past the mandate's threshold. Otherwise it counts as needing a human. News never counts as corroboration.
 - A verdict covers the incident as investigated. If the breach ran on afterwards, the incident is re-investigated and counts as unresolved until then.
 - Unresolved incidents (not investigated, failed, or `needs_human`) block settlement unless a human passes `--accept-unresolved`.
 - Loaned-inventory alerts (balance under the floor, or a large transfer to an address off the allowlist) block settlement unless a human passes `--accept-inventory`.
@@ -64,7 +64,7 @@ The first sample Kept stored shows why this matters. On 10 Dec 2026 at 19:20 UTC
 
 | Endpoint | Used for |
 |---|---|
-| `/coins/{id}/tickers?depth=true&order=volume_desc` | The core dataset: per-venue `bid_ask_spread_percentage`, `cost_to_move_up_usd` / `cost_to_move_down_usd` (±2% depth), `is_stale`, `last_fetch_at` and volume, for every CEX and Solana DEX venue. Sampled every 5 minutes, all pages. |
+| `/coins/{id}/tickers?depth=true&order=volume_desc` | The core dataset: per-venue `bid_ask_spread_percentage`, `cost_to_move_up_usd` / `cost_to_move_down_usd` (±2% depth), `is_stale`, `last_fetch_at` and volume, for every CEX and Solana DEX venue. Sampled every 5 minutes, up to 3 pages (300 venues) on a Pro or Analyst key, 1 page otherwise. |
 | `/onchain/networks/solana/tokens/{mint}/pools` | Solana pool reserves, 24h volume and last-hour buys, sells, buyers and sellers. |
 | `/simple/price` (tokens + SOL + BTC, 24h change) | Market context for the market-move excuse. |
 | `/coins/{id}/market_chart` | Investigator: the token's price and volume around an incident. |
