@@ -6,14 +6,14 @@ import type { Mandate, Sample } from "./types.ts";
 
 export function loadSamples(m: Mandate, start: number, end: number): Map<string, Sample[]> {
   const rows = db()
-    .prepare(`SELECT venue, sampled_at, spread_pct, depth_up_usd, depth_down_usd, volume_usd, is_stale, last_fetch_at, fetch_id
+    .prepare(`SELECT venue, sampled_at, spread_pct, depth_up_usd, depth_down_usd, volume_usd, is_stale, last_fetch_at, fetch_id, is_dex
               FROM tickers WHERE coin_id = ? AND sampled_at >= ? AND sampled_at < ? ORDER BY sampled_at`)
     .all(m.coin_id, new Date(start).toISOString(), new Date(end).toISOString()) as any[];
   const want = new Set(m.venues.map((v) => v.venue));
   const out = new Map<string, Sample[]>();
   for (const r of rows) {
     if (!want.has(r.venue)) continue;
-    const s: Sample = { ...r, is_stale: !!r.is_stale };
+    const s: Sample = { ...r, is_stale: !!r.is_stale, is_dex: !!r.is_dex };
     (out.get(r.venue) ?? out.set(r.venue, []).get(r.venue)!).push(s);
   }
   return out;

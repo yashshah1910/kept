@@ -177,3 +177,9 @@ test("normalize: venue ids for CEX and DEX tickers, duplicate pools get suffixes
   assert.deepEqual(rows.map((r) => r.is_dex), [1, 0, 1]);
   assert.deepEqual(rows.map((r) => r.rank), [1, 2, 3]);
 });
+
+test("wash flag is for order books only: a DEX pool with the same ratio is not flagged", () => {
+  const mk = (is_dex: boolean) => Array.from({ length: 6 }, (_, i) => sample(i * 5, { volume_usd: 500_000, depth_up_usd: 100, depth_down_usd: 100, is_dex }));
+  assert.equal(scoreVenue(ob, mk(false), mandate(), T0, T0 + 30 * MIN).wash_flag, true);
+  assert.equal(scoreVenue(ob, mk(true), mandate(), T0, T0 + 30 * MIN).wash_flag, false);
+});

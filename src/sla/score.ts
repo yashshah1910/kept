@@ -122,7 +122,8 @@ export function scoreVenue(ob: VenueObligation, samples: Sample[], m: Mandate, s
     longest_outage_min: Math.max(0, ...outages.map((o) => o.minutes)),
     median_spread_pct: median(live.map((s) => s.spread_pct ?? 0)),
     median_min_depth_usd: medDepth,
-    wash_flag: isWashLike(medVol, medDepth, m.wash_ratio),
+    // Pools trade far more than their modelled ±2% depth by design, so the ratio only means something for order books.
+    wash_flag: !live.some((s) => s.is_dex) && isWashLike(medVol, medDepth, m.wash_ratio),
   };
 }
 

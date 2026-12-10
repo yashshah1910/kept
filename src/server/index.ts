@@ -87,7 +87,7 @@ function latestGrid(m: Mandate) {
         in_mandate: !!ob,
         meets: ob && !r.is_stale && r.spread_pct != null && thin != null ? r.spread_pct <= ob.max_spread_bps / 100 && thin >= ob.min_depth_2pct_usd : null,
         vol_to_depth: thin == null || !r.volume_usd ? null : thin === 0 ? "inf" : r.volume_usd / thin,
-        wash_flag: isWashLike(r.volume_usd, thin, m.wash_ratio),
+        wash_flag: !r.is_dex && isWashLike(r.volume_usd, thin, m.wash_ratio),
       };
     }),
   };

@@ -71,6 +71,8 @@ export interface Sample {
   is_stale: boolean;
   last_fetch_at: string | null;
   fetch_id?: number;
+  /** Solana DEX pool rather than an exchange order book. */
+  is_dex?: boolean;
 }
 
 export type SlotStatus = "ok" | "breach" | "excused" | "no_data";
