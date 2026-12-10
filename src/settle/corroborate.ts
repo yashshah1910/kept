@@ -2,8 +2,9 @@
  * Code-side check on an "excused" verdict. Claude's classification only moves money when the
  * stored evidence independently supports an excuse the mandate allows:
  *  exchange-wide degradation: at least half (and at least three) of the other tokens Kept samples
- *  on the same exchange were stale, missing, or at least twice as wide as their own prior median
- *  during the incident window.
+ *  on the same exchange were degraded during the incident window: missing or stale in at least half
+ *  of the window's runs, or with a median spread at least twice their own prior median. One blip
+ *  per token is not enough.
  * Market moves are not corroborated here: the scorer already excuses each slot in which SOL or BTC
  * moved past the mandate's threshold, from the cited prices, so the breach slots left in an incident
  * are by construction outside such moves.
@@ -36,7 +37,14 @@ export interface TokenWindow {
   during: Array<{ spread_pct: number | null; is_stale: boolean }>;
   /** Runs during the window that fetched this token and did not list it on the exchange. */
   missing?: number;
+  /** Runs during the window that fetched this token (listed or not). */
+  runs?: number;
+  /** Runs during the window in which every listing of the token on the exchange was stale. */
+  staleRuns?: number;
 }
+
+/** A token counts as missing or stale only if it was so in at least this share of the window's runs. */
+export const BAD_RUN_SHARE = 0.5;
 
 /** Pure: share of other tokens on the exchange that were degraded during the window. */
 export function exchangeWideShare(tokens: Map<string, TokenWindow>): { share: number; degraded: number; total: number } {
@@ -50,7 +58,10 @@ export function exchangeWideShare(tokens: Map<string, TokenWindow>): { share: nu
     const live = w.during.filter((s) => !s.is_stale && s.spread_pct !== null).map((s) => s.spread_pct!);
     // Absent counts only when Kept did fetch the token and the exchange was not in the response, and the
     // token was on that exchange in the hour before.
-    const stale = (!!w.missing && w.recent !== false) || w.during.some((s) => s.is_stale);
+    const missing = w.recent !== false ? (w.missing ?? 0) : 0;
+    const runs = (w.runs ?? w.during.length + (w.missing ?? 0)) - ((w.missing ?? 0) - missing);
+    const badRuns = missing + (w.staleRuns ?? w.during.filter((s) => s.is_stale).length);
+    const stale = runs > 0 && badRuns / runs >= BAD_RUN_SHARE;
     const wide = live.length > 0 && base > 0 && median(live)! >= WIDENING_FACTOR * base;
     if (stale || wide) degraded++;
   }
@@ -82,7 +93,7 @@ export function windowsFromResponses(ex: string, responses: TickersResponse[], s
     pages.sort((a, b) => a.page - b.page);
     const seen = new Map<string, number>();
     const t0 = Date.parse(pages[0].fetched_at);
-    let listed = false;
+    let listed = false, allStale = true;
     for (const pg of pages) {
       const t = Date.parse(pg.fetched_at);
       if (t < start - BASELINE_HOURS * 3600_000 || t >= end) continue;
@@ -93,13 +104,18 @@ export function windowsFromResponses(ex: string, responses: TickersResponse[], s
         if (t < start) {
           if (!row.is_stale && row.spread_pct !== null) w.before.push(row.spread_pct);
           if (t >= start - 3600_000) w.recent = true;
-        } else w.during.push({ spread_pct: row.spread_pct, is_stale: !!row.is_stale });
+        } else {
+          w.during.push({ spread_pct: row.spread_pct, is_stale: !!row.is_stale });
+          if (!row.is_stale) allStale = false;
+        }
         by.set(pg.coin, w);
       }
     }
-    if (!listed && t0 >= start && t0 < end) {
+    if (t0 >= start && t0 < end) {
       const w = by.get(pages[0].coin) ?? { before: [], during: [], recent: false };
-      w.missing = (w.missing ?? 0) + 1;
+      w.runs = (w.runs ?? 0) + 1;
+      if (!listed) w.missing = (w.missing ?? 0) + 1;
+      else if (allStale) w.staleRuns = (w.staleRuns ?? 0) + 1;
       by.set(pages[0].coin, w);
     }
   }
@@ -110,7 +126,7 @@ export function windowsFromResponses(ex: string, responses: TickersResponse[], s
 export function decide(ex: string, windows: Map<string, TokenWindow>): Corroboration {
   const x = exchangeWideShare(windows);
   if (x.total >= MIN_OTHER_TOKENS && x.share >= EXCHANGE_WIDE_SHARE)
-    return { ok: true, basis: `${x.degraded} of ${x.total} other tokens on ${ex} were stale or at least ${WIDENING_FACTOR}x wider than usual during the incident` };
+    return { ok: true, basis: `${x.degraded} of ${x.total} other tokens on ${ex} were missing or stale in at least half the incident's runs, or at least ${WIDENING_FACTOR}x wider than usual` };
   return {
     ok: false,
     basis: x.total

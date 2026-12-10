@@ -158,3 +158,20 @@ test("a token Kept failed to fetch during the incident is no evidence; one fetch
   assert.equal(w.get("b")?.missing, 1);
   assert.deepEqual(exchangeWideShare(w), { share: 1, degraded: 1, total: 1 });
 });
+
+test("one missing run per token over a long incident is not exchange-wide degradation", async () => {
+  const { windowsFromResponses, decide } = await import("../src/settle/corroborate.ts");
+  const tk = (coin: string) => ({ base: coin.toUpperCase(), target: "USDT", market: { name: "Foo", identifier: "foo", has_trading_incentive: false }, bid_ask_spread_percentage: 0.2, is_stale: false } as any);
+  const at = (min: number) => new Date(Date.parse("2026-12-10T12:00:00Z") + min * 60_000).toISOString();
+  // Four tokens over a 60-minute incident (12 runs); each misses the exchange in exactly one run.
+  const responses = ["a", "b", "c", "d"].flatMap((c, i) => [
+    { coin: c, fetched_at: at(-10), page: 1, tickers: [tk(c)] },
+    ...Array.from({ length: 12 }, (_, k) => ({ coin: c, fetched_at: at(k * 5 + 1), page: 1, tickers: k === i * 3 ? [] : [tk(c)] })),
+  ]);
+  const w = windowsFromResponses("foo", responses, Date.parse(at(0)), Date.parse(at(60)), 5);
+  assert.equal(w.get("a")?.runs, 12);
+  assert.equal(decide("foo", w).ok, false, "a blip each is not degradation");
+  // Missing in half the runs is.
+  const half = responses.map((r) => (Date.parse(r.fetched_at) >= Date.parse(at(30)) && r.coin !== "d" ? { ...r, tickers: [] } : r));
+  assert.equal(decide("foo", windowsFromResponses("foo", half, Date.parse(at(0)), Date.parse(at(60)), 5)).ok, true);
+});
