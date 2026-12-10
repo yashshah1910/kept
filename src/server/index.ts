@@ -16,7 +16,7 @@ import { buildReport, currentPeriod, defaultPeriod, type Report } from "../repor
 import { fromMicro, isWashLike } from "../sla/score.ts";
 import { verdictOverrides } from "../settle/plan.ts";
 import { corroborator } from "../settle/corroborate.ts";
-import { investigationPath, type Investigation } from "../agent/investigate.ts";
+import { explainError, investigationPath, type Investigation } from "../agent/investigate.ts";
 import { loadState } from "../settle/squads.ts";
 import type { Mandate } from "../sla/types.ts";
 
@@ -71,7 +71,7 @@ function investigationsFor(m: Mandate, r: Report) {
   return r.incidents.map((inc) => {
     const p = investigationPath(m, inc);
     const inv: Investigation | null = existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null;
-    return { incident: inc, investigation: inv };
+    return { incident: inc, investigation: inv && inv.error ? { ...inv, error: explainError(inv.error) } : inv };
   });
 }
 

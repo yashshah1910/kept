@@ -9,7 +9,7 @@ import { DATA_DIR } from "../env.ts";
 import { addEvidence, buildReport, saveReport, type Report } from "../report.ts";
 import { fromMicro, outageSlots } from "../sla/score.ts";
 import type { Mandate, Outage } from "../sla/types.ts";
-import { investigationPath, type Investigation } from "../agent/investigate.ts";
+import { explainError, investigationPath, type Investigation } from "../agent/investigate.ts";
 import { corroborator, type Corroborator } from "./corroborate.ts";
 
 /** Pure guardrail logic, kept separate so it can be tested without a database. */
@@ -22,7 +22,7 @@ export function verdictOverrides(m: Mandate, items: VerdictInput[], corroborate?
   for (const { incident, investigation: inv } of items) {
     const file = relative(DATA_DIR, investigationPath(m, incident));
     if (!inv || inv.error || !inv.finding) {
-      unresolved.push({ venue: incident.venue, start: incident.start, reason: inv?.error ?? "not investigated yet" });
+      unresolved.push({ venue: incident.venue, start: incident.start, reason: explainError(inv?.error) ?? "not investigated yet" });
       continue;
     }
     const c = inv.finding.classification;
@@ -100,6 +100,9 @@ export function planSettlement(m: Mandate, start: number, end: number, opts: { a
   const { excused, unresolved, applied } = verdictOverrides(m, items, corroborator(m));
   const final = buildReport(m, start, end, excused);
   final.verdicts = applied;
+  // Human overrides are part of the hashed report (and so of the on-chain memo's hash), never implicit.
+  const flags = { approveReclass: "--approve-reclass", acceptUnresolved: "--accept-unresolved", acceptInventory: "--accept-inventory", acceptThinEvidence: "--accept-thin-evidence" } as const;
+  final.approvals = (Object.keys(flags) as Array<keyof typeof flags>).filter((k) => opts[k]).map((k) => flags[k]);
   addEvidence(final, applied.flatMap((v) => v.corroboration?.fetch_ids ?? []));
   const reportPath = saveReport(final);
   const retainer = base.score.payout.payable_micro + base.score.payout.withheld_micro;

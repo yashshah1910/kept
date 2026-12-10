@@ -31,6 +31,15 @@ Rules for the notice (strict, enforced by code):
 - Do not name, guess or imply any market-making firm, and do not allege intent. Say "the venue was below the mandate's thresholds", not that someone cheated.
 - Write for the token team's finance lead: 80 to 180 words of markdown, bold allowed, bullets start with "-", no headings. Cover what happened, what you checked, why it is or is not excused, and the recommended next step.`;
 
+/** An investigation error in words a reader can act on (the raw SDK text stays in the file's `error`). */
+export function explainError(e: string | undefined): string | undefined {
+  if (!e) return e;
+  if (/authentication|api[_ ]?key|401|unauthori[sz]ed|credential/i.test(e))
+    return "The investigator has no Anthropic credential yet: run `ant auth login` or set ANTHROPIC_API_KEY. The incident stays unresolved until it is investigated.";
+  if (/model declined/.test(e)) return `Claude declined to investigate (${e}). A human must decide this incident.`;
+  return e;
+}
+
 export interface Investigation {
   kind: "kept.investigation";
   mandate_id: string;

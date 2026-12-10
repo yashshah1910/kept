@@ -26,6 +26,8 @@ export interface Report {
   context?: { prices: PricePoint[]; monitor_slots: string[]; excused_slots: Record<string, string[]> };
   /** Loan-wallet watch, when the mandate lists loan wallets. */
   inventory?: InventoryScore;
+  /** Guardrails a human overrode for this settlement (e.g. "--accept-unresolved"). Empty when none were. */
+  approvals?: string[];
   /** Investigation verdicts applied to this report (settlement reports only). */
   verdicts?: Array<{ venue: string; start: string; end: string; classification: string; applied: boolean; file: string; sha256?: string; note?: string; corroboration?: { ok: boolean; basis: string; fetch_ids: number[] } }>;
   sha256?: string;
@@ -198,5 +200,6 @@ export function summarize(r: Report): string {
       lines.push(`  ! ${a.at} ${a.kind === "below_floor" ? `balance ${n(a.amount)} below floor` : `${n(a.amount)} ${r.mandate.symbol} sent to unlisted ${shortAddr(a.counterparty)}`}`);
   }
   lines.push("", r.attribution);
+  if (r.approvals?.length) lines.push("", `Human overrides recorded in this report: ${r.approvals.join(", ")}`);
   return lines.join("\n");
 }
