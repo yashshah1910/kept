@@ -222,12 +222,12 @@ for (const [name, f] of Object.entries(FORGERIES)) {
     caught = "";
     missed++;
   } catch (e: any) {
-    caught = String(e.stdout ?? "").split("\n").find((l) => l.includes("FAIL"))?.replace(/^\s*FAIL\s*/, "") ?? "failed";
+    caught = String(e.stdout ?? "").split("\n").find((l) => l.includes("FAIL"))?.replace(/^\s*FAIL should hold, but does not:\s*/, "") ?? "failed";
   }
   const forged = r.score.payout.payable_micro, real = BigInt(before.score.payout.payable_micro as unknown as string);
   const effect = forged > real ? `raises pay to ${fromMicro(forged).toFixed(2)} USDC` : forged === real ? "pay-neutral on this report's data" : `lowers pay here (${fromMicro(forged).toFixed(2)} USDC)`;
   if (forged > real) raising++;
-  console.log(`${caught ? "caught" : "MISSED"}  ${name.padEnd(10)} ${f.what}\n            ${effect}; ${caught ? `verify: ${caught}` : "verify passed it"}\n`);
+  console.log(`${caught ? "caught" : "MISSED"}  ${name.padEnd(10)} ${f.what}\n            ${effect}; ${caught ? `verify rejects it. Failed check: "${caught}"` : "verify passed it"}\n`);
 }
 rmSync(tmp, { recursive: true, force: true });
 console.log(missed ? `${missed} forgery(ies) got past verify.` : `Every forgery was caught (${raising} of ${Object.keys(FORGERIES).length} would have raised pay on this report).`);

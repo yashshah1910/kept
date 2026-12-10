@@ -51,7 +51,8 @@ const BASE = (() => {
 const r = JSON.parse(raw) as Report;
 let failed = 0;
 const ok = (cond: boolean, msg: string) => {
-  console.log(`${cond ? "  ok  " : "  FAIL"} ${msg}`);
+  // A failed check says what should have been true, so a failure never reads like a pass.
+  console.log(cond ? `  ok   ${msg}` : `  FAIL should hold, but does not: ${msg}`);
   if (!cond) failed++;
 };
 
