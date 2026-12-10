@@ -166,6 +166,7 @@ npm run tamper -- data/reports/kmno-illustrative/<report>.json           # seven
 
 `verify` doesn't take the report's word for anything. It:
 
+- treats only a report covering one whole settlement period (a UTC day by default) as payable. Any other window, such as `npm run settle -- --from …` makes, is marked PREVIEW, and `--chain` rejects it;
 - re-hashes the report and every raw CoinGecko response it cites;
 - finds every cited response, with the same hash, in the run the collector chained it into (`data/anchors.jsonl`, below);
 - checks the mandate against `config/mandates/<id>.yaml`;
@@ -175,7 +176,7 @@ npm run tamper -- data/reports/kmno-illustrative/<report>.json           # seven
 - requires the excused slots to be exactly those of the applied verdicts. Each verdict needs an unchanged, hash-named investigation file, and the exchange-wide corroboration is run again from the other tokens' cited responses, with the same code the agent used;
 - then re-scores the period and compares uptime and the payable amount.
 
-With `--chain` it also reads the evidence-chain heads the agent published on devnet. Each must agree with the chain, and every run behind the report must have been anchored within two hours of collection. Then it checks that no other vault transaction names the period, and decodes the Squads vault transaction. The memo must carry the report's hash, and there must be exactly one transfer: the payable amount of the test-USDC mint, from the vault to the market maker's account.
+With `--chain` it also reads the evidence-chain heads the agent published on devnet. Each must agree with the chain, the chain must reach a head published after the period ended, and every run behind the report must have been anchored within two hours of collection. Then it checks that no other vault transaction pays a window overlapping the period, and decodes the Squads vault transaction. The memo must carry the report's hash, and there must be exactly one transfer: the payable amount of the test-USDC mint, from the vault to the market maker's account.
 
 `npm run tamper` edits a copy of a report seventeen ways, each a route to higher pay for the market maker: rewriting the stored responses themselves, forging an "excused" investigation (and relabelling or planting other tokens' responses to corroborate it), pointing a breaching venue's samples at a healthy venue's ticker, dropping a whole run, backdating data and so on. It recomputes the score and hash each time, says whether the forgery would have raised pay on that report, and shows that `verify` rejects every copy. It also checks that the untouched report passes.
 
