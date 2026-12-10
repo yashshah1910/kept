@@ -57,6 +57,10 @@ const REF = /\{\{\s*(f\d+)\s*\}\}/g;
  */
 const ALLOWED_LITERALS = [/±\s?2\s?%/g, /\b2\s?%\s+depth/gi, /\b24\s?h\b/gi, /\b1\s?h\b/gi, /\b5-minute\b/gi, /\+2%|-2%/g];
 
+/** Quantities in words would slip past the digit check ("three times", "half"). "one" is allowed: it is mostly a pronoun. */
+const NUMBER_WORDS =
+  /\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|billions?|dozens?|half|halved|halving|twice|thrice|double[ds]?|doubling|triple[ds]?|tripling|quadrupled?|tenfold|hundredfold|percent)\b/gi;
+
 export interface VerifyResult {
   ok: boolean;
   errors: string[];
@@ -74,6 +78,8 @@ export function verifyNotice(text: string, reg: FactRegistry): VerifyResult {
   for (const re of ALLOWED_LITERALS) rest = rest.replace(re, " ");
   const stray = [...rest.matchAll(/[^\s]*\d[^\s]*/g)].map((m) => m[0]);
   if (stray.length) errors.push(`digits outside fact references: ${[...new Set(stray)].slice(0, 8).map((s) => JSON.stringify(s)).join(", ")}. Use {{fN}} for every figure, date and time.`);
+  const words = [...rest.matchAll(NUMBER_WORDS)].map((m) => m[0].toLowerCase());
+  if (words.length) errors.push(`quantities written as words: ${[...new Set(words)].slice(0, 8).map((s) => JSON.stringify(s)).join(", ")}. Cite a fact instead.`);
   if (/\{\{(?!\s*f\d+\s*\}\})/.test(text)) errors.push("malformed reference: use exactly {{fN}}");
   return { ok: errors.length === 0, errors, refs: [...new Set(refs)] };
 }

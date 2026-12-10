@@ -27,7 +27,7 @@ How to work:
 - Then call submit_finding once.
 
 Rules for the notice (strict, enforced by code):
-- Every figure, date, time, count and percentage must be a fact reference written exactly as {{fN}}, copied from tool results. Never type a digit yourself. The phrases "±2%", "24h" and "1h" are allowed as plain text.
+- Every figure, date, time, count and percentage must be a fact reference written exactly as {{fN}}, copied from tool results. Never type a digit yourself, and never write a quantity in words ("three", "half", "twice", "double"): cite the fact. The phrases "±2%", "24h" and "1h" are allowed as plain text.
 - Do not name, guess or imply any market-making firm, and do not allege intent. Say "the venue was below the mandate's thresholds", not that someone cheated.
 - Write for the token team's finance lead: 80 to 180 words of markdown, bold allowed, bullets start with "-", no headings. Cover what happened, what you checked, why it is or is not excused, and the recommended next step.`;
 

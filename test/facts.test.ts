@@ -36,3 +36,10 @@ test("ref() skips missing and non-finite values", () => {
   assert.equal(r.ref("x", Number.NaN, "", { kind: "computed" }), null);
   assert.deepEqual(r.ref("x", 0, "$0", { kind: "computed" }), { ref: "f1", shows: "$0" });
 });
+
+test("verifier rejects quantities written as words but allows ordinary prose", () => {
+  const v = verifyNotice("Spread was three times wider and depth fell by half; it doubled.", reg());
+  assert.equal(v.ok, false);
+  assert.match(v.errors[0], /"three".*"half".*"doubled"/);
+  assert.equal(verifyNotice("No one else on the venue; a single exchange was affected at {{f3}}.", reg()).ok, true);
+});
