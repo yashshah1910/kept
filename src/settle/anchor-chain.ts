@@ -12,7 +12,7 @@ import { connection, keyFor, MEMO_PROGRAM_ID, type SquadsState } from "./squads.
 import { anchorMemo, parseAnchorMemo, type AnchorLine } from "../anchor.ts";
 
 /** How long after a run its head must be on chain for the run to count as anchored. */
-export const ANCHOR_LAG_MS = 2 * 3600_000;
+export const ANCHOR_LAG_MS = 3600_000;
 
 export async function publishAnchor(l: AnchorLine): Promise<string> {
   const conn = await connection();

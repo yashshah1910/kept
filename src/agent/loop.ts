@@ -255,11 +255,11 @@ async function anchorTick(state: State) {
     log(`evidence chain head for run ${last.run} published on devnet: ${sig}`);
   } catch (e) {
     quietLog(`publishing the evidence chain head failed (retrying every tick): ${(e as Error).message.slice(0, 200)}`);
-    if (behindMs > 3600_000)
+    if (behindMs > 30 * 60_000)
       await send(state, "anchor-behind", {
         level: "warn",
         title: "Kept: evidence chain heads are not reaching devnet",
-        body: `Runs since ${hhmm(firstUnanchored!.at)} UTC are not anchored yet. If none is anchored within two hours of collection, verify --chain will not accept reports that rely on them. Check the agent key's devnet SOL and SQUADS_RPC_URL.`,
+        body: `Runs since ${hhmm(firstUnanchored!.at)} UTC are not anchored yet. If none is anchored within an hour of collection, verify --chain will not accept reports that rely on them. Check the agent key's devnet SOL and SQUADS_RPC_URL.`,
       });
   }
 }
