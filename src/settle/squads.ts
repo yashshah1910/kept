@@ -60,22 +60,28 @@ export async function connection(): Promise<Connection> {
  */
 export async function findPeriodOnChain(s: SquadsState, periodId: string, lookback = 100): Promise<string | null> {
   const conn = await connection();
-  const multisigPda = new PublicKey(s.multisig);
-  const ms = await multisig.accounts.Multisig.fromAccountAddress(conn, multisigPda);
+  const ms = await multisig.accounts.Multisig.fromAccountAddress(conn, new PublicKey(s.multisig));
   const last = BigInt(ms.transactionIndex.toString());
   const needle = `kept:v1 ${periodId} `;
   for (let i = last; i > 0n && last - i < BigInt(lookback); i--) {
-    const [pda] = multisig.getTransactionPda({ multisigPda, index: i });
-    let tx: multisig.accounts.VaultTransaction;
-    try {
-      tx = await multisig.accounts.VaultTransaction.fromAccountAddress(conn, pda);
-    } catch {
-      continue; // config transaction, or closed
-    }
-    for (const ix of tx.message.instructions) {
-      if (!tx.message.accountKeys[ix.programIdIndex]?.equals(MEMO_PROGRAM_ID)) continue;
-      if (Buffer.from(ix.data).toString("utf8").startsWith(needle)) return i.toString();
-    }
+    if ((await memoOf(s, i))?.startsWith(needle)) return i.toString();
+  }
+  return null;
+}
+
+/** The SPL memo inside a vault transaction, or null (config transaction, closed, or no memo). */
+export async function memoOf(s: SquadsState, index: bigint): Promise<string | null> {
+  const conn = await connection();
+  const multisigPda = new PublicKey(s.multisig);
+  const [pda] = multisig.getTransactionPda({ multisigPda, index });
+  let tx: multisig.accounts.VaultTransaction;
+  try {
+    tx = await multisig.accounts.VaultTransaction.fromAccountAddress(conn, pda);
+  } catch {
+    return null;
+  }
+  for (const ix of tx.message.instructions) {
+    if (tx.message.accountKeys[ix.programIdIndex]?.equals(MEMO_PROGRAM_ID)) return Buffer.from(ix.data).toString("utf8");
   }
   return null;
 }

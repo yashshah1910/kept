@@ -133,6 +133,15 @@ npm run squads -- approve <index> b
 npm run squads -- execute <index>                    # payee receives the test USDC
 ```
 
+### Verify a report
+
+```bash
+npm run verify -- data/reports/kmno-illustrative/<period>.json           # report hash, every cited raw response, payable arithmetic
+npm run verify -- data/reports/kmno-illustrative/<period>.json --chain   # also check the devnet memo carries this report's hash and amount
+```
+
+Anyone holding a report and its raw evidence can check it without trusting Kept. A tampered report or raw file fails with exit code 1.
+
 ### 5. Dashboard
 
 ```bash
@@ -166,7 +175,7 @@ src/sla/           rule engine (pure), mandate loader, standard league mandate
 src/agent/         Claude investigator, tools, fact registry and verifier
 src/settle/        settlement planning, ledger, Squads devnet client
 src/server/        dashboard API and page
-src/cli/           score, investigate, settle, squads
+src/cli/           score, investigate, settle, squads, verify
 test/              node:test suites
 ```
 
