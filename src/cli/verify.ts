@@ -30,6 +30,7 @@ import { DATA_DIR, ROOT } from "../env.ts";
 import { canonical, hashReport, type Report } from "../report.ts";
 import { fromMicro, outageSlots, scorePeriod } from "../sla/score.ts";
 import { loadMandate } from "../sla/mandate.ts";
+import { balanceOf, scoreInventory, type InventoryScore } from "../sla/inventory.ts";
 import { matchPools, normalizeTickers } from "../collector/normalize.ts";
 import { BASELINE_HOURS, decide, exchangeOf, windowsFromResponses, type TickersResponse } from "../settle/corroborate.ts";
 import { contextFromPrices } from "../sla/load.ts";
@@ -291,6 +292,26 @@ if (r.context) {
   }
   const key = (m: Map<string, Set<string>> | Record<string, string[]>) => canonical(Object.fromEntries([...(m instanceof Map ? m : new Map(Object.entries(m).map(([k, xs]) => [k, new Set(xs)])))].filter(([, xs]) => xs.size).map(([k, xs]) => [k, [...xs].sort()])));
   ok(verdictBad === 0 && key(want) === key(r.context.excused_slots), `excused slots are exactly those of the ${(r.verdicts ?? []).filter((v) => v.applied).length} applied verdict(s), each backed by its investigation file and re-corroborated from cited data`);
+}
+
+// 3e. Loaned inventory: balances re-read from the cited wallet responses, the floor and its alerts recomputed.
+if (r.inventory && r.mandate.loan) {
+  const loan = r.mandate.loan;
+  const pS = Date.parse(r.period.start), pE = Date.parse(r.period.end);
+  const balEv = Object.values(r.evidence ?? {}).filter((e) => /-wallet_balances\.json\.gz$/.test(e.raw_path));
+  const samples = balEv.flatMap((e) => {
+    const wallet = /\/wallets\/([^/]+)\/balances/.exec(e.url)?.[1];
+    const j = rawJson(e.fetch_id);
+    return wallet && j ? [{ wallet, mint: r.mandate.mint, sampled_at: e.fetched_at, balance: balanceOf(j, r.mandate.mint), fetch_id: e.fetch_id } as any] : [];
+  });
+  const again = scoreInventory(loan, samples, [], pS, pE, r.mandate.sample_interval_min);
+  const uncitedBal = rawFilesOnDisk(r.mandate.coin_id, /-wallet_balances\.json\.gz$/, pS, pE).filter((f) => !balEv.some((e) => e.raw_path === f));
+  const sameSeries = canonical(again.series) === canonical(r.inventory.series);
+  const floorAlerts = (a: InventoryScore) => canonical(a.alerts.filter((x) => x.kind === "below_floor"));
+  if (!balEv.length && r.inventory.series.length) console.log("       (balances were read over Solana RPC, which leaves no stored response: not re-checked)");
+  else
+    ok(sameSeries && again.covered === r.inventory.covered && again.below_floor_slots === r.inventory.below_floor_slots && floorAlerts(again) === floorAlerts(r.inventory) && again.floor === r.inventory.floor && uncitedBal.length === 0,
+      `loaned-inventory balances in ${again.covered} slots, the floor and its alerts match the cited wallet responses${uncitedBal.length ? `; ${uncitedBal.length} stored balance responses are not cited` : ""} (transfer alerts are not re-checked: transfer responses carry traders' addresses and are not shipped)`);
 }
 
 // 3d. Re-score from those inputs.

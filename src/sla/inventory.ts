@@ -48,6 +48,18 @@ export interface InventoryScore {
 
 const lc = (s: string) => s.toLowerCase();
 
+/**
+ * A wallet's balance of `mint` from a CoinGecko wallet-balances response. A token absent from the list is a
+ * zero balance; a listed token with no usable figure is not evidence (null). Shared by the collector and verify.
+ */
+export function balanceOf(json: any, mint: string): number | null {
+  const hit: any = (json?.data?.attributes?.balances ?? []).find((b: any) => b.address === mint);
+  if (!hit) return 0;
+  let bal = hit.balance == null || hit.balance === "" ? NaN : Number(hit.balance);
+  if (!Number.isFinite(bal)) bal = hit.balance_raw != null && hit.decimals != null ? Number(hit.balance_raw) / 10 ** Number(hit.decimals) : NaN;
+  return Number.isFinite(bal) ? bal : null;
+}
+
 export function scoreInventory(
   loan: Loan,
   samples: InventorySample[],

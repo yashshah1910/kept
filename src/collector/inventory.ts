@@ -4,6 +4,7 @@
  * Other plans: Solana RPC getTokenAccountsByOwner for balances only (SOLANA_RPC_URL, read-only).
  */
 import * as cg from "../cg.ts";
+import { balanceOf } from "../sla/inventory.ts";
 import { db, saveRaw, tx } from "../store.ts";
 import { listMandates, loadMandate } from "../sla/mandate.ts";
 import type { Mandate } from "../sla/types.ts";
@@ -31,11 +32,7 @@ async function collectMandate(runId: number, m: Mandate, errors: string[]): Prom
     try {
       if (cg.plan() === "pro") {
         const r = await cg.walletBalances(wallet);
-        const hit: any = (r.json.data?.attributes?.balances ?? []).find((b) => b.address === m.mint);
-        // Token absent from the list means a zero balance. A listed token with no usable balance is not evidence: store null.
-        let bal: number | null = !hit ? 0 : hit.balance == null || hit.balance === "" ? NaN : Number(hit.balance);
-        if (hit && !Number.isFinite(bal)) bal = hit.balance_raw != null && hit.decimals != null ? Number(hit.balance_raw) / 10 ** Number(hit.decimals) : null;
-        if (bal !== null && !Number.isFinite(bal)) bal = null;
+        const bal = balanceOf(r.json, m.mint);
         tx(() => {
           const fid = saveRaw(runId, "wallet_balances", m.coin_id, r, 1);
           d.prepare(`INSERT INTO inventory(fetch_id, sampled_at, mandate_id, wallet, mint, balance, source) VALUES (?,?,?,?,?,?,?)`)

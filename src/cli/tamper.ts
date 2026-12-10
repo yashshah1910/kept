@@ -98,6 +98,21 @@ const FORGERIES: Record<string, { what: string; apply: (r: Report, tmp: string) 
       for (const v of r.verdicts ?? []) if (v.corroboration) v.corroboration.fetch_ids = planted;
     },
   },
+  inventory: {
+    what: "fill the gaps in the loaned-inventory record so its coverage gate stops blocking settlement",
+    apply: (r) => {
+      const inv = r.inventory;
+      if (!inv) return;
+      const have = new Set(inv.series.map((x) => x.t));
+      for (let t = Date.parse(r.period.start); t < Date.parse(r.period.end); t += step(r)) {
+        const iso = new Date(t).toISOString();
+        if (!have.has(iso)) inv.series.push({ t: iso, total: inv.loaned });
+      }
+      inv.series.sort((a, b) => a.t.localeCompare(b.t));
+      if (inv.series[0]) inv.series[0].total = inv.loaned; // and smooth over the lowest reading
+      inv.covered = inv.slots = inv.series.length;
+    },
+  },
   droprun: {
     what: "drop one whole run: its responses, its samples and its sampling slot",
     apply: (r) => {
