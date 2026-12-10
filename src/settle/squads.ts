@@ -12,7 +12,7 @@ import {
   sendAndConfirmTransaction,
 } from "@solana/web3.js";
 import {
-  createMint, createTransferCheckedInstruction, getAssociatedTokenAddressSync, getOrCreateAssociatedTokenAccount, mintTo, getAccount,
+  TOKEN_PROGRAM_ID, createMint, createTransferCheckedInstruction, getAssociatedTokenAddressSync, getOrCreateAssociatedTokenAccount, mintTo, getAccount,
 } from "@solana/spl-token";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -69,21 +69,42 @@ export async function findPeriodOnChain(s: SquadsState, periodId: string, lookba
   return null;
 }
 
-/** The SPL memo inside a vault transaction, or null (config transaction, closed, or no memo). */
-export async function memoOf(s: SquadsState, index: bigint): Promise<string | null> {
+export interface VaultTxContents {
+  memo: string | null;
+  /** Every SPL Token transferChecked in the transaction, decoded. */
+  transfers: Array<{ source: string; mint: string; destination: string; authority: string; amount: bigint; decimals: number }>;
+  /** Instructions that are neither a memo nor a transferChecked (a payment should have none). */
+  other: number;
+}
+
+/** Decode a vault transaction's instructions, or null if there is none at that index. */
+export async function vaultTxOf(s: SquadsState, index: bigint): Promise<VaultTxContents | null> {
   const conn = await connection();
-  const multisigPda = new PublicKey(s.multisig);
-  const [pda] = multisig.getTransactionPda({ multisigPda, index });
+  const [pda] = multisig.getTransactionPda({ multisigPda: new PublicKey(s.multisig), index });
   let tx: multisig.accounts.VaultTransaction;
   try {
     tx = await multisig.accounts.VaultTransaction.fromAccountAddress(conn, pda);
   } catch {
     return null;
   }
+  const keys = tx.message.accountKeys;
+  const out: VaultTxContents = { memo: null, transfers: [], other: 0 };
   for (const ix of tx.message.instructions) {
-    if (tx.message.accountKeys[ix.programIdIndex]?.equals(MEMO_PROGRAM_ID)) return Buffer.from(ix.data).toString("utf8");
+    const prog = keys[ix.programIdIndex];
+    const data = Buffer.from(ix.data);
+    const acc = [...ix.accountIndexes].map((i) => keys[i]?.toBase58() ?? "?");
+    if (prog?.equals(MEMO_PROGRAM_ID)) out.memo = data.toString("utf8");
+    // SPL Token instruction 12 = TransferChecked: u64 amount, u8 decimals; accounts source, mint, destination, authority.
+    else if (prog?.equals(TOKEN_PROGRAM_ID) && data[0] === 12 && data.length >= 10)
+      out.transfers.push({ source: acc[0], mint: acc[1], destination: acc[2], authority: acc[3], amount: data.readBigUInt64LE(1), decimals: data[9] });
+    else out.other++;
   }
-  return null;
+  return out;
+}
+
+/** The SPL memo inside a vault transaction, or null (config transaction, closed, or no memo). */
+export async function memoOf(s: SquadsState, index: bigint): Promise<string | null> {
+  return (await vaultTxOf(s, index))?.memo ?? null;
 }
 
 export function loadOrCreateKey(name: string): Keypair {
@@ -113,8 +134,9 @@ export const keys = () => ({
   payee: loadOrCreateKey("mm-payee-devnet"),
 });
 
-export function loadState(): SquadsState | null {
-  return existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : null;
+export function loadState(dir?: string): SquadsState | null {
+  const p = dir ? join(dir, "squads-devnet.json") : STATE;
+  return existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null;
 }
 
 export const explorer = (kind: "tx" | "address", id: string) => `https://explorer.solana.com/${kind}/${id}?cluster=devnet`;
