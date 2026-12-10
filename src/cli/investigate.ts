@@ -24,10 +24,11 @@ let done = 0;
 for (const inc of incidents) {
   if (done >= max) break;
   const prev = loadInvestigation(m, inc);
-  if (prev && !args.includes("--force") && !prev.error) {
+  if (prev && !args.includes("--force") && !prev.error && prev.incident.end === inc.end) {
     console.log(`- ${inc.venue} ${inc.start} (${inc.minutes} min): already ${prev.finding?.classification}, skipping`);
     continue;
   }
+  if (prev && !prev.error && prev.incident.end !== inc.end) console.log(`  (the incident ran on past ${prev.incident.end}; re-investigating the whole run)`);
   console.log(`- ${inc.venue} ${inc.start} (${inc.minutes} min): investigating…`);
   const inv = await investigate(m, inc);
   done++;
