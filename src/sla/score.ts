@@ -1,0 +1,206 @@
+/**
+ * The SLA rule engine. Pure functions only: samples and a mandate in, slot
+ * statuses, outages, uptime and payout out. No LLM ever touches these numbers.
+ */
+import type { Mandate, Outage, Payout, PeriodScore, Sample, SlotResult, SlotStatus, VenueObligation, VenueScore } from "./types.ts";
+
+const MIN = 60_000;
+
+export function slotStart(t: number, intervalMin: number): number {
+  return Math.floor(t / (intervalMin * MIN)) * intervalMin * MIN;
+}
+
+/** All slot starts in [start, end). */
+export function slotGrid(start: number, end: number, intervalMin: number): number[] {
+  const step = intervalMin * MIN;
+  const out: number[] = [];
+  for (let s = Math.ceil(start / step) * step; s < end; s += step) out.push(s);
+  return out;
+}
+
+export interface MarketContext {
+  /** Absolute % move of SOL or BTC over the hour ending at time t, whichever is larger. Null if unknown. */
+  marketMove1h(t: number): number | null;
+}
+
+/** Classify a single sample against a venue's obligations. */
+export function classify(
+  s: Sample | undefined,
+  ob: VenueObligation,
+  m: Pick<Mandate, "freshness_max_min" | "excuses">,
+  slotT: number,
+  ctx?: MarketContext,
+): { status: SlotStatus; reasons: string[] } {
+  if (!s) return { status: "no_data", reasons: ["no sample"] };
+  const sampledAt = Date.parse(s.sampled_at);
+  if (s.last_fetch_at) {
+    const ageMin = (sampledAt - Date.parse(s.last_fetch_at)) / MIN;
+    if (ageMin > m.freshness_max_min) return { status: "no_data", reasons: [`data ${Math.round(ageMin)} min old`] };
+  }
+  if (s.is_stale) {
+    return m.excuses.stale_is_excused
+      ? { status: "excused", reasons: ["venue marked stale by CoinGecko"] }
+      : { status: "no_data", reasons: ["venue marked stale by CoinGecko"] };
+  }
+  if (s.spread_pct === null || s.depth_up_usd === null || s.depth_down_usd === null) {
+    return { status: "no_data", reasons: ["spread or depth not reported"] };
+  }
+  const reasons: string[] = [];
+  const maxSpreadPct = ob.max_spread_bps / 100;
+  if (s.spread_pct > maxSpreadPct) reasons.push(`spread ${fmtPct(s.spread_pct)} > ${fmtPct(maxSpreadPct)}`);
+  if (s.depth_up_usd < ob.min_depth_2pct_usd) reasons.push(`depth +2% ${fmtUsd(s.depth_up_usd)} < ${fmtUsd(ob.min_depth_2pct_usd)}`);
+  if (s.depth_down_usd < ob.min_depth_2pct_usd) reasons.push(`depth -2% ${fmtUsd(s.depth_down_usd)} < ${fmtUsd(ob.min_depth_2pct_usd)}`);
+  if (!reasons.length) return { status: "ok", reasons: [] };
+  const lim = m.excuses.market_move_pct_1h;
+  const move = ctx?.marketMove1h(slotT);
+  if (lim !== undefined && move !== null && move !== undefined && move >= lim) {
+    return { status: "excused", reasons: [...reasons, `excused: market moved ${move.toFixed(1)}% in 1h (limit ${lim}%)`] };
+  }
+  return { status: "breach", reasons };
+}
+
+/** Maximal runs of breach slots. no_data slots inside a run neither break it nor add time. ok/excused end it. */
+export function findOutages(venue: string, slots: SlotResult[], intervalMin: number): Outage[] {
+  const out: Outage[] = [];
+  let cur: { start: number; last: number; n: number } | null = null;
+  const close = () => {
+    if (cur) out.push({ venue, start: iso(cur.start), end: iso(cur.last + intervalMin * MIN), minutes: cur.n * intervalMin, slots: cur.n });
+    cur = null;
+  };
+  for (const s of slots) {
+    const t = Date.parse(s.slot);
+    if (s.status === "breach") {
+      if (cur) { cur.last = t; cur.n++; } else cur = { start: t, last: t, n: 1 };
+    } else if (s.status !== "no_data") close();
+  }
+  close();
+  return out;
+}
+
+export function median(xs: number[]): number | null {
+  if (!xs.length) return null;
+  const a = [...xs].sort((x, y) => x - y);
+  const mid = a.length >> 1;
+  return a.length % 2 ? a[mid] : (a[mid - 1] + a[mid]) / 2;
+}
+
+export function scoreVenue(ob: VenueObligation, samples: Sample[], m: Mandate, start: number, end: number, ctx?: MarketContext): VenueScore {
+  // Latest sample per slot.
+  const bySlot = new Map<number, Sample>();
+  for (const s of samples) {
+    const t = Date.parse(s.sampled_at);
+    if (t < start || t >= end) continue;
+    const k = slotStart(t, m.sample_interval_min);
+    const prev = bySlot.get(k);
+    if (!prev || Date.parse(prev.sampled_at) <= t) bySlot.set(k, s);
+  }
+  const slots: SlotResult[] = slotGrid(start, end, m.sample_interval_min).map((t) => {
+    const sample = bySlot.get(t);
+    const c = classify(sample, ob, m, t, ctx);
+    return { slot: iso(t), status: c.status, reasons: c.reasons, sample };
+  });
+  const counts: Record<SlotStatus, number> = { ok: 0, breach: 0, excused: 0, no_data: 0 };
+  for (const s of slots) counts[s.status]++;
+  const scored = counts.ok + counts.breach;
+  const outages = findOutages(ob.venue, slots, m.sample_interval_min);
+  const live = slots.filter((s) => s.sample && s.status !== "no_data").map((s) => s.sample!);
+  const medVol = median(live.map((s) => s.volume_usd ?? 0));
+  const medDepth = median(live.map((s) => Math.min(s.depth_up_usd ?? 0, s.depth_down_usd ?? 0)));
+  return {
+    venue: ob.venue,
+    weight: ob.weight ?? 1,
+    slots,
+    counts,
+    uptime: scored ? counts.ok / scored : null,
+    coverage: slots.length ? (counts.ok + counts.breach + counts.excused) / slots.length : 0,
+    outages,
+    longest_outage_min: Math.max(0, ...outages.map((o) => o.minutes)),
+    median_spread_pct: median(live.map((s) => s.spread_pct ?? 0)),
+    median_min_depth_usd: medDepth,
+    wash_flag: isWashLike(medVol, medDepth, m.wash_ratio),
+  };
+}
+
+/** 24h volume more than `ratio` times the thinner ±2% side suggests volume the book could not have carried. */
+export function isWashLike(volume: number | null, minDepth: number | null, ratio = 100): boolean {
+  if (volume === null || minDepth === null || volume < 10_000) return false;
+  return minDepth <= 0 ? true : volume / minDepth > ratio;
+}
+
+/** Linear payout curve: 0 at or below zero_at, 1 at or above full_at. */
+export function payoutFraction(uptime: number, fullAt: number, zeroAt: number): number {
+  if (!(fullAt > zeroAt)) throw new Error("payout.full_at must be greater than payout.zero_at");
+  if (uptime >= fullAt) return 1;
+  if (uptime <= zeroAt) return 0;
+  return (uptime - zeroAt) / (fullAt - zeroAt);
+}
+
+export const toMicro = (usdc: number) => BigInt(Math.round(usdc * 1_000_000));
+export const fromMicro = (m: bigint) => Number(m) / 1_000_000;
+
+export function computePayout(m: Mandate, uptime: number | null, coverage: number, longOutages: Outage[]): Payout {
+  const p = m.payout;
+  const retainer = toMicro(p.retainer_usdc);
+  const lines: string[] = [];
+  let fraction: number;
+  let basis: Payout["basis"] = "uptime";
+  if (uptime === null || coverage < p.min_coverage) {
+    basis = "insufficient_evidence";
+    fraction = p.default_fraction;
+    lines.push(`Evidence coverage ${fmtPct(coverage * 100)} is below the ${fmtPct(p.min_coverage * 100)} minimum, so the contract default of ${fmtPct(p.default_fraction * 100)} applies.`);
+  } else {
+    fraction = payoutFraction(uptime, p.full_at, p.zero_at);
+    lines.push(`Blended uptime ${fmtPct(uptime * 100)} on a curve of 0% pay at ${fmtPct(p.zero_at * 100)} to full pay at ${fmtPct(p.full_at * 100)} gives ${fmtPct(fraction * 100)}.`);
+    const pen = (p.outage_penalty ?? 0) * longOutages.length;
+    if (pen > 0) {
+      lines.push(`${longOutages.length} outage(s) longer than ${m.max_outage_min} min cost ${fmtPct(pen * 100)}.`);
+      fraction = Math.max(0, fraction - pen);
+    }
+  }
+  fraction = Math.min(1, Math.max(0, fraction));
+  // Round DOWN to the micro-USDC; never pay more than the retainer.
+  const payable = (retainer * BigInt(Math.floor(fraction * 1_000_000))) / 1_000_000n;
+  return { retainer_usdc: p.retainer_usdc, fraction, payable_micro: payable, withheld_micro: retainer - payable, basis, lines };
+}
+
+export function scorePeriod(m: Mandate, samplesByVenue: Map<string, Sample[]>, start: number, end: number, ctx?: MarketContext): PeriodScore {
+  const venues = m.venues.map((ob) => scoreVenue(ob, samplesByVenue.get(ob.venue) ?? [], m, start, end, ctx));
+  let wSum = 0, uSum = 0;
+  for (const v of venues) if (v.uptime !== null) { wSum += v.weight; uSum += v.weight * v.uptime; }
+  const uptime = wSum ? uSum / wSum : null;
+  const totalW = venues.reduce((a, v) => a + v.weight, 0);
+  const coverage = totalW ? venues.reduce((a, v) => a + v.weight * v.coverage, 0) / totalW : 0;
+  const outages_over_limit = venues.flatMap((v) => v.outages.filter((o) => o.minutes > m.max_outage_min));
+  return { mandate_id: m.id, start: iso(start), end: iso(end), venues, uptime, coverage, outages_over_limit, payout: computePayout(m, uptime, coverage, outages_over_limit) };
+}
+
+/** Breach runs long enough to hand to the investigator. */
+export function incidentsFrom(score: PeriodScore, minMinutes: number): Outage[] {
+  return score.venues.flatMap((v) => v.outages.filter((o) => o.minutes >= minMinutes));
+}
+
+/** Build a MarketContext from (time, price) series for SOL and BTC. */
+export function marketContextFrom(series: Record<string, Array<[number, number]>>): MarketContext {
+  const sorted = Object.values(series).map((s) => [...s].sort((a, b) => a[0] - b[0]));
+  const at = (s: Array<[number, number]>, t: number) => {
+    let best: [number, number] | undefined;
+    for (const p of s) { if (p[0] <= t) best = p; else break; }
+    return best && t - best[0] <= 15 * MIN ? best[1] : null;
+  };
+  return {
+    marketMove1h(t) {
+      let worst: number | null = null;
+      for (const s of sorted) {
+        const a = at(s, t - 60 * MIN), b = at(s, t);
+        if (a === null || b === null) continue;
+        const mv = Math.abs((b - a) / a) * 100;
+        worst = worst === null ? mv : Math.max(worst, mv);
+      }
+      return worst;
+    },
+  };
+}
+
+export const iso = (t: number) => new Date(t).toISOString();
+export const fmtPct = (x: number) => `${x.toFixed(x < 1 ? 2 : x < 10 ? 2 : 1)}%`;
+export const fmtUsd = (x: number) => `$${Math.round(x).toLocaleString("en-US")}`;

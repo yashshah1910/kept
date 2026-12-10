@@ -1,0 +1,179 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  classify, computePayout, findOutages, isWashLike, marketContextFrom, payoutFraction, scorePeriod, scoreVenue, slotGrid, incidentsFrom, fromMicro,
+} from "../src/sla/score.ts";
+import type { Mandate, Sample, SlotResult } from "../src/sla/types.ts";
+import { normalizeTickers } from "../src/collector/normalize.ts";
+
+const T0 = Date.parse("2026-12-10T00:00:00Z");
+const MIN = 60_000;
+
+const mandate = (over: Partial<Mandate> = {}): Mandate => ({
+  id: "t", name: "test", illustrative: true, coin_id: "kamino", symbol: "KMNO", mint: "x",
+  sample_interval_min: 5,
+  venues: [{ venue: "binance:KMNO/USDT", max_spread_bps: 50, min_depth_2pct_usd: 25_000 }],
+  uptime_target: 0.95, max_outage_min: 60, freshness_max_min: 30, incident_min_minutes: 30,
+  excuses: { market_move_pct_1h: 5, stale_is_excused: false },
+  payout: { retainer_usdc: 10_000, full_at: 0.95, zero_at: 0.8, outage_penalty: 0.05, min_coverage: 0.9, default_fraction: 0.5 },
+  ...over,
+});
+const ob = mandate().venues[0];
+
+const sample = (minute: number, over: Partial<Sample> = {}): Sample => {
+  const at = new Date(T0 + minute * MIN + 20_000).toISOString();
+  return { venue: ob.venue, sampled_at: at, spread_pct: 0.1, depth_up_usd: 50_000, depth_down_usd: 50_000, volume_usd: 1e6, is_stale: false, last_fetch_at: at, ...over };
+};
+
+test("payout curve: 0 below floor, full above target, linear between", () => {
+  assert.equal(payoutFraction(0.99, 0.95, 0.8), 1);
+  assert.equal(payoutFraction(0.95, 0.95, 0.8), 1);
+  assert.equal(payoutFraction(0.8, 0.95, 0.8), 0);
+  assert.equal(payoutFraction(0.5, 0.95, 0.8), 0);
+  assert.ok(Math.abs(payoutFraction(0.875, 0.95, 0.8) - 0.5) < 1e-12);
+  assert.throws(() => payoutFraction(0.9, 0.8, 0.9));
+});
+
+test("classify: compliant sample is ok", () => {
+  assert.deepEqual(classify(sample(0), ob, mandate(), T0), { status: "ok", reasons: [] });
+});
+
+test("classify: spread and each depth side breach separately", () => {
+  const r = classify(sample(0, { spread_pct: 1.94, depth_up_usd: 1, depth_down_usd: 3 }), ob, mandate(), T0);
+  assert.equal(r.status, "breach");
+  assert.equal(r.reasons.length, 3);
+  assert.match(r.reasons[0], /spread 1\.94% > 0\.50%/);
+  assert.equal(classify(sample(0, { depth_down_usd: 24_999 }), ob, mandate(), T0).status, "breach");
+  assert.equal(classify(sample(0, { depth_up_usd: 25_000, depth_down_usd: 25_000, spread_pct: 0.5 }), ob, mandate(), T0).status, "ok", "limits are inclusive");
+});
+
+test("classify: stale, old or missing data is never a breach", () => {
+  assert.equal(classify(undefined, ob, mandate(), T0).status, "no_data");
+  assert.equal(classify(sample(0, { is_stale: true, spread_pct: 9 }), ob, mandate(), T0).status, "no_data");
+  assert.equal(classify(sample(0, { is_stale: true }), ob, mandate({ excuses: { stale_is_excused: true } }), T0).status, "excused");
+  const old = sample(60, { last_fetch_at: new Date(T0).toISOString(), spread_pct: 9 });
+  assert.equal(classify(old, ob, mandate(), T0).status, "no_data");
+  assert.equal(classify(sample(0, { depth_up_usd: null }), ob, mandate(), T0).status, "no_data");
+});
+
+test("classify: a breach during a market-wide move is excused", () => {
+  const ctx = { marketMove1h: () => 6.2 };
+  const r = classify(sample(0, { spread_pct: 2 }), ob, mandate(), T0, ctx);
+  assert.equal(r.status, "excused");
+  assert.match(r.reasons.at(-1)!, /market moved 6\.2%/);
+  assert.equal(classify(sample(0, { spread_pct: 2 }), ob, mandate(), T0, { marketMove1h: () => 4.9 }).status, "breach");
+  assert.equal(classify(sample(0, { spread_pct: 2 }), ob, mandate(), T0, { marketMove1h: () => null }).status, "breach");
+});
+
+test("slot grid covers [start, end) on interval boundaries", () => {
+  const g = slotGrid(T0, T0 + 60 * MIN, 5);
+  assert.equal(g.length, 12);
+  assert.equal(g[0], T0);
+  assert.equal(slotGrid(T0 + 2 * MIN, T0 + 10 * MIN, 5).length, 1);
+});
+
+test("outages: consecutive breaches join, no_data bridges without adding time, ok ends", () => {
+  const mk = (st: SlotResult["status"][]): SlotResult[] => st.map((status, i) => ({ slot: new Date(T0 + i * 5 * MIN).toISOString(), status, reasons: [] }));
+  const o = findOutages("v", mk(["ok", "breach", "breach", "no_data", "breach", "ok", "breach", "excused", "breach"]), 5);
+  assert.equal(o.length, 3);
+  assert.deepEqual(o.map((x) => x.minutes), [15, 5, 5]);
+  assert.equal(o[0].start, new Date(T0 + 5 * MIN).toISOString());
+  assert.equal(o[0].end, new Date(T0 + 25 * MIN).toISOString());
+  assert.equal(findOutages("v", mk(["breach", "breach"]), 5)[0].minutes, 10, "open run at period end is closed");
+});
+
+test("scoreVenue: uptime excludes no_data and excused; coverage counts them", () => {
+  const samples: Sample[] = [];
+  for (let i = 0; i < 12; i++) {
+    if (i === 3) continue; // collector gap
+    samples.push(sample(i * 5, i >= 8 ? { spread_pct: 1.5 } : {}));
+  }
+  const v = scoreVenue(ob, samples, mandate(), T0, T0 + 60 * MIN);
+  assert.deepEqual(v.counts, { ok: 7, breach: 4, excused: 0, no_data: 1 });
+  assert.equal(v.uptime, 7 / 11);
+  assert.equal(v.coverage, 11 / 12);
+  assert.equal(v.longest_outage_min, 20);
+});
+
+test("scoreVenue: the latest sample in a slot wins; samples outside the window are ignored", () => {
+  const s = [sample(0, { spread_pct: 3 }), sample(2, {}), sample(-5, { spread_pct: 3 }), sample(60, { spread_pct: 3 })];
+  const v = scoreVenue(ob, s, mandate(), T0, T0 + 5 * MIN);
+  assert.equal(v.slots.length, 1);
+  assert.equal(v.slots[0].status, "ok");
+});
+
+test("payout: rounds down to the micro-USDC and never exceeds the retainer", () => {
+  const m = mandate({ payout: { ...mandate().payout, retainer_usdc: 1000.01 } });
+  const p = computePayout(m, 0.9, 1, []);
+  // fraction = 0.1/0.15 = 0.666666...; floor(0.666666*1e6)=666666 → 1000.01*0.666666 = 666.672666...
+  assert.equal(p.payable_micro, 666_672_666n);
+  assert.equal(p.payable_micro + p.withheld_micro, 1_000_010_000n);
+  const full = computePayout(m, 1, 1, []);
+  assert.equal(full.payable_micro, 1_000_010_000n);
+  assert.equal(full.withheld_micro, 0n);
+});
+
+test("payout: long outages are penalised, floored at zero", () => {
+  const out = { venue: "v", start: "", end: "", minutes: 90, slots: 18 };
+  const p = computePayout(mandate(), 0.97, 1, [out, out]);
+  assert.equal(fromMicro(p.payable_micro), 9000);
+  const z = computePayout(mandate({ payout: { ...mandate().payout, outage_penalty: 0.6 } }), 0.97, 1, [out, out]);
+  assert.equal(z.payable_micro, 0n);
+});
+
+test("payout: thin evidence pays the contract default and says so", () => {
+  const p = computePayout(mandate(), 0.99, 0.5, []);
+  assert.equal(p.basis, "insufficient_evidence");
+  assert.equal(fromMicro(p.payable_micro), 5000);
+  assert.equal(computePayout(mandate(), null, 1, []).basis, "insufficient_evidence");
+});
+
+test("scorePeriod: weighted blend over venues with evidence; incidents need minimum length", () => {
+  const m = mandate({
+    venues: [
+      { venue: "a", max_spread_bps: 50, min_depth_2pct_usd: 1000, weight: 3 },
+      { venue: "b", max_spread_bps: 50, min_depth_2pct_usd: 1000, weight: 1 },
+      { venue: "c", max_spread_bps: 50, min_depth_2pct_usd: 1000, weight: 1 },
+    ],
+  });
+  const series = (v: string, bad: (i: number) => boolean) =>
+    Array.from({ length: 24 }, (_, i) => ({ ...sample(i * 5, bad(i) ? { spread_pct: 2 } : {}), venue: v }));
+  const map = new Map<string, Sample[]>([["a", series("a", () => false)], ["b", series("b", (i) => i < 12)]]);
+  const s = scorePeriod(m, map, T0, T0 + 120 * MIN);
+  assert.equal(s.uptime, (3 * 1 + 1 * 0.5) / 4, "venue c has no evidence and is left out of the blend");
+  assert.equal(s.coverage, (3 + 1 + 0) / 5);
+  assert.equal(s.payout.basis, "insufficient_evidence");
+  assert.equal(incidentsFrom(s, 30).length, 1);
+  assert.equal(incidentsFrom(s, 61).length, 0);
+});
+
+test("wash flag: big volume on a near-empty book", () => {
+  assert.equal(isWashLike(383_700, 1), true);
+  assert.equal(isWashLike(383_700, 0), true);
+  assert.equal(isWashLike(1_000_000, 132_000), false);
+  assert.equal(isWashLike(5_000, 1), false, "tiny volume is not flagged");
+  assert.equal(isWashLike(null, 1), false);
+});
+
+test("market context: largest 1h move of SOL or BTC", () => {
+  const ctx = marketContextFrom({
+    solana: [[T0, 100], [T0 + 60 * MIN, 93]],
+    bitcoin: [[T0, 100_000], [T0 + 60 * MIN, 101_000]],
+  });
+  assert.ok(Math.abs(ctx.marketMove1h(T0 + 60 * MIN)! - 7) < 1e-9);
+  assert.equal(ctx.marketMove1h(T0 + 30 * MIN), null, "no price an hour before");
+});
+
+test("normalize: venue ids for CEX and DEX tickers, duplicate pools get suffixes", () => {
+  const base = { last: 1, volume: 1, bid_ask_spread_percentage: 0.1, trust_score: null, timestamp: null, last_traded_at: null, last_fetch_at: null, is_anomaly: false, is_stale: false, trade_url: null };
+  const mint = "KMNO3NJSBXFCPJTVHZCXLW7RMTWTT4GVFE7SUUBO9SS";
+  const usdc = "EPJFWDD5AUFQSSQEM2QN1XZYBAPC8G4WEGGKZWYTDT1V";
+  const rows = normalizeTickers("KMNO", [
+    { ...base, base: mint, target: usdc, target_coin_id: "usd-coin", market: { name: "Orca", identifier: "orca" } },
+    { ...base, base: "KMNO", target: "USDT", market: { name: "Binance", identifier: "binance" } },
+    { ...base, base: mint, target: usdc, target_coin_id: "usd-coin", market: { name: "Orca", identifier: "orca" } },
+  ]);
+  assert.deepEqual(rows.map((r) => r.venue), ["orca:KMNO/USDC", "binance:KMNO/USDT", "orca:KMNO/USDC#2"]);
+  assert.deepEqual(rows.map((r) => r.is_dex), [1, 0, 1]);
+  assert.deepEqual(rows.map((r) => r.rank), [1, 2, 3]);
+});

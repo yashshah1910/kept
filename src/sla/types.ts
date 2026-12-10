@@ -1,0 +1,113 @@
+/** Contract terms for one market-making engagement. Loaded from config/mandates/*.yaml. */
+export interface VenueObligation {
+  /** Venue id as Kept stores it, e.g. "binance:KMNO/USDT" or "orca:KMNO/USDC". */
+  venue: string;
+  max_spread_bps: number;
+  /** Minimum cost to move price 2% in USD, required on BOTH sides (up and down). */
+  min_depth_2pct_usd: number;
+  /** Weight in the blended uptime. Default 1. */
+  weight?: number;
+}
+
+export interface Mandate {
+  id: string;
+  name: string;
+  /** Always true for the demo: illustrative terms applied to real venue data, not a real contract. */
+  illustrative: boolean;
+  coin_id: string;
+  symbol: string;
+  mint: string;
+  sample_interval_min: number;
+  venues: VenueObligation[];
+  uptime_target: number;
+  /** Longest single outage allowed, minutes. */
+  max_outage_min: number;
+  /** A sample older than this (sampled_at - last_fetch_at) is not evidence either way. */
+  freshness_max_min: number;
+  /** Breaches lasting at least this long open an incident for the investigator. */
+  incident_min_minutes: number;
+  excuses: {
+    /** Excuse a slot when SOL or BTC moved at least this much (abs %) over the previous hour. */
+    market_move_pct_1h?: number;
+    /** Treat CoinGecko is_stale venue data as excused (true) or as missing evidence (false). */
+    stale_is_excused?: boolean;
+  };
+  payout: {
+    retainer_usdc: number;
+    /** Uptime at or above which the full retainer is payable. */
+    full_at: number;
+    /** Uptime at or below which nothing is payable. Linear in between. */
+    zero_at: number;
+    /** Fraction of the retainer deducted per outage longer than max_outage_min. */
+    outage_penalty?: number;
+    /** Below this evidence coverage the period pays default_fraction and is flagged. */
+    min_coverage: number;
+    default_fraction: number;
+  };
+  /** Volume-to-depth ratio above which a venue is flagged as wash-like. */
+  wash_ratio?: number;
+  loan?: { wallets: string[]; loaned_amount: number; floor_fraction: number; allowlist: string[] };
+  squads?: { cluster: "devnet"; multisig: string; vault_index: number; payee: string; usdc_mint: string };
+}
+
+/** One venue observation from one CoinGecko tickers response. */
+export interface Sample {
+  venue: string;
+  sampled_at: string; // ISO
+  spread_pct: number | null;
+  depth_up_usd: number | null;
+  depth_down_usd: number | null;
+  volume_usd: number | null;
+  is_stale: boolean;
+  last_fetch_at: string | null;
+  fetch_id?: number;
+}
+
+export type SlotStatus = "ok" | "breach" | "excused" | "no_data";
+
+export interface SlotResult {
+  slot: string; // ISO start of slot
+  status: SlotStatus;
+  /** Machine-readable reasons, e.g. "spread 1.94% > 0.50%", "depth_down $3 < $25,000". */
+  reasons: string[];
+  sample?: Sample;
+}
+
+export interface Outage { venue: string; start: string; end: string; minutes: number; slots: number }
+
+export interface VenueScore {
+  venue: string;
+  weight: number;
+  slots: SlotResult[];
+  counts: Record<SlotStatus, number>;
+  /** ok / (ok + breach). Null when nothing was scorable. */
+  uptime: number | null;
+  /** (ok + breach + excused) / all slots. */
+  coverage: number;
+  outages: Outage[];
+  longest_outage_min: number;
+  median_spread_pct: number | null;
+  median_min_depth_usd: number | null;
+  wash_flag: boolean;
+}
+
+export interface PeriodScore {
+  mandate_id: string;
+  start: string;
+  end: string;
+  venues: VenueScore[];
+  uptime: number | null;
+  coverage: number;
+  outages_over_limit: Outage[];
+  payout: Payout;
+}
+
+export interface Payout {
+  retainer_usdc: number;
+  fraction: number;
+  /** Integer micro-USDC (6 decimals) to avoid float drift. */
+  payable_micro: bigint;
+  withheld_micro: bigint;
+  basis: "uptime" | "insufficient_evidence";
+  lines: string[];
+}
