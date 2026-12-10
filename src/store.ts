@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS fetches (
   fetched_at TEXT NOT NULL, status INTEGER, sha256 TEXT NOT NULL, raw_path TEXT NOT NULL, n INTEGER
 );
 CREATE INDEX IF NOT EXISTS fetches_kind ON fetches(kind, coin_id, fetched_at);
+CREATE INDEX IF NOT EXISTS fetches_run ON fetches(run_id, kind);
 CREATE TABLE IF NOT EXISTS tickers (
   fetch_id INTEGER NOT NULL, coin_id TEXT NOT NULL, sampled_at TEXT NOT NULL, venue TEXT NOT NULL,
   exchange TEXT NOT NULL, exchange_name TEXT, pair TEXT NOT NULL, is_dex INTEGER NOT NULL,

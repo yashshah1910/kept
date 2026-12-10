@@ -82,6 +82,9 @@ export interface Sample {
   is_dex?: boolean;
   /** 1-based position in CoinGecko's tickers list for that run (all pages), to find it in the raw response. */
   rank?: number;
+  /** For a venue pinned to a pool: the pool address and the pools fetch of the same run that identified it. */
+  pool?: string;
+  pool_fetch_id?: number;
 }
 
 export type SlotStatus = "ok" | "breach" | "excused" | "no_data";

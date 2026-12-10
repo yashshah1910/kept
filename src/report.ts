@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DATA_DIR } from "./env.ts";
 import { db } from "./store.ts";
-import { contextFromPrices, loadContextPrices, loadInventory, loadSamples, dataRange, monitorSlots } from "./sla/load.ts";
+import { contextFromPrices, loadContextPrices, loadInventory, loadSamples, dataRange, monitorFetches, type PricePoint } from "./sla/load.ts";
 import { scoreInventory, shortAddr, type InventoryScore } from "./sla/inventory.ts";
 import { incidentsFrom, scorePeriod, slotStart, fromMicro } from "./sla/score.ts";
 import type { Mandate, Outage, PeriodScore } from "./sla/types.ts";
@@ -22,11 +22,11 @@ export interface Report {
   evidence: Record<number, Evidence>;
   attribution: "Data provided by CoinGecko (coingecko.com)";
   /** Inputs besides the samples that the score depends on, so `npm run verify` can re-score the period. */
-  context?: { prices: Array<[string, string, number]>; monitor_slots: string[]; excused_slots: Record<string, string[]> };
+  context?: { prices: PricePoint[]; monitor_slots: string[]; excused_slots: Record<string, string[]> };
   /** Loan-wallet watch, when the mandate lists loan wallets. */
   inventory?: InventoryScore;
   /** Investigation verdicts applied to this report (settlement reports only). */
-  verdicts?: Array<{ venue: string; start: string; end: string; classification: string; applied: boolean; file: string; note?: string }>;
+  verdicts?: Array<{ venue: string; start: string; end: string; classification: string; applied: boolean; file: string; sha256?: string; note?: string }>;
   sha256?: string;
 }
 
@@ -77,10 +77,18 @@ export function currentPeriod(m: Mandate): { start: number; end: number; periodS
 export function buildReport(m: Mandate, start: number, end: number, excused?: Map<string, Set<string>>): Report {
   const samples = loadSamples(m, start, end);
   const prices = loadContextPrices(start, end);
-  const up = monitorSlots(m.coin_id, start, end, m.sample_interval_min);
+  const mon = monitorFetches(m.coin_id, start, end, m.sample_interval_min);
+  const up = new Set(mon.map((x) => x.slot));
   const score = scorePeriod(m, samples, start, end, contextFromPrices(prices), excused, up);
   const ids = new Set<number>();
-  for (const v of score.venues) for (const s of v.slots) if (s.sample?.fetch_id) ids.add(s.sample.fetch_id);
+  for (const v of score.venues)
+    for (const s of v.slots) {
+      if (s.sample?.fetch_id) ids.add(s.sample.fetch_id);
+      if (s.sample?.pool_fetch_id) ids.add(s.sample.pool_fetch_id);
+    }
+  // Every input to the score is cited: the collector's sampling slots and the SOL/BTC prices too.
+  for (const x of mon) ids.add(x.id);
+  for (const p of prices) if (p[3]) ids.add(p[3]);
   let inventory: InventoryScore | undefined;
   if (m.loan?.wallets?.length) {
     const inv = loadInventory(m, start, end);

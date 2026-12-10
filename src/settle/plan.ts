@@ -3,6 +3,7 @@
  * enforce the guardrails, and produce the exact amount and memo for the proposal.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { join, relative } from "node:path";
 import { DATA_DIR } from "../env.ts";
 import { buildReport, saveReport, type Report } from "../report.ts";
@@ -47,7 +48,10 @@ export function verdictOverrides(m: Mandate, items: VerdictInput[], corroborate?
       for (const s of outageSlots(inv.incident, m.sample_interval_min)) set.add(s);
       excused.set(incident.venue, set);
     }
-    applied.push({ venue: incident.venue, start: inv.incident.start, end: inv.incident.end, classification: c, applied: apply, file, ...(note ? { note } : {}) });
+    // The investigation file's hash pins the exact finding this verdict came from.
+    const p = investigationPath(m, incident);
+    const sha256 = existsSync(p) ? createHash("sha256").update(readFileSync(p)).digest("hex") : undefined;
+    applied.push({ venue: incident.venue, start: inv.incident.start, end: inv.incident.end, classification: c, applied: apply, file, ...(sha256 ? { sha256 } : {}), ...(note ? { note } : {}) });
   }
   return { excused, unresolved, applied };
 }
