@@ -34,3 +34,25 @@ test("notices are capped for chat limits and marked by level", () => {
   assert.ok(t.startsWith("🔴 T"));
   assert.ok(t.endsWith("…"));
 });
+
+test("a notice retry goes only to the chat that failed", async () => {
+  const { notify } = await import("../src/agent/notify.ts");
+  const saved = { fetch: globalThis.fetch, tg: process.env.TELEGRAM_BOT_TOKEN, chat: process.env.TELEGRAM_CHAT_ID, hook: process.env.KEPT_WEBHOOK_URL };
+  Object.assign(process.env, { TELEGRAM_BOT_TOKEN: "t", TELEGRAM_CHAT_ID: "c", KEPT_WEBHOOK_URL: "https://hook.invalid/x" });
+  const calls: string[] = [];
+  globalThis.fetch = (async (url: string) => {
+    calls.push(String(url).includes("telegram") ? "telegram" : "webhook");
+    return new Response("", { status: String(url).includes("telegram") ? 502 : 200 });
+  }) as typeof fetch;
+  try {
+    const n = { title: "t", body: "b", level: "info" as const };
+    assert.deepEqual(await notify(n, { log: false }), ["telegram"]);
+    calls.length = 0;
+    assert.deepEqual(await notify(n, { log: false, only: ["telegram"] }), ["telegram"]);
+    assert.deepEqual(calls, ["telegram"]);
+  } finally {
+    globalThis.fetch = saved.fetch;
+    for (const [k, v] of [["TELEGRAM_BOT_TOKEN", saved.tg], ["TELEGRAM_CHAT_ID", saved.chat], ["KEPT_WEBHOOK_URL", saved.hook]] as const)
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  }
+});

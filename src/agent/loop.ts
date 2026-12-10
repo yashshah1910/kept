@@ -34,7 +34,7 @@ const OFFSET_MS = 90_000;
 const BUDGET_PER_HOUR = Number(process.env.KEPT_MAX_INVESTIGATIONS_PER_HOUR ?? 4);
 const REGROW_MIN = 60;
 
-interface State { sent: Record<string, string>; investigations: string[]; authBackoffUntil?: string; retries?: Record<string, number> }
+interface State { sent: Record<string, string>; investigations: string[]; authBackoffUntil?: string; retries?: Record<string, { attempt: number; channels: string[] }> }
 
 const MAX_DELIVERY_ATTEMPTS = 6;
 
@@ -70,10 +70,12 @@ const isAuthError = (e?: string) => !!e && /authentication|api[_ ]?key|401|unaut
 async function send(state: State, key: string, n: Notice) {
   if (state.sent[key]) return;
   state.retries ??= {};
-  const attempt = (state.retries[key] ?? 0) + 1;
-  const failures = await notify(n, { log: attempt === 1 });
+  const prev = state.retries[key];
+  const attempt = (prev?.attempt ?? 0) + 1;
+  // A retry goes only to the channels that failed, so a chat that got it once doesn't get it twice.
+  const failures = await notify(n, { log: !prev, ...(prev ? { only: prev.channels } : {}) });
   if (failures.length && attempt < MAX_DELIVERY_ATTEMPTS) {
-    state.retries[key] = attempt;
+    state.retries[key] = { attempt, channels: failures };
     log(`notice ${key}: delivery failed (${failures.join(", ")}), attempt ${attempt} of ${MAX_DELIVERY_ATTEMPTS}; will retry`);
   } else {
     state.sent[key] = new Date().toISOString();

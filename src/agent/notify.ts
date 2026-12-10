@@ -22,7 +22,8 @@ export function format(n: Notice, max = 1900): string {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
-export async function notify(n: Notice, opts: { log?: boolean } = {}): Promise<string[]> {
+/** Send to the log file and the configured chats. Returns the channels that failed ("telegram", "webhook"). `only` limits a retry to those. */
+export async function notify(n: Notice, opts: { log?: boolean; only?: string[] } = {}): Promise<string[]> {
   const text = format(n);
   if (opts.log !== false) {
     mkdirSync(DATA_DIR, { recursive: true });
@@ -30,26 +31,27 @@ export async function notify(n: Notice, opts: { log?: boolean } = {}): Promise<s
   }
   const failures: string[] = [];
   const tg = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
-  if (tg && chat) {
+  const want = (c: string) => !opts.only || opts.only.includes(c);
+  if (tg && chat && want("telegram")) {
     try {
       const r = await fetch(`https://api.telegram.org/bot${tg}/sendMessage`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }),
       });
-      if (!r.ok) failures.push(`telegram HTTP ${r.status}`);
-    } catch (e) {
-      failures.push(`telegram ${(e as Error).name}`);
+      if (!r.ok) failures.push("telegram");
+    } catch {
+      failures.push("telegram");
     }
   }
   const hook = process.env.KEPT_WEBHOOK_URL;
-  if (hook) {
+  if (hook && want("webhook")) {
     try {
       // Discord reads `content`, Slack reads `text`; each ignores the other.
       const r = await fetch(hook, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ content: text, text }) });
-      if (!r.ok) failures.push(`webhook HTTP ${r.status}`);
-    } catch (e) {
-      failures.push(`webhook ${(e as Error).name}`);
+      if (!r.ok) failures.push("webhook");
+    } catch {
+      failures.push("webhook");
     }
   }
   return failures;
