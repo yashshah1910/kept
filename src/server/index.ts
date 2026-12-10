@@ -117,6 +117,11 @@ function overview(id: string, asked: "current" | "closed" | "auto" = "auto") {
   // What would block settling this period now, by the rule settlement and verify share.
   const retainerMicro = base.score.payout.payable_micro + base.score.payout.withheld_micro;
   const guardrails = requiredApprovals(m, final, unresolved.length, reclassShift(base.score.payout.payable_micro, final.score.payout.payable_micro, retainerMicro));
+  // The open period is scored from the first sample; at close it is scored over the whole period. If Kept
+  // started collecting partway through, say now that it will close as thin evidence.
+  const fullCoverageCap = (cur.periodEnd - start) / (cur.periodEnd - cur.periodStart);
+  if (view === "current" && fullCoverageCap < m.payout.min_coverage && !guardrails.some((g) => g.flag === "--accept-thin-evidence"))
+    guardrails.push({ flag: "--accept-thin-evidence", reason: `Kept began collecting partway through this period, so at most ${Math.round(fullCoverageCap * 100)}% of it can be covered: it will close as thin evidence, and a human must pass --accept-thin-evidence.` });
   const ledgerP = join(DATA_DIR, "settlements", `${m.id}.json`);
   return {
     mandate: m,
