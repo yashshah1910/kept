@@ -22,7 +22,7 @@
  * Exit code 0 only if every check passes.
  */
 import "../env.ts";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join, resolve, relative } from "node:path";
 import { gunzipSync } from "node:zlib";
@@ -31,6 +31,7 @@ import { canonical, hashReport, type Report } from "../report.ts";
 import { fromMicro, outageSlots, scorePeriod } from "../sla/score.ts";
 import { loadMandate } from "../sla/mandate.ts";
 import { matchPools, normalizeTickers } from "../collector/normalize.ts";
+import { BASELINE_HOURS, decide, exchangeOf, windowsFromResponses, type TickersResponse } from "../settle/corroborate.ts";
 import { contextFromPrices } from "../sla/load.ts";
 import type { Sample } from "../sla/types.ts";
 
@@ -54,6 +55,7 @@ const ok = (cond: boolean, msg: string) => {
 };
 
 console.log(`Report ${r.mandate?.id} ${r.period?.start} → ${r.period?.end}`);
+if ((r.version ?? 1) < 2) console.log("       (format version 1: made before every input was cited, so some checks below will fail)");
 
 // 1. Report hash.
 const recomputed = hashReport(JSON.parse(raw, (_k, v) => v));
@@ -78,6 +80,30 @@ const retainer = BigInt(Math.round(p.retainer_usdc * 1e6));
 const expected = (retainer * BigInt(Math.floor(p.fraction * 1_000_000))) / 1_000_000n;
 ok(BigInt(p.payable_micro as unknown as string) === expected, `payable ${fromMicro(BigInt(p.payable_micro as unknown as string)).toFixed(6)} USDC = floor(retainer × ${(p.fraction * 100).toFixed(4)}%)`);
 
+/** Raw files stored for a coin folder (or "_") whose fetch time is inside [from, to), from the file names. */
+function rawFilesOnDisk(coinDir: string, kind: RegExp, from: number, to: number): string[] {
+  const out: string[] = [];
+  for (let d = Date.parse(new Date(from).toISOString().slice(0, 10)); d < to; d += 86_400_000) {
+    const day = new Date(d).toISOString().slice(0, 10);
+    const dir = join(BASE, "raw", day, coinDir);
+    if (!existsSync(dir)) continue;
+    for (const f of readdirSync(dir)) {
+      const m = /^(\d\d)(\d\d)(\d\d)-/.exec(f);
+      if (!m || !kind.test(f)) continue;
+      const t = Date.parse(`${day}T${m[1]}:${m[2]}:${m[3]}Z`);
+      // File names keep whole seconds; leave a one-second margin at both ends rather than guess.
+      if (t >= from && t + 1000 <= to) out.push(join("raw", day, coinDir, f));
+    }
+  }
+  return out;
+}
+function otherCoinDirs(): string[] {
+  const s = new Set<string>();
+  const root = join(BASE, "raw");
+  if (existsSync(root)) for (const day of readdirSync(root)) for (const c of readdirSync(join(root, day))) if (c !== "_" && c !== r.mandate.coin_id) s.add(c);
+  return [...s];
+}
+
 // 3a. The mandate is the contract on file.
 const mandateFile = join(ROOT, "config", "mandates", `${r.mandate.id}.yaml`);
 if (existsSync(mandateFile)) {
@@ -100,6 +126,8 @@ const bare = (v: string) => v.replace(/#\d+$/, "");
 const tickersOf = (url: string) => new RegExp(`/coins/${r.mandate.coin_id}/tickers`).test(url);
 let checked = 0;
 const bad: string[] = [];
+const seenSlot = new Set<string>();
+const slotOf = (iso: string) => Math.floor(Date.parse(iso) / (r.mandate.sample_interval_min * 60_000));
 const samplesByVenue = new Map<string, Sample[]>();
 for (const v of r.score.venues) {
   const ob = r.mandate.venues.find((o) => o.venue === v.venue);
@@ -117,6 +145,10 @@ for (const v of r.score.venues) {
     if (!t) { bad.push(`${where}: no ticker #${smp.rank} in fetch ${smp.fetch_id}`); continue; }
     const id = normalizeTickers(r.mandate.symbol, [t])[0];
     if (bare(id.venue) !== bare(v.venue)) { bad.push(`${where}: ticker #${smp.rank} is ${id.venue}, not this venue`); continue; }
+    if (smp.sampled_at !== e.fetched_at) { bad.push(`${where}: sampled_at is not the cited response's fetch time ${e.fetched_at}`); continue; }
+    if (seenSlot.has(`${v.venue}|${sl.slot}`)) { bad.push(`${where}: a second sample in the same slot`); continue; }
+    seenSlot.add(`${v.venue}|${sl.slot}`);
+    if ((smp.last_fetch_at ?? null) !== (t.last_fetch_at ?? null)) { bad.push(`${where}: last_fetch_at differs from the ticker's`); continue; }
     if (!same(smp.spread_pct, t.bid_ask_spread_percentage) || !same(smp.depth_up_usd, t.cost_to_move_up_usd) || !same(smp.depth_down_usd, t.cost_to_move_down_usd) || !same(smp.volume_usd, t.converted_volume?.usd) || !!smp.is_stale !== !!t.is_stale) {
       bad.push(`${where}: values differ from ticker #${smp.rank} of fetch ${smp.fetch_id}`);
       continue;
@@ -124,8 +156,9 @@ for (const v of r.score.venues) {
     if (ob?.pool) {
       // The pin, by the collector's own rule (same DEX and quote, 24h volume within 1.5x), against the same run's pools response.
       const pe = smp.pool_fetch_id ? r.evidence?.[smp.pool_fetch_id] : undefined;
-      const pj = pe && /\/pools/.test(pe.url) ? rawJson(smp.pool_fetch_id!) : null;
-      if (!pj) { bad.push(`${where}: no cited pools response for the pinned pool`); continue; }
+      // That pools response is this token's (by mint) and from the same run (same slot).
+      const pj = pe && /\/pools/.test(pe.url) && pe.url.includes(r.mandate.mint) && slotOf(pe.fetched_at) === slotOf(smp.sampled_at) ? rawJson(smp.pool_fetch_id!) : null;
+      if (!pj) { bad.push(`${where}: no cited pools response of this token from the same run`); continue; }
       const p = (pj.data ?? []).find((x: any) => (x.attributes?.address ?? x.id) === ob.pool);
       const row = p && { pool: ob.pool, dex: p.relationships?.dex?.data?.id ?? null, name: p.attributes?.name ?? null, volume_h24_usd: p.attributes?.volume_usd?.h24 == null ? null : Number(p.attributes.volume_usd.h24) };
       const matches = !!row && matchPools([id], [row]).get(id.venue) === ob.pool;
@@ -151,26 +184,56 @@ if (r.context) {
   const dropped = [...whole].filter((t) => t >= pStart && t < pEnd && !claimed.has(t));
   ok(unbacked.length === 0 && dropped.length === 0, `${r.context.monitor_slots.length - unbacked.length} of ${r.context.monitor_slots.length} sampling slots are backed by a cited tickers response${dropped.length ? `, and ${dropped.length} cited responses are missing from them` : ", and none is left out"}`);
 
-  const wrongPrice = r.context.prices.filter(([coin, , usd, fid]) => !fid || !r.evidence?.[fid] || !same(rawJson(fid)?.[coin]?.usd, usd)).length;
-  ok(wrongPrice === 0, `${r.context.prices.length - wrongPrice} of ${r.context.prices.length} SOL/BTC prices match their cited /simple/price response`);
+  const wrongPrice = r.context.prices.filter(([coin, at, usd, fid]) => !fid || !r.evidence?.[fid] || !["solana", "bitcoin"].includes(coin) || at !== r.evidence[fid].fetched_at || !same(rawJson(fid)?.[coin]?.usd, usd)).length;
+  const citedPrices = new Set(r.context.prices.map((p) => p[3] && r.evidence?.[p[3]]?.raw_path));
+  const priceFrom = pStart - 2 * 3600_000;
+  const uncitedPrices = rawFilesOnDisk("_", /-simple_price\.json\.gz$/, priceFrom, pEnd).filter((f) => !citedPrices.has(f));
+  ok(wrongPrice === 0 && uncitedPrices.length === 0, `${r.context.prices.length - wrongPrice} of ${r.context.prices.length} SOL/BTC prices match their cited /simple/price response (time and value)${uncitedPrices.length ? `; ${uncitedPrices.length} stored price responses in the window are not cited` : "; every stored price response in the window is cited"}`);
+
+  // Completeness: every tickers response of this token stored for the period is cited (none dropped to hide a bad run).
+  const cited = new Set(Object.values(r.evidence ?? {}).map((e) => e.raw_path));
+  const uncited = rawFilesOnDisk(r.mandate.coin_id, /-tickers_p\d+\.json\.gz$/, pStart, pEnd).filter((f) => !cited.has(f));
+  ok(uncited.length === 0, uncited.length ? `${uncited.length} stored tickers responses of ${r.mandate.coin_id} in the period are not cited (e.g. ${uncited[0]})` : `every stored tickers response of ${r.mandate.coin_id} in the period is cited`);
 
   const want = new Map<string, Set<string>>();
   let verdictBad = 0;
   for (const v of r.verdicts ?? []) {
     const f = resolve(BASE, v.file);
-    const body = existsSync(f) ? readFileSync(f) : null;
+    const inside = !relative(join(BASE, "investigations"), f).startsWith("..");
+    const body = inside && existsSync(f) ? readFileSync(f) : null;
     const inv = body ? JSON.parse(body.toString("utf8")) : null;
     const good = !!inv && (!v.sha256 || createHash("sha256").update(body!).digest("hex") === v.sha256) && inv.finding?.classification === v.classification && inv.incident?.start === v.start && inv.incident?.end === v.end && inv.incident?.venue === v.venue;
-    if (!good) { verdictBad++; console.log(`       verdict ${v.venue} ${v.start}: investigation file missing, changed, or saying something else`); }
+    if (!good) { verdictBad++; console.log(`       verdict ${v.venue} ${v.start}: investigation file missing, outside investigations/, changed, or saying something else`); }
     if (v.applied) {
-      if (v.classification !== "excused" || !good) verdictBad++;
+      if (v.classification !== "excused" || !good || !v.sha256) verdictBad++;
+      // Re-run the code-side corroboration from the other tokens' cited responses, and check none was left out.
+      const k = v.corroboration;
+      const fids = k?.fetch_ids ?? [];
+      const responses: TickersResponse[] = [];
+      let missing = 0;
+      for (const id of fids) {
+        const e = r.evidence?.[id];
+        const coin = e && /\/coins\/([^/]+)\/tickers/.exec(e.url)?.[1];
+        const j = e && coin && coin !== r.mandate.coin_id ? rawJson(id) : null;
+        if (!j) { missing++; continue; }
+        responses.push({ coin: coin!, fetched_at: e!.fetched_at, page: Number(/[?&]page=(\d+)/.exec(e!.url)?.[1] ?? 1), tickers: j.tickers ?? [] });
+      }
+      const vs = Date.parse(v.start), ve = Date.parse(v.end);
+      const citedHere = new Set(fids.map((id) => r.evidence?.[id]?.raw_path));
+      const left = otherCoinDirs().flatMap((c) => rawFilesOnDisk(c, /-tickers_p\d+\.json\.gz$/, vs - BASELINE_HOURS * 3600_000, ve)).filter((x) => !citedHere.has(x));
+      const again = decide(exchangeOf(v.venue), windowsFromResponses(exchangeOf(v.venue), responses, vs, ve, r.mandate.sample_interval_min));
+      const corroborated = !!k && missing === 0 && left.length === 0 && again.ok;
+      if (!corroborated) {
+        verdictBad++;
+        console.log(`       verdict ${v.venue} ${v.start}: corroboration does not hold on the cited data (${!k ? "none recorded" : missing ? `${missing} cited responses unreadable` : left.length ? `${left.length} stored responses of other tokens not cited` : again.basis})`);
+      }
       const set = want.get(v.venue) ?? new Set<string>();
       for (const x of outageSlots({ venue: v.venue, start: v.start, end: v.end } as any, r.mandate.sample_interval_min)) set.add(x);
       want.set(v.venue, set);
     }
   }
   const key = (m: Map<string, Set<string>> | Record<string, string[]>) => canonical(Object.fromEntries([...(m instanceof Map ? m : new Map(Object.entries(m).map(([k, xs]) => [k, new Set(xs)])))].filter(([, xs]) => xs.size).map(([k, xs]) => [k, [...xs].sort()])));
-  ok(verdictBad === 0 && key(want) === key(r.context.excused_slots), `excused slots are exactly those of the ${(r.verdicts ?? []).filter((v) => v.applied).length} applied verdict(s), each backed by its investigation file`);
+  ok(verdictBad === 0 && key(want) === key(r.context.excused_slots), `excused slots are exactly those of the ${(r.verdicts ?? []).filter((v) => v.applied).length} applied verdict(s), each backed by its investigation file and re-corroborated from cited data`);
 }
 
 // 3d. Re-score from those inputs.
