@@ -89,6 +89,9 @@ export function planSettlement(m: Mandate, start: number, end: number, opts: { a
   if (unresolved.length && !opts.acceptUnresolved) blocked.push(`${unresolved.length} incident(s) unresolved; investigate them or pass --accept-unresolved to settle with them counted as breaches.`);
   if (final.score.payout.basis === "insufficient_evidence" && !opts.acceptThinEvidence)
     blocked.push(`evidence coverage is below the mandate minimum; a human must review it and pass --accept-thin-evidence (pay would be the lower of the default and the measured amount).`);
+  const inv = final.inventory;
+  if (inv && inv.slots && inv.covered / inv.slots < m.payout.min_coverage && !opts.acceptInventory)
+    blocked.push(`loaned-inventory balances were read in only ${inv.covered} of ${inv.slots} slots, below the ${Math.round(m.payout.min_coverage * 100)}% minimum; a human must review and pass --accept-inventory.`);
   const invAlerts = final.inventory?.alerts.length ?? 0;
   if (invAlerts && !opts.acceptInventory) blocked.push(`${invAlerts} loaned-inventory alert(s) in the period (balance under the floor or a large transfer off the allowlist); a human must review them and pass --accept-inventory.`);
   if (shift > RECLASS_LIMIT && !opts.approveReclass) blocked.push(`investigation verdicts move the payout by ${(shift * 100).toFixed(1)}% of the retainer (limit ${RECLASS_LIMIT * 100}%); a human must pass --approve-reclass.`);
