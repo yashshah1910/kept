@@ -60,6 +60,7 @@ The first sample Kept stored shows why this matters. On 10 Dec 2026 at 19:20 UTC
 - Every human override flag is written into the hashed report (`approvals`), so the memo's hash covers it.
 - Verdicts that move the payout by more than 10% of the retainer need a human to pass `--approve-reclass`.
 - Thin evidence (below 90% coverage) pays the lower of the default and the measured amount, and blocks settlement until a human passes `--accept-thin-evidence`. Kept never infers missing data.
+- When a guardrail blocks a closed period, the agent's notice says why and gives the command a human runs after reviewing it: `DRY_RUN=0 npm run settle -- <mandate> --period YYYY-MM-DD <flags>`. `verify` applies the same guardrails to the report, so a report that trips one without the override recorded in it is not payable.
 
 ## How the CoinGecko API is used
 

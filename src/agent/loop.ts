@@ -207,8 +207,8 @@ async function tick() {
         const said = createHash("sha256").update(`${o.kind}\n${o.kind === "blocked" ? o.reasons.join("\n") : o.detail}`).digest("hex").slice(0, 16);
         await send(state, `settle:${plan.periodId}:${said}`, {
           level: o.kind === "proposed" || o.kind === "dry_run" || o.kind === "already" ? "info" : "warn",
-          title: `${label(m)}: period ${plan.final.period.start.slice(0, 16)} → ${plan.final.period.end.slice(0, 16)} UTC closed, ${pay} of ${m.payout.retainer_usdc} USDC payable`,
-          body: `${plan.final.score.payout.lines.join("\n")}\n\n${o.kind === "blocked" ? `Not proposed:\n- ${o.reasons.join("\n- ")}` : o.detail}${o.kind === "proposed" ? `\n${o.links.join("\n")}` : ""}\n\nReport sha256 ${plan.final.sha256}`,
+          title: `${label(m)}: period ${plan.final.period.start.slice(0, 16)} → ${plan.final.period.end.slice(0, 16)} UTC closed: ${o.kind === "blocked" ? `blocked, needs a human (${pay} of ${m.payout.retainer_usdc} USDC would be payable)` : `${pay} of ${m.payout.retainer_usdc} USDC payable`}`,
+          body: `${plan.final.score.payout.lines.join("\n")}\n\n${o.kind === "blocked" ? `Not proposed:\n- ${o.reasons.join("\n- ")}${plan.overrideCommand ? `\n\nAfter reviewing, a human can settle it with:\n${plan.overrideCommand}` : ""}` : o.detail}${o.kind === "proposed" ? `\n${o.links.join("\n")}` : ""}\n\nReport sha256 ${plan.final.sha256}`,
         });
         if (!state.sent[`settle-log:${plan.periodId}:${o.kind}`]) {
           log(`settle ${plan.periodId}: ${o.kind}`);

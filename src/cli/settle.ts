@@ -1,5 +1,5 @@
 /**
- * npm run settle -- <mandate-id> [--from ISO --to ISO] [--approve-reclass] [--accept-unresolved] [--accept-inventory] [--accept-thin-evidence]
+ * npm run settle -- <mandate-id> [--period YYYY-MM-DD | --from ISO --to ISO] [--approve-reclass] [--accept-unresolved] [--accept-inventory] [--accept-thin-evidence]
  *
  * Default period: the latest fully elapsed settlement period (mandate.settlement_period_hours, aligned to UTC
  * midnight). --from/--to settle an explicit window instead, e.g. for a demo on a few hours of data.
@@ -9,7 +9,7 @@
  */
 import "../env.ts";
 import { loadMandate } from "../sla/mandate.ts";
-import { defaultPeriod, latestClosedPeriod, summarize } from "../report.ts";
+import { closedPeriods, defaultPeriod, latestClosedPeriod, summarize } from "../report.ts";
 import { fromMicro } from "../sla/score.ts";
 import { planSettlement } from "../settle/plan.ts";
 import { settle } from "../settle/propose.ts";
@@ -27,7 +27,16 @@ if ((opt("--from") || opt("--to")) && !dryRun) {
   console.error("REFUSED: --from/--to is a dry-run preview. Real proposals are made only for whole settlement periods (mandate.settlement_period_hours).");
   process.exit(2);
 }
-if (opt("--from") || opt("--to")) {
+if (opt("--period")) {
+  // An earlier closed period, e.g. one the agent could not settle because a guardrail needs a human.
+  const want = Date.parse(`${opt("--period")}T00:00:00Z`);
+  const p = closedPeriods(m, 366).find((x) => x.start === want);
+  if (!p) {
+    console.error(`REFUSED: ${opt("--period")} is not a closed ${m.settlement_period_hours ?? 24}h settlement period starting at 00:00 UTC in the collected data.`);
+    process.exit(2);
+  }
+  ({ start, end } = p);
+} else if (opt("--from") || opt("--to")) {
   start = opt("--from") ? Date.parse(opt("--from")!) : def.start;
   // Never past the last sample: empty future slots would read as missing evidence.
   end = opt("--to") ? Math.min(Date.parse(opt("--to")!), def.end) : def.end;
