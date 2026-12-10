@@ -14,6 +14,7 @@
 import { tryLock } from "../lock.ts";
 import { appendFileSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { createHash } from "node:crypto";
 import { DATA_DIR, ROOT } from "../env.ts";
 import { spawn } from "node:child_process";
 import { listMandates, loadMandate } from "../sla/mandate.ts";
@@ -37,7 +38,7 @@ const OFFSET_MS = 90_000;
 const BUDGET_PER_HOUR = Number(process.env.KEPT_MAX_INVESTIGATIONS_PER_HOUR ?? 4);
 const REGROW_MIN = 60;
 
-interface State { sent: Record<string, string>; investigations: string[]; authBackoffUntil?: string; anchoredRun?: number; anchorTryAt?: string; retries?: Record<string, { attempt: number; channels: string[] }> }
+interface State { sent: Record<string, string>; investigations: string[]; authBackoffUntil?: string; anchoredRun?: number; anchoredAt?: string; anchorFailLogAt?: string; retries?: Record<string, { attempt: number; channels: string[] }> }
 
 const MAX_DELIVERY_ATTEMPTS = 6;
 
@@ -202,7 +203,9 @@ async function tick() {
         const plan = planSettlement(m, p.start, p.end);
         const o = await settle(m, plan, p.start, p.end, { dryRun: process.env.DRY_RUN !== "0" });
         const pay = fromMicro(plan.amountMicro).toFixed(2);
-        await send(state, `settle:${plan.periodId}:${o.kind}:${o.detail.length}`, {
+        // Keyed on what the notice says, so a new blocking reason is always sent and a repeat never is.
+        const said = createHash("sha256").update(`${o.kind}\n${o.kind === "blocked" ? o.reasons.join("\n") : o.detail}`).digest("hex").slice(0, 16);
+        await send(state, `settle:${plan.periodId}:${said}`, {
           level: o.kind === "proposed" || o.kind === "dry_run" || o.kind === "already" ? "info" : "warn",
           title: `${label(m)}: period ${plan.final.period.start.slice(0, 16)} → ${plan.final.period.end.slice(0, 16)} UTC closed, ${pay} of ${m.payout.retainer_usdc} USDC payable`,
           body: `${plan.final.score.payout.lines.join("\n")}\n\n${o.kind === "blocked" ? `Not proposed:\n- ${o.reasons.join("\n- ")}` : o.detail}${o.kind === "proposed" ? `\n${o.links.join("\n")}` : ""}\n\nReport sha256 ${plan.final.sha256}`,
@@ -221,26 +224,43 @@ async function tick() {
 }
 
 /**
- * About once an hour, publish the evidence chain's head as a devnet memo signed by the agent key. Until a
- * head is published, the raw responses behind a report can be fabricated after the fact without trace.
+ * Every 30 minutes, publish the evidence chain's head as a devnet memo signed by the agent key; a failed
+ * publish is retried on every tick. A run counts as anchored only if a head covering it lands within two
+ * hours, so falling behind is announced, not left to be found at settlement.
  */
+const ANCHOR_EVERY_MS = 30 * 60_000;
 async function anchorTick(state: State) {
   const last = readAnchors().at(-1);
   if (!last || (state.anchoredRun ?? 0) >= last.run) return;
-  if (state.anchorTryAt && Date.now() - Date.parse(state.anchorTryAt) < 55 * 60_000) return;
-  state.anchorTryAt = new Date().toISOString();
+  if (state.anchoredAt && Date.now() - Date.parse(state.anchoredAt) < ANCHOR_EVERY_MS) return;
+  const firstUnanchored = readAnchors().find((l) => l.run > (state.anchoredRun ?? 0));
+  const behindMs = firstUnanchored ? Date.now() - Date.parse(firstUnanchored.at) : 0;
+  const quietLog = (msg: string) => {
+    if (state.anchorFailLogAt && Date.now() - Date.parse(state.anchorFailLogAt) < 3600_000) return;
+    state.anchorFailLogAt = new Date().toISOString();
+    log(msg);
+  };
   if (!loadState()) {
-    log(`evidence chain at run ${last.run}, head ${last.head}: not published, no devnet setup yet (npm run squads -- setup)`);
+    quietLog(`evidence chain at run ${last.run}, head ${last.head}: not published, no devnet setup yet (npm run squads -- setup)`);
     return;
   }
   try {
     const { publishAnchor } = await import("../settle/anchor-chain.ts");
     const sig = await publishAnchor(last);
     state.anchoredRun = last.run;
+    state.anchoredAt = new Date().toISOString();
+    delete state.anchorFailLogAt;
+    delete state.sent["anchor-behind"];
     appendFileSync(join(DATA_DIR, "anchors-published.jsonl"), JSON.stringify({ run: last.run, at: last.at, head: last.head, sig }) + "\n");
     log(`evidence chain head for run ${last.run} published on devnet: ${sig}`);
   } catch (e) {
-    log(`publishing the evidence chain head failed (retrying in an hour): ${(e as Error).message.slice(0, 200)}`);
+    quietLog(`publishing the evidence chain head failed (retrying every tick): ${(e as Error).message.slice(0, 200)}`);
+    if (behindMs > 3600_000)
+      await send(state, "anchor-behind", {
+        level: "warn",
+        title: "Kept: evidence chain heads are not reaching devnet",
+        body: `Runs since ${hhmm(firstUnanchored!.at)} UTC are not anchored yet. If none is anchored within two hours of collection, verify --chain will not accept reports that rely on them. Check the agent key's devnet SOL and SQUADS_RPC_URL.`,
+      });
   }
 }
 
