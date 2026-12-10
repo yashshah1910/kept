@@ -20,6 +20,8 @@ export interface Report {
   incidents: Outage[];
   evidence: Record<number, Evidence>;
   attribution: "Data provided by CoinGecko (coingecko.com)";
+  /** Investigation verdicts applied to this report (settlement reports only). */
+  verdicts?: Array<{ venue: string; start: string; end: string; classification: string; applied: boolean; file: string }>;
   sha256?: string;
 }
 
@@ -32,10 +34,10 @@ export function defaultPeriod(m: Mandate): { start: number; end: number } {
   return { start, end };
 }
 
-export function buildReport(m: Mandate, start: number, end: number): Report {
+export function buildReport(m: Mandate, start: number, end: number, excused?: Map<string, Set<string>>): Report {
   const samples = loadSamples(m, start, end);
   const ctx = loadMarketContext(start, end);
-  const score = scorePeriod(m, samples, start, end, ctx);
+  const score = scorePeriod(m, samples, start, end, ctx, excused);
   const ids = new Set<number>();
   for (const v of score.venues) for (const s of v.slots) if (s.sample?.fetch_id) ids.add(s.sample.fetch_id);
   const evidence: Record<number, Evidence> = {};

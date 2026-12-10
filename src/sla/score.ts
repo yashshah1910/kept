@@ -84,7 +84,11 @@ export function median(xs: number[]): number | null {
   return a.length % 2 ? a[mid] : (a[mid - 1] + a[mid]) / 2;
 }
 
-export function scoreVenue(ob: VenueObligation, samples: Sample[], m: Mandate, start: number, end: number, ctx?: MarketContext): VenueScore {
+/**
+ * `excusedSlots` holds slot starts (ISO) that an accepted investigation found excused:
+ * a breach in one of those slots counts as excused instead.
+ */
+export function scoreVenue(ob: VenueObligation, samples: Sample[], m: Mandate, start: number, end: number, ctx?: MarketContext, excusedSlots?: Set<string>): VenueScore {
   // Latest sample per slot.
   const bySlot = new Map<number, Sample>();
   for (const s of samples) {
@@ -97,6 +101,7 @@ export function scoreVenue(ob: VenueObligation, samples: Sample[], m: Mandate, s
   const slots: SlotResult[] = slotGrid(start, end, m.sample_interval_min).map((t) => {
     const sample = bySlot.get(t);
     const c = classify(sample, ob, m, t, ctx);
+    if (c.status === "breach" && excusedSlots?.has(iso(t))) return { slot: iso(t), status: "excused" as const, reasons: [...c.reasons, "excused by investigation"], sample };
     return { slot: iso(t), status: c.status, reasons: c.reasons, sample };
   });
   const counts: Record<SlotStatus, number> = { ok: 0, breach: 0, excused: 0, no_data: 0 };
@@ -163,8 +168,8 @@ export function computePayout(m: Mandate, uptime: number | null, coverage: numbe
   return { retainer_usdc: p.retainer_usdc, fraction, payable_micro: payable, withheld_micro: retainer - payable, basis, lines };
 }
 
-export function scorePeriod(m: Mandate, samplesByVenue: Map<string, Sample[]>, start: number, end: number, ctx?: MarketContext): PeriodScore {
-  const venues = m.venues.map((ob) => scoreVenue(ob, samplesByVenue.get(ob.venue) ?? [], m, start, end, ctx));
+export function scorePeriod(m: Mandate, samplesByVenue: Map<string, Sample[]>, start: number, end: number, ctx?: MarketContext, excused?: Map<string, Set<string>>): PeriodScore {
+  const venues = m.venues.map((ob) => scoreVenue(ob, samplesByVenue.get(ob.venue) ?? [], m, start, end, ctx, excused?.get(ob.venue)));
   let wSum = 0, uSum = 0;
   for (const v of venues) if (v.uptime !== null) { wSum += v.weight; uSum += v.weight * v.uptime; }
   const uptime = wSum ? uSum / wSum : null;
@@ -204,3 +209,10 @@ export function marketContextFrom(series: Record<string, Array<[number, number]>
 export const iso = (t: number) => new Date(t).toISOString();
 export const fmtPct = (x: number) => `${x.toFixed(x < 1 ? 2 : x < 10 ? 2 : 1)}%`;
 export const fmtUsd = (x: number) => `$${Math.round(x).toLocaleString("en-US")}`;
+
+/** Slot starts covered by an outage, for turning an "excused" verdict into slot overrides. */
+export function outageSlots(o: Outage, intervalMin: number): string[] {
+  const out: string[] = [];
+  for (let t = Date.parse(o.start); t < Date.parse(o.end); t += intervalMin * MIN) out.push(iso(t));
+  return out;
+}
