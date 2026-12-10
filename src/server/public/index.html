@@ -194,6 +194,7 @@ async function openRaw(fetchId, rank) {
   $("#rawBody").textContent = r.fetch ? `GET ${r.fetch.url}\nsha256 ${r.fetch.sha256}\nstored ${r.fetch.raw_path}\n\n${JSON.stringify(r.response, null, 2)}` : "";
 }
 
+let REPLAY = false; // recorded data: no instructions a viewer can't follow
 let viewChosen = false; // until the user picks, the server chooses (the closed period just after midnight)
 async function load() {
   const mandates = await fetch("/api/mandates").then((r) => r.json());
@@ -207,6 +208,7 @@ async function render() {
   const d = await fetch(`/api/overview?mandate=${encodeURIComponent($("#mandate").value)}${viewChosen ? `&view=${$("#view").value}` : ""}`).then((r) => r.json());
   $("#view").querySelector('[value="closed"]').disabled = !d.closed_available;
   if (d.view) $("#view").value = d.view;
+  REPLAY = !!d.replay;
   if (d.error) { $("#stats").innerHTML = `<div class="empty">${esc(d.error)}</div>`; return; }
   const m = d.mandate, f = d.final, b = d.base;
   $("#illus").hidden = !m.illustrative; $("#disclaimer").hidden = !m.illustrative;
@@ -292,14 +294,14 @@ function renderIncidents(d) {
     const tag = f ? `<span class="tag ${f.classification === "mm_breach" ? "breach" : f.classification === "excused" ? "excused" : "muted"}">${{ mm_breach: "MM breach", excused: "excused", needs_human: "needs a human" }[f.classification]}</span> <span class="dim" style="font-size:12px">${esc(f.confidence)} confidence</span>${ccTag}` : `<span class="tag muted">${v?.error ? "investigation failed" : "not investigated yet"}</span>`;
     const trace = v?.trace?.length ? `<details><summary>Agent trace: ${v.trace.length} steps · ${v.model} · ${v.usage.input_tokens + v.usage.output_tokens} tokens</summary><ul class="trace">${v.trace.map((t) => `<li>${esc(t.tool)} <span class="tin">${esc(JSON.stringify(t.input)).slice(0, 140)}</span></li>`).join("")}</ul>${v.thinking_summaries?.length ? `<div class="think">${esc(v.thinking_summaries.join("\n\n")).slice(0, 2400)}</div>` : ""}</details>` : "";
     return `<div class="card inc"><div class="hd"><span class="venue">${esc(i.venue)}</span>${tag}<span class="when">${hhmm(i.start)} → ${hhmm(i.end)} · ${i.minutes} min</span></div>
-      ${f ? `<h3>${mdToHtml(f.headline, v.facts).replace(/^<p>|<\/p>$/g, "")}</h3><div class="notice">${mdToHtml(f.notice_markdown, v.facts)}</div>` : v?.error ? `<p class="dim">${esc(v.error)}</p>` : `<p class="dim">Run <code>npm run investigate</code> to have Claude look into it.</p>`}${trace}</div>`;
+      ${f ? `<h3>${mdToHtml(f.headline, v.facts).replace(/^<p>|<\/p>$/g, "")}</h3><div class="notice">${mdToHtml(f.notice_markdown, v.facts)}</div>` : v?.error ? `<p class="dim">${esc(v.error)}</p>` : `<p class="dim">${REPLAY ? "Not investigated in this recording." : "The agent sends each incident of 30 minutes or more to Claude on its own; <code>npm run investigate</code> does it now."}</p>`}${trace}</div>`;
   }).join("");
   el.querySelectorAll(".fact").forEach((s) => { s.onmousemove = (e) => showTip(e, s.dataset.tip); s.onmouseleave = hideTip; if (s.dataset.f) s.onclick = () => openRaw(s.dataset.f); });
 }
 
 function renderFeed(d) {
   const el = $("#feed");
-  if (!d.notices?.length) { el.innerHTML = `<li class="dim">No notices yet. Start the agent with <code>scripts/collector.sh start</code>.</li>`; return; }
+  if (!d.notices?.length) { el.innerHTML = `<li class="dim">${REPLAY ? "No notices in this recording." : "No notices yet. Start the agent with <code>scripts/collector.sh start</code>."}</li>`; return; }
   el.innerHTML = d.notices.map((n) => {
     const [title, ...body] = n.text.split("\n");
     return `<li class="${esc(n.level)}"><span class="when">${hhmm(n.at)}</span><strong>${esc(title.replace(/^\S+\s/, ""))}</strong>${body.join("\n").trim() ? `<details><summary>details</summary><div class="notice">${esc(body.join("\n").trim()).replace(/\n/g, "<br>")}</div></details>` : ""}</li>`;
@@ -354,9 +356,9 @@ function renderSettle(d) {
     <div class="card">
       ${s ? `<div class="kv"><div>Multisig</div><div><a class="mono" href="https://explorer.solana.com/address/${s.multisig}?cluster=devnet" target="_blank" rel="noopener">${s.multisig.slice(0, 6)}…${s.multisig.slice(-6)}</a> · devnet · ${s.threshold} of ${s.members.filter((x) => x.permissions.includes("Vote")).length} humans</div>
         ${s.members.map((x) => `<div>${esc(x.role)}</div><div class="mono">${x.pubkey.slice(0, 6)}…${x.pubkey.slice(-6)} · ${x.permissions.join(", ")}</div>`).join("")}
-        <div>Asset</div><div>${esc(s.usdcLabel)}</div></div>` : `<p class="dim">No Squads multisig yet. Run <code>npm run squads -- setup</code> (devnet).</p>`}
+        <div>Asset</div><div>${esc(s.usdcLabel)}</div></div>` : `<p class="dim">${REPLAY ? "No Squads multisig in this recording." : "No Squads multisig yet. Run <code>npm run squads -- setup</code> (devnet)."}</p>`}
       <hr style="border:0;border-top:1px solid var(--rule);margin:14px 0">
-      ${last && last.status === "pending" ? `<p class="dim">A proposal for ${esc(last.periodId)} was started and not confirmed; settlement checks the chain before trying again.</p>` : last ? `<div class="kv"><div>Proposal</div><div><a href="https://explorer.solana.com/address/${last.proposal}?cluster=devnet" target="_blank" rel="noopener">#${last.transactionIndex}</a> · $${(Number(last.amountMicro) / 1e6).toFixed(2)}</div><div>Report hash</div><div class="mono">${last.reportSha256}</div><div>Period</div><div class="mono">${esc(last.periodId)}</div></div>` : `<p class="dim">No proposal yet. <code>DRY_RUN=0 npm run settle</code> has the agent propose this period's payment.</p>`}
+      ${last && last.status === "pending" ? `<p class="dim">A proposal for ${esc(last.periodId)} was started and not confirmed; settlement checks the chain before trying again.</p>` : last ? `<div class="kv"><div>Proposal</div><div><a href="https://explorer.solana.com/address/${last.proposal}?cluster=devnet" target="_blank" rel="noopener">#${last.transactionIndex}</a> · $${(Number(last.amountMicro) / 1e6).toFixed(2)}</div><div>Report hash</div><div class="mono">${last.reportSha256}</div><div>Period</div><div class="mono">${esc(last.periodId)}</div></div>` : `<p class="dim">${REPLAY ? "No proposal was made for this period in the recording." : d.view === "closed" ? "No proposal yet. With <code>DRY_RUN=0</code> the agent proposes this closed period on its own unless something blocks it; its notice in the activity feed says what." : "No proposal yet. The agent proposes once this period closes (with <code>DRY_RUN=0</code>)."}</p>`}
     </div>`;
 }
 
