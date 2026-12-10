@@ -1,0 +1,97 @@
+/**
+ * Settlement planning: score the period, apply accepted investigation verdicts,
+ * enforce the guardrails, and produce the exact amount and memo for the proposal.
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { DATA_DIR } from "../env.ts";
+import { buildReport, saveReport, type Report } from "../report.ts";
+import { fromMicro, outageSlots } from "../sla/score.ts";
+import type { Mandate, Outage } from "../sla/types.ts";
+import { investigationPath, type Investigation } from "../agent/investigate.ts";
+
+/** Pure guardrail logic, kept separate so it can be tested without a database. */
+export interface VerdictInput { incident: Outage; investigation: Investigation | null }
+
+export function verdictOverrides(m: Mandate, items: VerdictInput[]) {
+  const excused = new Map<string, Set<string>>();
+  const unresolved: Array<{ venue: string; start: string; reason: string }> = [];
+  const applied: NonNullable<Report["verdicts"]> = [];
+  for (const { incident, investigation: inv } of items) {
+    const file = relative(DATA_DIR, investigationPath(m, incident));
+    if (!inv || inv.error || !inv.finding) {
+      unresolved.push({ venue: incident.venue, start: incident.start, reason: inv?.error ?? "not investigated yet" });
+      continue;
+    }
+    const c = inv.finding.classification;
+    if (c === "needs_human") unresolved.push({ venue: incident.venue, start: incident.start, reason: "investigator asked for a human decision" });
+    if (c === "excused") {
+      const set = excused.get(incident.venue) ?? new Set<string>();
+      for (const s of outageSlots(inv.incident, m.sample_interval_min)) set.add(s);
+      excused.set(incident.venue, set);
+    }
+    applied.push({ venue: incident.venue, start: inv.incident.start, end: inv.incident.end, classification: c, applied: c === "excused", file });
+  }
+  return { excused, unresolved, applied };
+}
+
+/** Share of the retainer by which verdicts moved the payout. */
+export function reclassShift(basePayable: bigint, finalPayable: bigint, retainerMicro: bigint): number {
+  if (retainerMicro === 0n) return 0;
+  const d = finalPayable > basePayable ? finalPayable - basePayable : basePayable - finalPayable;
+  return Number(d) / Number(retainerMicro);
+}
+
+export const RECLASS_LIMIT = 0.1;
+
+export interface Plan {
+  periodId: string;
+  base: Report;
+  final: Report;
+  reportPath: string;
+  amountMicro: bigint;
+  memo: string;
+  shift: number;
+  unresolved: Array<{ venue: string; start: string; reason: string }>;
+  blocked: string[];
+}
+
+export function planSettlement(m: Mandate, start: number, end: number, opts: { approveReclass?: boolean; acceptUnresolved?: boolean } = {}): Plan {
+  const base = buildReport(m, start, end);
+  const items: VerdictInput[] = base.incidents.map((incident) => {
+    const p = investigationPath(m, incident);
+    return { incident, investigation: existsSync(p) ? (JSON.parse(readFileSync(p, "utf8")) as Investigation) : null };
+  });
+  const { excused, unresolved, applied } = verdictOverrides(m, items);
+  const final = buildReport(m, start, end, excused);
+  final.verdicts = applied;
+  const reportPath = saveReport(final);
+  const retainer = base.score.payout.payable_micro + base.score.payout.withheld_micro;
+  const shift = reclassShift(base.score.payout.payable_micro, final.score.payout.payable_micro, retainer);
+  const blocked: string[] = [];
+  if (unresolved.length && !opts.acceptUnresolved) blocked.push(`${unresolved.length} incident(s) unresolved; investigate them or pass --accept-unresolved to settle with them counted as breaches.`);
+  if (shift > RECLASS_LIMIT && !opts.approveReclass) blocked.push(`investigation verdicts move the payout by ${(shift * 100).toFixed(1)}% of the retainer (limit ${RECLASS_LIMIT * 100}%); a human must pass --approve-reclass.`);
+  const periodId = `${m.id}:${final.period.start}/${final.period.end}`;
+  const amountMicro = final.score.payout.payable_micro;
+  const memo = `kept:v1 ${periodId} pay=${fromMicro(amountMicro).toFixed(6)} sha256=${final.sha256}`;
+  return { periodId, base, final, reportPath, amountMicro, memo, shift, unresolved, blocked };
+}
+
+// ---- ledger: one proposal per period ----------------------------------------
+
+export interface LedgerEntry { periodId: string; amountMicro: string; reportSha256: string; transactionIndex: string; proposal: string; createSig: string; proposalSig: string; at: string }
+
+const ledgerPath = (m: Mandate) => join(DATA_DIR, "settlements", `${m.id}.json`);
+
+export function readLedger(m: Mandate): Record<string, LedgerEntry> {
+  const p = ledgerPath(m);
+  return existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : {};
+}
+
+export function writeLedger(m: Mandate, e: LedgerEntry) {
+  const l = readLedger(m);
+  if (l[e.periodId]) throw new Error(`period ${e.periodId} already has proposal #${l[e.periodId].transactionIndex}`);
+  l[e.periodId] = e;
+  mkdirSync(join(DATA_DIR, "settlements"), { recursive: true });
+  writeFileSync(ledgerPath(m), JSON.stringify(l, null, 2));
+}

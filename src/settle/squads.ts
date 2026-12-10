@@ -1,0 +1,224 @@
+/**
+ * Squads v4 on devnet. The agent is a multisig member with Initiate permission
+ * only: it can create a vault transaction and its proposal, never vote or execute.
+ * Two human approvers (threshold 2) hold Vote and Execute.
+ *
+ * Keys are devnet test keys generated into ./keys (gitignored). Nothing here
+ * touches mainnet: the RPC URL must contain "devnet" or the code refuses to run.
+ */
+import * as multisig from "@sqds/multisig";
+import {
+  Connection, Keypair, LAMPORTS_PER_SOL, PublicKey, SystemProgram, Transaction, TransactionInstruction, TransactionMessage,
+  sendAndConfirmTransaction,
+} from "@solana/web3.js";
+import {
+  createMint, createTransferCheckedInstruction, getAssociatedTokenAddressSync, getOrCreateAssociatedTokenAccount, mintTo, getAccount,
+} from "@solana/spl-token";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { DATA_DIR, ROOT } from "../env.ts";
+
+const { Permission, Permissions } = multisig.types;
+export const MEMO_PROGRAM_ID = new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
+export const USDC_DECIMALS = 6;
+const KEY_DIR = join(ROOT, "keys");
+const STATE = join(DATA_DIR, "squads-devnet.json");
+
+export interface SquadsState {
+  cluster: "devnet";
+  programId: string;
+  multisig: string;
+  vault: string;
+  vaultIndex: number;
+  threshold: number;
+  members: { role: string; pubkey: string; permissions: string[] }[];
+  usdcMint: string;
+  usdcLabel: string;
+  vaultAta: string;
+  payee: string;
+  payeeAta: string;
+  createdAt: string;
+}
+
+export function connection(): Connection {
+  const url = process.env.SOLANA_RPC_URL || "https://api.devnet.solana.com";
+  if (!/devnet/i.test(url)) throw new Error(`Refusing to run: SOLANA_RPC_URL must be a devnet endpoint (got a non-devnet URL).`);
+  return new Connection(url, "confirmed");
+}
+
+export function loadOrCreateKey(name: string): Keypair {
+  mkdirSync(KEY_DIR, { recursive: true });
+  const p = join(KEY_DIR, `${name}.json`);
+  if (existsSync(p)) return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(p, "utf8"))));
+  const k = Keypair.generate();
+  writeFileSync(p, JSON.stringify([...k.secretKey]), { mode: 0o600 });
+  return k;
+}
+
+export const keys = () => ({
+  /** Pays for setup and is approver A. Fund this one from https://faucet.solana.com. */
+  approverA: loadOrCreateKey("approver-a-devnet"),
+  approverB: loadOrCreateKey("approver-b-devnet"),
+  agent: loadOrCreateKey("agent-devnet"),
+  payee: loadOrCreateKey("mm-payee-devnet"),
+});
+
+export function loadState(): SquadsState | null {
+  return existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : null;
+}
+
+export const explorer = (kind: "tx" | "address", id: string) => `https://explorer.solana.com/${kind}/${id}?cluster=devnet`;
+
+async function transferSol(conn: Connection, from: Keypair, to: PublicKey, sol: number) {
+  const tx = new Transaction().add(SystemProgram.transfer({ fromPubkey: from.publicKey, toPubkey: to, lamports: Math.round(sol * LAMPORTS_PER_SOL) }));
+  return sendAndConfirmTransaction(conn, tx, [from]);
+}
+
+/** One-time devnet setup: test USDC mint, 2-of-2 human multisig plus an Initiate-only agent, funded vault. */
+export async function setup(log = console.log): Promise<SquadsState> {
+  const existing = loadState();
+  if (existing) {
+    log(`Squads devnet multisig already set up: ${existing.multisig}`);
+    return existing;
+  }
+  const conn = connection();
+  const k = keys();
+  const bal = await conn.getBalance(k.approverA.publicKey);
+  if (bal < 0.3 * LAMPORTS_PER_SOL) {
+    throw new Error(
+      `Approver A needs about 0.5 devnet SOL to pay for setup.\n` +
+        `  Address: ${k.approverA.publicKey.toBase58()}\n` +
+        `  Fund it at https://faucet.solana.com (network: devnet), then run this again.`,
+    );
+  }
+  log("Funding the agent and approver B with a little devnet SOL for fees…");
+  if ((await conn.getBalance(k.agent.publicKey)) < 0.05 * LAMPORTS_PER_SOL) await transferSol(conn, k.approverA, k.agent.publicKey, 0.1);
+  if ((await conn.getBalance(k.approverB.publicKey)) < 0.01 * LAMPORTS_PER_SOL) await transferSol(conn, k.approverA, k.approverB.publicKey, 0.02);
+
+  log("Creating the test USDC mint (6 decimals, devnet only)…");
+  const mint = await createMint(conn, k.approverA, k.approverA.publicKey, null, USDC_DECIMALS);
+
+  log("Creating the Squads v4 multisig…");
+  const programConfigPda = multisig.getProgramConfigPda({})[0];
+  const programConfig = await multisig.accounts.ProgramConfig.fromAccountAddress(conn, programConfigPda);
+  const createKey = Keypair.generate();
+  const [multisigPda] = multisig.getMultisigPda({ createKey: createKey.publicKey });
+  const members = [
+    { key: k.approverA.publicKey, permissions: Permissions.fromPermissions([Permission.Vote, Permission.Execute]) },
+    { key: k.approverB.publicKey, permissions: Permissions.fromPermissions([Permission.Vote, Permission.Execute]) },
+    { key: k.agent.publicKey, permissions: Permissions.fromPermissions([Permission.Initiate]) },
+  ];
+  const sig = await multisig.rpc.multisigCreateV2({
+    connection: conn,
+    treasury: programConfig.treasury,
+    createKey,
+    creator: k.approverA,
+    multisigPda,
+    configAuthority: null,
+    threshold: 2,
+    members,
+    timeLock: 0,
+    rentCollector: null,
+    memo: "Kept: market-maker retainer vault (devnet demo)",
+    sendOptions: { skipPreflight: false },
+  });
+  await conn.confirmTransaction(sig, "confirmed");
+  const [vault] = multisig.getVaultPda({ multisigPda, index: 0 });
+
+  log("Funding the vault with test USDC and opening the payee's token account…");
+  const vaultAta = await getOrCreateAssociatedTokenAccount(conn, k.approverA, mint, vault, true);
+  await mintTo(conn, k.approverA, mint, vaultAta.address, k.approverA, 5_000n * 10n ** BigInt(USDC_DECIMALS));
+  const payeeAta = await getOrCreateAssociatedTokenAccount(conn, k.approverA, mint, k.payee.publicKey);
+
+  const state: SquadsState = {
+    cluster: "devnet",
+    programId: multisig.PROGRAM_ID.toBase58(),
+    multisig: multisigPda.toBase58(),
+    vault: vault.toBase58(),
+    vaultIndex: 0,
+    threshold: 2,
+    members: [
+      { role: "approver A (human)", pubkey: k.approverA.publicKey.toBase58(), permissions: ["Vote", "Execute"] },
+      { role: "approver B (human)", pubkey: k.approverB.publicKey.toBase58(), permissions: ["Vote", "Execute"] },
+      { role: "Kept agent", pubkey: k.agent.publicKey.toBase58(), permissions: ["Initiate"] },
+    ],
+    usdcMint: mint.toBase58(),
+    usdcLabel: "Kept test USDC (devnet, no value)",
+    vaultAta: vaultAta.address.toBase58(),
+    payee: k.payee.publicKey.toBase58(),
+    payeeAta: payeeAta.address.toBase58(),
+    createdAt: new Date().toISOString(),
+  };
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(STATE, JSON.stringify(state, null, 2));
+  log(`Multisig ${state.multisig}\n  ${explorer("address", state.multisig)}`);
+  return state;
+}
+
+/** The instructions the vault will run: USDC transferChecked to the payee, then a memo carrying the report hash. */
+export function paymentInstructions(s: SquadsState, amountMicro: bigint, memo: string): TransactionInstruction[] {
+  const vault = new PublicKey(s.vault);
+  return [
+    createTransferCheckedInstruction(new PublicKey(s.vaultAta), new PublicKey(s.usdcMint), new PublicKey(s.payeeAta), vault, amountMicro, USDC_DECIMALS),
+    new TransactionInstruction({ programId: MEMO_PROGRAM_ID, keys: [], data: Buffer.from(memo, "utf8") }),
+  ];
+}
+
+export interface Proposed { transactionIndex: string; createSig: string; proposalSig: string; proposal: string; transaction: string }
+
+/** Agent-signed: create the vault transaction and its proposal. Needs only Initiate permission. */
+export async function proposePayment(s: SquadsState, amountMicro: bigint, memo: string): Promise<Proposed> {
+  const conn = connection();
+  const { agent } = keys();
+  const multisigPda = new PublicKey(s.multisig);
+  const ms = await multisig.accounts.Multisig.fromAccountAddress(conn, multisigPda);
+  const transactionIndex = BigInt(ms.transactionIndex.toString()) + 1n;
+  const { blockhash } = await conn.getLatestBlockhash();
+  const message = new TransactionMessage({ payerKey: new PublicKey(s.vault), recentBlockhash: blockhash, instructions: paymentInstructions(s, amountMicro, memo) });
+  const createSig = await multisig.rpc.vaultTransactionCreate({
+    connection: conn, feePayer: agent, multisigPda, transactionIndex, creator: agent.publicKey, vaultIndex: s.vaultIndex, ephemeralSigners: 0,
+    transactionMessage: message, memo: memo.slice(0, 120),
+  });
+  await conn.confirmTransaction(createSig, "confirmed");
+  const proposalSig = await multisig.rpc.proposalCreate({ connection: conn, feePayer: agent, creator: agent, multisigPda, transactionIndex });
+  await conn.confirmTransaction(proposalSig, "confirmed");
+  const [proposal] = multisig.getProposalPda({ multisigPda, transactionIndex });
+  const [transaction] = multisig.getTransactionPda({ multisigPda, index: transactionIndex });
+  return { transactionIndex: transactionIndex.toString(), createSig, proposalSig, proposal: proposal.toBase58(), transaction: transaction.toBase58() };
+}
+
+export type Signer = "a" | "b" | "agent";
+
+/** Human approval. Called with "agent" it demonstrates that the agent's vote is refused on chain. */
+export async function approve(s: SquadsState, index: bigint, who: Signer): Promise<string> {
+  const conn = connection();
+  const k = keys();
+  const member = who === "a" ? k.approverA : who === "b" ? k.approverB : k.agent;
+  const sig = await multisig.rpc.proposalApprove({ connection: conn, feePayer: member, member, multisigPda: new PublicKey(s.multisig), transactionIndex: index, memo: "Kept settlement approval" });
+  await conn.confirmTransaction(sig, "confirmed");
+  return sig;
+}
+
+export async function execute(s: SquadsState, index: bigint): Promise<string> {
+  const conn = connection();
+  const { approverA } = keys();
+  const sig = await multisig.rpc.vaultTransactionExecute({ connection: conn, feePayer: approverA, multisigPda: new PublicKey(s.multisig), transactionIndex: index, member: approverA.publicKey });
+  await conn.confirmTransaction(sig, "confirmed");
+  return sig;
+}
+
+export async function proposalStatus(s: SquadsState, index: bigint): Promise<{ status: string; approved: string[] }> {
+  const conn = connection();
+  const [pda] = multisig.getProposalPda({ multisigPda: new PublicKey(s.multisig), transactionIndex: index });
+  const p = await multisig.accounts.Proposal.fromAccountAddress(conn, pda);
+  return { status: p.status.__kind, approved: p.approved.map((x) => x.toBase58()) };
+}
+
+export async function balances(s: SquadsState) {
+  const conn = connection();
+  const v = await getAccount(conn, new PublicKey(s.vaultAta));
+  const p = await getAccount(conn, new PublicKey(s.payeeAta));
+  return { vault: v.amount, payee: p.amount };
+}
+
+export const ataOf = (mint: string, owner: string) => getAssociatedTokenAddressSync(new PublicKey(mint), new PublicKey(owner), true).toBase58();
