@@ -110,6 +110,8 @@ export interface PeriodScore {
   venues: VenueScore[];
   uptime: number | null;
   coverage: number;
+  /** Share of the period's slots in which Kept's collector stored data for this token. */
+  monitor_coverage?: number;
   outages_over_limit: Outage[];
   payout: Payout;
 }

@@ -28,6 +28,15 @@ export function loadMarketContext(start: number, end: number): MarketContext {
   return marketContextFrom(series);
 }
 
+/** Slot starts in which the collector stored a ticker response for this coin (the monitor was up). */
+export function monitorSlots(coinId: string, start: number, end: number, intervalMin: number): Set<number> {
+  const rows = db()
+    .prepare(`SELECT fetched_at FROM fetches WHERE coin_id = ? AND kind = 'tickers_p1' AND status = 200 AND fetched_at >= ? AND fetched_at < ?`)
+    .all(coinId, new Date(start).toISOString(), new Date(end).toISOString()) as any[];
+  const step = intervalMin * 60_000;
+  return new Set(rows.map((r) => Math.floor(Date.parse(r.fetched_at) / step) * step));
+}
+
 /** Time range covered by stored ticker samples for a coin. */
 export function dataRange(coinId: string): { first: string | null; last: string | null; runs: number } {
   const r = db().prepare(`SELECT min(sampled_at) first, max(sampled_at) last, count(DISTINCT fetch_id) runs FROM tickers WHERE coin_id = ?`).get(coinId) as any;

@@ -4,7 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DATA_DIR } from "./env.ts";
 import { db } from "./store.ts";
-import { loadInventory, loadMarketContext, loadSamples, dataRange } from "./sla/load.ts";
+import { loadInventory, loadMarketContext, loadSamples, dataRange, monitorSlots } from "./sla/load.ts";
 import { scoreInventory, shortAddr, type InventoryScore } from "./sla/inventory.ts";
 import { incidentsFrom, scorePeriod, slotStart, fromMicro } from "./sla/score.ts";
 import type { Mandate, Outage, PeriodScore } from "./sla/types.ts";
@@ -40,7 +40,7 @@ export function defaultPeriod(m: Mandate): { start: number; end: number } {
 export function buildReport(m: Mandate, start: number, end: number, excused?: Map<string, Set<string>>): Report {
   const samples = loadSamples(m, start, end);
   const ctx = loadMarketContext(start, end);
-  const score = scorePeriod(m, samples, start, end, ctx, excused);
+  const score = scorePeriod(m, samples, start, end, ctx, excused, monitorSlots(m.coin_id, start, end, m.sample_interval_min));
   const ids = new Set<number>();
   for (const v of score.venues) for (const s of v.slots) if (s.sample?.fetch_id) ids.add(s.sample.fetch_id);
   let inventory: InventoryScore | undefined;
@@ -112,7 +112,7 @@ export function summarize(r: Report): string {
       ].join("  "),
     );
   }
-  lines.push("", `Blended uptime ${pct(s.uptime)}   evidence coverage ${pct(s.coverage)}   incidents ${r.incidents.length}`);
+  lines.push("", `Blended uptime ${pct(s.uptime)}   evidence coverage ${pct(s.coverage)}${s.monitor_coverage !== undefined ? `   collector up ${pct(s.monitor_coverage)}` : ""}   incidents ${r.incidents.length}`);
   for (const l of s.payout.lines) lines.push(`  ${l}`);
   lines.push(`Payable ${fromMicro(s.payout.payable_micro).toFixed(6)} of ${s.payout.retainer_usdc} USDC, withheld ${fromMicro(s.payout.withheld_micro).toFixed(6)}`);
   const inv = r.inventory;

@@ -121,11 +121,26 @@ test("payout: long outages are penalised, floored at zero", () => {
   assert.equal(z.payable_micro, 0n);
 });
 
-test("payout: thin evidence pays the contract default and says so", () => {
+test("payout: thin evidence pays the lower of the default and the measured pay, and says so", () => {
   const p = computePayout(mandate(), 0.99, 0.5, []);
   assert.equal(p.basis, "insufficient_evidence");
-  assert.equal(fromMicro(p.payable_micro), 5000);
-  assert.equal(computePayout(mandate(), null, 1, []).basis, "insufficient_evidence");
+  assert.equal(fromMicro(p.payable_micro), 5000, "measured full pay is capped at the default");
+  const low = computePayout(mandate(), 0.857, 0.5, []);
+  assert.ok(Math.abs(low.fraction - (0.857 - 0.8) / 0.15) < 1e-9, "missing data never pays more than measured");
+  const none = computePayout(mandate(), null, 1, []);
+  assert.equal(none.basis, "insufficient_evidence");
+  assert.equal(none.fraction, 0.5);
+  assert.ok(computePayout(mandate(), 0.99, 0.5, [], 0.5).lines.some((l) => /monitor's, not the market maker's/.test(l)));
+});
+
+test("scorePeriod reports how much of the period the collector itself covered", () => {
+  const m = mandate();
+  const samples = new Map([[ob.venue, Array.from({ length: 6 }, (_, i) => sample(i * 5))]]);
+  const up = new Set(Array.from({ length: 6 }, (_, i) => T0 + i * 5 * MIN));
+  const r = scorePeriod(m, samples, T0, T0 + 60 * MIN, undefined, undefined, up);
+  assert.equal(r.monitor_coverage, 0.5);
+  assert.equal(r.coverage, 0.5);
+  assert.equal(r.payout.basis, "insufficient_evidence");
 });
 
 test("scorePeriod: weighted blend over venues with evidence; incidents need minimum length", () => {

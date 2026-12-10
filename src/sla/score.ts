@@ -144,24 +144,40 @@ export function payoutFraction(uptime: number, fullAt: number, zeroAt: number): 
 export const toMicro = (usdc: number) => BigInt(Math.round(usdc * 1_000_000));
 export const fromMicro = (m: bigint) => Number(m) / 1_000_000;
 
-export function computePayout(m: Mandate, uptime: number | null, coverage: number, longOutages: Outage[]): Payout {
+export function computePayout(m: Mandate, uptime: number | null, coverage: number, longOutages: Outage[], monitorCoverage?: number): Payout {
   const p = m.payout;
   const retainer = toMicro(p.retainer_usdc);
   const lines: string[] = [];
   let fraction: number;
   let basis: Payout["basis"] = "uptime";
-  if (uptime === null || coverage < p.min_coverage) {
-    basis = "insufficient_evidence";
-    fraction = p.default_fraction;
-    lines.push(`Evidence coverage ${fmtPct(coverage * 100)} is below the ${fmtPct(p.min_coverage * 100)} minimum, so the contract default of ${fmtPct(p.default_fraction * 100)} applies.`);
-  } else {
-    fraction = payoutFraction(uptime, p.full_at, p.zero_at);
-    lines.push(`Blended uptime ${fmtPct(uptime * 100)} on a curve of 0% pay at ${fmtPct(p.zero_at * 100)} to full pay at ${fmtPct(p.full_at * 100)} gives ${fmtPct(fraction * 100)}.`);
+  // Measured pay: the uptime curve minus outage penalties.
+  let measured: number | null = null;
+  const measuredLines: string[] = [];
+  if (uptime !== null) {
+    measured = payoutFraction(uptime, p.full_at, p.zero_at);
+    measuredLines.push(`Blended uptime ${fmtPct(uptime * 100)} on a curve of 0% pay at ${fmtPct(p.zero_at * 100)} to full pay at ${fmtPct(p.full_at * 100)} gives ${fmtPct(measured * 100)}.`);
     const pen = (p.outage_penalty ?? 0) * longOutages.length;
     if (pen > 0) {
-      lines.push(`${longOutages.length} outage(s) longer than ${m.max_outage_min} min cost ${fmtPct(pen * 100)}.`);
-      fraction = Math.max(0, fraction - pen);
+      measuredLines.push(`${longOutages.length} outage(s) longer than ${m.max_outage_min} min cost ${fmtPct(pen * 100)}.`);
+      measured = Math.max(0, measured - pen);
     }
+  }
+  if (uptime === null || coverage < p.min_coverage) {
+    basis = "insufficient_evidence";
+    lines.push(`Evidence coverage ${fmtPct(coverage * 100)} is below the ${fmtPct(p.min_coverage * 100)} minimum.`);
+    if (monitorCoverage !== undefined && monitorCoverage < p.min_coverage)
+      lines.push(`Kept's own collector ran in only ${fmtPct(monitorCoverage * 100)} of the period's slots; that gap is the monitor's, not the market maker's.`);
+    lines.push(...measuredLines);
+    // Missing evidence never pays more than what was measured.
+    fraction = measured === null ? p.default_fraction : Math.min(p.default_fraction, measured);
+    lines.push(
+      measured === null
+        ? `Nothing was measurable, so the contract default of ${fmtPct(p.default_fraction * 100)} applies.`
+        : `Pay is the lower of the contract default (${fmtPct(p.default_fraction * 100)}) and the measured ${fmtPct(measured * 100)}: ${fmtPct(fraction * 100)}. A human must accept thin evidence before it is paid.`,
+    );
+  } else {
+    fraction = measured!;
+    lines.push(...measuredLines);
   }
   fraction = Math.min(1, Math.max(0, fraction));
   // Round DOWN to the micro-USDC; never pay more than the retainer.
@@ -169,7 +185,11 @@ export function computePayout(m: Mandate, uptime: number | null, coverage: numbe
   return { retainer_usdc: p.retainer_usdc, fraction, payable_micro: payable, withheld_micro: retainer - payable, basis, lines };
 }
 
-export function scorePeriod(m: Mandate, samplesByVenue: Map<string, Sample[]>, start: number, end: number, ctx?: MarketContext, excused?: Map<string, Set<string>>): PeriodScore {
+/**
+ * `monitorUp` holds the slot starts in which Kept's collector stored data for this token. Slots outside it
+ * are the monitor's downtime; they are reported separately so a gap is never blamed on the market maker.
+ */
+export function scorePeriod(m: Mandate, samplesByVenue: Map<string, Sample[]>, start: number, end: number, ctx?: MarketContext, excused?: Map<string, Set<string>>, monitorUp?: Set<number>): PeriodScore {
   const venues = m.venues.map((ob) => scoreVenue(ob, samplesByVenue.get(ob.venue) ?? [], m, start, end, ctx, excused?.get(ob.venue)));
   let wSum = 0, uSum = 0;
   for (const v of venues) if (v.uptime !== null) { wSum += v.weight; uSum += v.weight * v.uptime; }
@@ -177,7 +197,13 @@ export function scorePeriod(m: Mandate, samplesByVenue: Map<string, Sample[]>, s
   const totalW = venues.reduce((a, v) => a + v.weight, 0);
   const coverage = totalW ? venues.reduce((a, v) => a + v.weight * v.coverage, 0) / totalW : 0;
   const outages_over_limit = venues.flatMap((v) => v.outages.filter((o) => o.minutes > m.max_outage_min));
-  return { mandate_id: m.id, start: iso(start), end: iso(end), venues, uptime, coverage, outages_over_limit, payout: computePayout(m, uptime, coverage, outages_over_limit) };
+  const grid = slotGrid(start, end, m.sample_interval_min);
+  const monitor_coverage = monitorUp ? (grid.length ? grid.filter((t) => monitorUp.has(t)).length / grid.length : 0) : undefined;
+  return {
+    mandate_id: m.id, start: iso(start), end: iso(end), venues, uptime, coverage, outages_over_limit,
+    ...(monitor_coverage !== undefined ? { monitor_coverage } : {}),
+    payout: computePayout(m, uptime, coverage, outages_over_limit, monitor_coverage),
+  };
 }
 
 /** Breach runs long enough to hand to the investigator. */
