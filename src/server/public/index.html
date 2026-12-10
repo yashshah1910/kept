@@ -295,7 +295,7 @@ function renderFeed(d) {
   if (!d.notices?.length) { el.innerHTML = `<li class="dim">No notices yet. Start the agent with <code>scripts/collector.sh start</code>.</li>`; return; }
   el.innerHTML = d.notices.map((n) => {
     const [title, ...body] = n.text.split("\n");
-    return `<li class="${esc(n.level)}"><span class="when">${n.at ? `${n.at.slice(5, 10)} ${hhmm(n.at)}` : ""}</span><strong>${esc(title.replace(/^\S+\s/, ""))}</strong>${body.join("\n").trim() ? `<details><summary>details</summary><div class="notice">${esc(body.join("\n").trim()).replace(/\n/g, "<br>")}</div></details>` : ""}</li>`;
+    return `<li class="${esc(n.level)}"><span class="when">${hhmm(n.at)}</span><strong>${esc(title.replace(/^\S+\s/, ""))}</strong>${body.join("\n").trim() ? `<details><summary>details</summary><div class="notice">${esc(body.join("\n").trim()).replace(/\n/g, "<br>")}</div></details>` : ""}</li>`;
   }).join("");
 }
 
