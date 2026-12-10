@@ -3,6 +3,7 @@
  * live CoinGecko calls. Every figure goes through the FactRegistry so Claude can
  * cite it but never invent it.
  */
+import { venueFilter } from "../sla/load.ts";
 import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import * as cg from "../cg.ts";
@@ -97,10 +98,12 @@ export function buildTools(ctx: ToolContext) {
     }),
     run: traced(ctx, "venue_history", ({ venue, minutes_before, minutes_after }: { venue: string; minutes_before: number; minutes_after: number }) => {
       const w = window(ctx, minutes_before, minutes_after);
+      // Same pool-aware selection as the scorer, so Claude reads the pool that was scored.
+      const vf = venueFilter(m, venue);
       const rows = rowsToSamples(
         db().prepare(`SELECT venue, sampled_at, spread_pct, depth_up_usd, depth_down_usd, volume_usd, is_stale, last_fetch_at, fetch_id FROM tickers
-          WHERE coin_id = ? AND venue = ? AND sampled_at >= ? AND sampled_at < ? ORDER BY sampled_at`)
-          .all(m.coin_id, venue, new Date(w.from).toISOString(), new Date(w.to).toISOString()) as any[],
+          WHERE coin_id = ? AND ${vf.sql} AND sampled_at >= ? AND sampled_at < ? ORDER BY sampled_at`)
+          .all(m.coin_id, vf.arg, new Date(w.from).toISOString(), new Date(w.to).toISOString()) as any[],
       );
       if (!rows.length) return { venue, samples: 0, note: "No stored samples for this venue in the window." };
       const o = ob(venue);
@@ -175,10 +178,15 @@ export function buildTools(ctx: ToolContext) {
       const mid = (Date.parse(ctx.incident.start) + Date.parse(ctx.incident.end)) / 2;
       const r = db().prepare(`SELECT fetch_id, sampled_at FROM tickers WHERE coin_id = ? AND sampled_at <= ? ORDER BY sampled_at DESC LIMIT 1`).get(m.coin_id, new Date(mid).toISOString()) as any;
       if (!r) return { note: "no sample at the midpoint" };
-      const rows = rowsToSamples(db().prepare(`SELECT venue, sampled_at, spread_pct, depth_up_usd, depth_down_usd, volume_usd, is_stale, last_fetch_at, fetch_id FROM tickers WHERE coin_id = ? AND fetch_id = ?`).all(m.coin_id, r.fetch_id) as any[]);
+      // Every tickers page of that run, not only the page holding the latest row.
+      const runRows = db().prepare(`SELECT t.venue, t.sampled_at, t.spread_pct, t.depth_up_usd, t.depth_down_usd, t.volume_usd, t.is_stale, t.last_fetch_at, t.fetch_id, t.pool
+        FROM tickers t WHERE t.coin_id = ? AND t.fetch_id IN (SELECT id FROM fetches WHERE run_id = (SELECT run_id FROM fetches WHERE id = ?) AND coin_id = ?)`)
+        .all(m.coin_id, r.fetch_id, m.coin_id) as any[];
+      const rows = rowsToSamples(runRows.map(({ pool: _p, ...x }) => x));
       const src = fetchSource(r.fetch_id);
       const venues = m.venues.map((o) => {
-        const s = rows.find((x) => x.venue === o.venue);
+        const i = runRows.findIndex((x) => (o.pool ? x.pool === o.pool : x.venue === o.venue));
+        const s = i >= 0 ? rows[i] : undefined;
         const c = classify(s, o, m, mid);
         return {
           venue: o.venue,

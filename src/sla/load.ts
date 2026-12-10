@@ -4,6 +4,12 @@ import { db } from "../store.ts";
 import { marketContextFrom, type MarketContext } from "./score.ts";
 import type { Mandate, Sample } from "./types.ts";
 
+/** SQL filter for one mandate venue: a pinned pool by address, otherwise by venue id. */
+export function venueFilter(m: Mandate, venue: string): { sql: string; arg: string } {
+  const pool = m.venues.find((v) => v.venue === venue)?.pool;
+  return pool ? { sql: "pool = ?", arg: pool } : { sql: "venue = ?", arg: venue };
+}
+
 export function loadSamples(m: Mandate, start: number, end: number): Map<string, Sample[]> {
   const rows = db()
     .prepare(`SELECT venue, sampled_at, spread_pct, depth_up_usd, depth_down_usd, volume_usd, is_stale, last_fetch_at, fetch_id, is_dex, pool, rank
