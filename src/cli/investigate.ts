@@ -1,10 +1,11 @@
 /**
- * npm run investigate -- <mandate-id> [--max N] [--force] [--venue V]
- * Scores the period so far, finds breach runs at least incident_min_minutes long,
- * and has Claude investigate each one not investigated yet.
+ * npm run investigate -- <mandate-id> [--period YYYY-MM-DD] [--max N] [--force] [--venue V]
+ * Scores the current settlement period so far (or the closed one given), finds breach runs at least
+ * incident_min_minutes long, and has Claude investigate each one not investigated yet. Incidents are
+ * cut at period boundaries, as the agent and settlement see them, so each verdict settles its period.
  */
 import { loadMandate } from "../sla/mandate.ts";
-import { buildReport, defaultPeriod } from "../report.ts";
+import { buildReport, closedPeriods, currentPeriod } from "../report.ts";
 import { investigate, loadInvestigation, investigationPath } from "../agent/investigate.ts";
 
 const args = process.argv.slice(2);
@@ -13,7 +14,10 @@ const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i +
 const max = Number(opt("--max") ?? 3);
 const m = loadMandate(id);
 if (opt("--min-minutes")) m.incident_min_minutes = Number(opt("--min-minutes"));
-const { start, end } = defaultPeriod(m);
+const day = opt("--period");
+const period = day ? closedPeriods(m, 366).find((p) => p.start === Date.parse(`${day}T00:00:00Z`)) : currentPeriod(m);
+if (!period) { console.error(`--period ${day}: not a closed settlement period of ${m.id} with data`); process.exit(2); }
+const { start, end } = period;
 const report = buildReport(m, start, end);
 let incidents = report.incidents;
 if (opt("--venue")) incidents = incidents.filter((i) => i.venue === opt("--venue"));
