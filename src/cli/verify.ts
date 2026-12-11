@@ -55,6 +55,9 @@ const BASE = (() => {
 })();
 const r = JSON.parse(raw) as Report;
 let failed = 0;
+// A settlement report that trips a guardrail with no human override is not a forgery: it is a period the
+// agent correctly refused to pay. It verifies, but is NOT PAYABLE (exit 3), and must have no payment on chain.
+let notPayable: string[] | null = null;
 const ok = (cond: boolean, msg: string) => {
   // A failed check says what should have been true, so a failure never reads like a pass.
   console.log(cond ? `  ok   ${msg}` : `  FAIL should hold, but does not: ${msg}`);
@@ -406,7 +409,11 @@ if (r.context) {
   ok(canonical(derived.incidents) === canonical(r.incidents) && re.payout.basis === r.score.payout.basis, `the report's ${r.incidents.length} incidents and its pay basis (${r.score.payout.basis}) are what the re-scoring finds`);
   const need = requiredApprovals(r.mandate, derived, unresolvedIn(derived), shift).filter((x) => !(r.approvals ?? []).includes(x.flag));
   const needFlags = [...new Set(need.map((x) => x.flag))];
-  if (isSettlementPeriod) ok(need.length === 0, need.length ? `guardrails tripped without a human override in the report: ${needFlags.join(", ")}` : `every guardrail the report trips carries a human override in it${r.approvals?.length ? ` (${r.approvals.join(", ")})` : " (none tripped)"}`);
+  if (isSettlementPeriod && need.length) {
+    notPayable = needFlags;
+    console.log(`  HOLD not payable until a human passes ${needFlags.join(", ")}:`);
+    for (const g of need) console.log(`       - ${g.reason}`);
+  } else if (isSettlementPeriod) ok(true, `every guardrail the report trips carries a human override in it${r.approvals?.length ? ` (${r.approvals.join(", ")})` : " (none tripped)"}`);
   else if (need.length) console.log(`       (as a settlement this window would need a human to pass ${needFlags.join(", ")})`);
 } else ok(false, "report has no scoring context (made by an older version): cannot re-score");
 
@@ -458,7 +465,8 @@ if (args.includes("--chain")) {
     ok(named.length <= 1 && named.every((x) => x.memo.startsWith(`kept:v1 ${periodId} `)), named.length > 1 || named.some((x) => !x.memo.startsWith(`kept:v1 ${periodId} `)) ? `${named.length} vault transactions on devnet pay windows overlapping this period` : "no other vault transaction on devnet pays a period overlapping this one (last 500 checked)");
     const idx = entry?.transactionIndex || (await findPeriodOnChain(s, periodId));
     const tx = idx ? await vaultTxOf(s, BigInt(idx)) : null;
-    if (!tx) ok(false, `no vault transaction on devnet for ${periodId}`);
+    if (notPayable) ok(!tx, tx ? `vault transaction #${idx} pays a report that no human cleared (${notPayable.join(", ")})` : `no vault transaction on devnet pays this held period`);
+    else if (!tx) ok(false, `no vault transaction on devnet for ${periodId}`);
     else {
       const pay = BigInt(p.payable_micro as unknown as string);
       ok(!!tx.memo && tx.memo.includes(`sha256=${r.sha256}`), `vault transaction #${idx} memo carries this report's sha256`);
@@ -470,5 +478,7 @@ if (args.includes("--chain")) {
   }
 }
 
-console.log(failed ? `\n${failed} check(s) failed.` : "\nAll checks passed.");
-process.exit(failed ? 1 : 0);
+if (failed) console.log(`\n${failed} check(s) failed.`);
+else if (notPayable) console.log(`\nAll checks passed. NOT PAYABLE: the period is held until a human passes ${notPayable.join(", ")}.`);
+else console.log("\nAll checks passed.");
+process.exit(failed ? 1 : notPayable ? 3 : 0);
