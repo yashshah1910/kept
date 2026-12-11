@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import YAML from "yaml";
 import { ROOT } from "../env.ts";
@@ -38,9 +38,27 @@ export function validateMandate(m: Mandate): Mandate {
   return m;
 }
 
-export function loadMandate(id: string): Mandate {
-  const m = YAML.parse(readFileSync(join(MANDATE_DIR, `${id}.yaml`), "utf8")) as Mandate;
+/**
+ * Mandates change only from a date on, never retroactively. When terms change, the old version moves to
+ * config/mandates/history/<id>.until-YYYY-MM-DD.yaml (in force before that UTC midnight) and the new one
+ * stays at config/mandates/<id>.yaml. `at` picks the version in force then (a period's start); without it,
+ * the latest. So a period is always scored, settled and verified under the terms that applied to it.
+ */
+export function mandateVersions(id: string): Array<{ until: number; file: string }> {
+  const dir = join(MANDATE_DIR, "history");
+  if (!existsSync(dir)) return [];
+  const re = new RegExp(`^${id}\\.until-(\\d{4}-\\d{2}-\\d{2})\\.yaml$`);
+  return readdirSync(dir).flatMap((f) => { const x = re.exec(f); return x ? [{ until: Date.parse(`${x[1]}T00:00:00Z`), file: join(dir, f) }] : []; }).sort((a, b) => a.until - b.until);
+}
+
+export function loadMandate(id: string, at?: number): Mandate {
+  const old = at === undefined ? undefined : mandateVersions(id).find((v) => at < v.until);
+  const m = YAML.parse(readFileSync(old?.file ?? join(MANDATE_DIR, `${id}.yaml`), "utf8")) as Mandate;
+  if (m.id !== id) throw new Error(`${old?.file ?? id}: mandate id ${m.id} does not match ${id}`);
   return validateMandate(m);
 }
+
+/** The mandate in force now (the current settlement period's terms). */
+export const mandateNow = (id: string) => loadMandate(id, Date.now());
 
 export const listMandates = () => readdirSync(MANDATE_DIR).filter((f) => f.endsWith(".yaml")).map((f) => f.replace(/\.yaml$/, ""));

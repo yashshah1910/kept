@@ -259,3 +259,13 @@ test("a pinned pool that could not be identified in a run is no data, not an abs
   assert.equal(r.venues[0].counts.no_data, 6);
   assert.equal(r.venues[0].counts.breach, 0);
 });
+
+test("mandates change only from a date on: each period loads the terms in force for it", async () => {
+  const { loadMandate, mandateVersions } = await import("../src/sla/mandate.ts");
+  const has = (at: string) => loadMandate("kmno-illustrative", Date.parse(at)).venues.some((v) => v.venue === "poloniex:KMNO/USDT");
+  assert.ok(mandateVersions("kmno-illustrative").length >= 1);
+  assert.equal(has("2026-12-10T00:00:00Z"), true, "10 Dec: the original terms");
+  assert.equal(has("2026-12-11T23:55:00Z"), true, "11 Dec: still the original terms");
+  assert.equal(has("2026-12-12T00:00:00Z"), false, "from 12 Dec: Poloniex dropped");
+  assert.equal(loadMandate("kmno-illustrative").venues.some((v) => v.venue === "poloniex:KMNO/USDT"), false, "no date: the latest");
+});
