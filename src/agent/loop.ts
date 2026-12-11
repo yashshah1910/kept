@@ -227,11 +227,11 @@ async function tick() {
 }
 
 /**
- * Every 30 minutes, publish the evidence chain's head as a devnet memo signed by the agent key; a failed
+ * Every 15 minutes, publish the evidence chain's head as a devnet memo signed by the agent key; a failed
  * publish is retried on every tick. A run counts as anchored only if a head covering it lands within two
  * hours, so falling behind is announced, not left to be found at settlement.
  */
-const ANCHOR_EVERY_MS = 30 * 60_000;
+const ANCHOR_EVERY_MS = 15 * 60_000; // verify --chain allows 60 min, so three missed tries still pass
 async function anchorTick(state: State) {
   const last = readAnchors().at(-1);
   if (!last || (state.anchoredRun ?? 0) >= last.run) return;
