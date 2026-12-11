@@ -9,7 +9,7 @@ import { z } from "zod";
 import * as cg from "../cg.ts";
 import { db, saveRaw } from "../store.ts";
 import { loadTokens } from "../config.ts";
-import { classify, median } from "../sla/score.ts";
+import { classify, median, onePerSlot } from "../sla/score.ts";
 import { BASELINE_HOURS, MIN_OTHER_TOKENS, WIDENING_FACTOR, corroborator, exchangeOf } from "../settle/corroborate.ts";
 import type { Mandate, Outage, Sample } from "../sla/types.ts";
 import { fmt, type FactRegistry, type FactSource } from "./facts.ts";
@@ -101,11 +101,12 @@ export function buildTools(ctx: ToolContext) {
       const w = window(ctx, minutes_before, minutes_after);
       // Same pool-aware selection as the scorer, so Claude reads the pool that was scored.
       const vf = venueFilter(m, venue);
-      const rows = rowsToSamples(
+      // One sample per slot, the latest, as the scorer counts them.
+      const rows = onePerSlot(rowsToSamples(
         db().prepare(`SELECT venue, sampled_at, spread_pct, depth_up_usd, depth_down_usd, volume_usd, is_stale, last_fetch_at, fetch_id FROM tickers
           WHERE coin_id = ? AND ${vf.sql} AND sampled_at >= ? AND sampled_at < ? ORDER BY sampled_at`)
           .all(m.coin_id, vf.arg, new Date(w.from).toISOString(), new Date(w.to).toISOString()) as any[],
-      );
+      ), m.sample_interval_min);
       if (!rows.length) return { venue, samples: 0, note: "No stored samples for this venue in the window." };
       const o = ob(venue);
       const isBreach = (s: Sample) => !!o && classify(s, o, m, Date.parse(s.sampled_at)).status === "breach";
@@ -121,11 +122,11 @@ export function buildTools(ctx: ToolContext) {
       const maxSpread = live.reduce<Sample | null>((a, s) => (!a || s.spread_pct! > a.spread_pct! ? s : a), null);
       // Where the same shortfall began, if it began before this incident's window (e.g. in the previous period).
       // Looked up on its own, up to 48 hours back, whatever window was asked for.
-      const back = rowsToSamples(
+      const back = onePerSlot(rowsToSamples(
         db().prepare(`SELECT venue, sampled_at, spread_pct, depth_up_usd, depth_down_usd, volume_usd, is_stale, last_fetch_at, fetch_id FROM tickers
           WHERE coin_id = ? AND ${vf.sql} AND sampled_at >= ? AND sampled_at < ? ORDER BY sampled_at`)
           .all(m.coin_id, vf.arg, new Date(iS - 48 * 3600_000).toISOString(), new Date(iS).toISOString()) as any[],
-      );
+      ), m.sample_interval_min);
       let since: Sample | null = null;
       let i = back.length - 1;
       for (; i >= 0 && isBreach(back[i]); i--) since = back[i];
@@ -137,7 +138,7 @@ export function buildTools(ctx: ToolContext) {
           max_spread: F.ref(`${venue} mandate max spread`, o.max_spread_bps / 100, fmt.pct(o.max_spread_bps / 100), computed(`mandate ${m.id}`)),
           min_depth_each_side: F.ref(`${venue} mandate min ±2% depth`, o.min_depth_2pct_usd, fmt.usd(o.min_depth_2pct_usd), computed(`mandate ${m.id}`)),
         },
-        samples_in_incident: F.ref(`${venue} samples in the incident`, inside.length, fmt.int(inside.length), computed("count of stored samples in the incident window")),
+        samples_in_incident: F.ref(`${venue} samples in the incident`, inside.length, fmt.int(inside.length), computed(`count of ${m.sample_interval_min}-minute slots in the incident window with a stored sample (the latest one per slot, as the scorer counts)`)),
         breaching_samples_in_incident: o ? F.ref(`${venue} samples below thresholds in the incident`, inside.filter(isBreach).length, fmt.int(inside.filter(isBreach).length), computed("rule engine")) : "venue not in mandate",
         stale_samples_in_incident: inside.filter((r) => r.is_stale).length,
         median_spread_in_incident: mSpread === null ? null : F.ref(`${venue} median spread in the incident`, mSpread, fmt.pct(mSpread), computed("median of the incident's samples")),

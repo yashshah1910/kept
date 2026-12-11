@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  classify, computePayout, findOutages, isWashLike, marketContextFrom, payoutFraction, scorePeriod, scoreVenue, slotGrid, incidentsFrom, fromMicro,
+  classify, computePayout, findOutages, isWashLike, marketContextFrom, payoutFraction, scorePeriod, scoreVenue, slotGrid, incidentsFrom, fromMicro, onePerSlot,
 } from "../src/sla/score.ts";
 import type { Mandate, Sample, SlotResult } from "../src/sla/types.ts";
 import { matchPools, normalizeTickers } from "../src/collector/normalize.ts";
@@ -268,4 +268,10 @@ test("mandates change only from a date on: each period loads the terms in force 
   assert.equal(has("2026-12-11T23:55:00Z"), true, "11 Dec: still the original terms");
   assert.equal(has("2026-12-12T00:00:00Z"), false, "from 12 Dec: Poloniex dropped");
   assert.equal(loadMandate("kmno-illustrative").venues.some((v) => v.venue === "poloniex:KMNO/USDT"), false, "no date: the latest");
+});
+
+test("a slot sampled twice (overlapping runs) counts once, keeping the latest sample", () => {
+  const s = (t: string, v: number) => ({ sampled_at: t, v });
+  const got = onePerSlot([s("2026-12-11T00:00:10Z", 1), s("2026-12-11T00:03:00Z", 2), s("2026-12-11T00:05:01Z", 3)], 5);
+  assert.deepEqual(got.map((x) => x.v), [2, 3]);
 });

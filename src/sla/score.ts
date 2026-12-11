@@ -93,16 +93,24 @@ export function median(xs: number[]): number | null {
  * `excusedSlots` holds slot starts (ISO) that an accepted investigation found excused:
  * a breach in one of those slots counts as excused instead.
  */
-export function scoreVenue(ob: VenueObligation, samples: Sample[], m: Mandate, start: number, end: number, ctx?: MarketContext, excusedSlots?: Set<string>, monitorUp?: Set<number>): VenueScore {
-  // Latest sample per slot.
-  const bySlot = new Map<number, Sample>();
+/** The latest sample in each slot (a slot sampled twice, e.g. by an overlapping run, counts once), keyed by slot start. */
+export function latestBySlot<S extends { sampled_at: string }>(samples: S[], intervalMin: number): Map<number, S> {
+  const bySlot = new Map<number, S>();
   for (const s of samples) {
     const t = Date.parse(s.sampled_at);
-    if (t < start || t >= end) continue;
-    const k = slotStart(t, m.sample_interval_min);
+    const k = slotStart(t, intervalMin);
     const prev = bySlot.get(k);
     if (!prev || Date.parse(prev.sampled_at) <= t) bySlot.set(k, s);
   }
+  return bySlot;
+}
+
+/** One sample per slot, the latest, in time order. */
+export const onePerSlot = <S extends { sampled_at: string }>(samples: S[], intervalMin: number): S[] =>
+  [...latestBySlot(samples, intervalMin).entries()].sort((a, b) => a[0] - b[0]).map(([, s]) => s);
+
+export function scoreVenue(ob: VenueObligation, samples: Sample[], m: Mandate, start: number, end: number, ctx?: MarketContext, excusedSlots?: Set<string>, monitorUp?: Set<number>): VenueScore {
+  const bySlot = latestBySlot(samples.filter((s) => { const t = Date.parse(s.sampled_at); return t >= start && t < end; }), m.sample_interval_min);
   const slots: SlotResult[] = slotGrid(start, end, m.sample_interval_min).map((t) => {
     const sample = bySlot.get(t);
     // Kept sampled the token in this slot and the venue was not in CoinGecko's tickers at all: the venue was
