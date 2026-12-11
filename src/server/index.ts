@@ -117,6 +117,14 @@ function overview(id: string, asked: "current" | "closed" | "auto" = "auto") {
   // What would block settling this period now, by the rule settlement and verify share.
   const retainerMicro = base.score.payout.payable_micro + base.score.payout.withheld_micro;
   const guardrails = requiredApprovals(m, final, unresolved.length, reclassShift(base.score.payout.payable_micro, final.score.payout.payable_micro, retainerMicro));
+  // Say why each incident is unresolved: not yet investigated, a human asked for, or still running past
+  // the investigation (the agent re-investigates those hourly and once the period closes).
+  const ranOn = unresolved.filter((u) => /ran on/.test(u.reason)).length;
+  if (ranOn) {
+    const g = guardrails.find((x) => x.flag === "--accept-unresolved");
+    const rest = unresolved.length - ranOn;
+    if (g) g.reason = `${ranOn} incident(s) ran on after Claude investigated them${view === "current" ? "; the agent re-investigates each hour and once the period closes" : ""}${rest ? `, and ${rest} more ${rest === 1 ? "is" : "are"} not resolved (${[...new Set(unresolved.filter((u) => !/ran on/.test(u.reason)).map((u) => u.reason))].join("; ")})` : ""}. Unresolved incidents block settlement unless a human passes --accept-unresolved.`;
+  }
   // The open period is scored from the first sample; at close it is scored over the whole period. If Kept
   // started collecting partway through, say now that it will close as thin evidence.
   const fullCoverageCap = (cur.periodEnd - start) / (cur.periodEnd - cur.periodStart);
