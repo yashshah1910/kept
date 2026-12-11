@@ -108,7 +108,7 @@ cp .env.example .env    # then fill in your keys
 
 `.env` (gitignored):
 - `COINGECKO_API_KEY`: a Demo or Analyst key. The client detects which root URL the key belongs to. With no key it falls back to the slow public API.
-- `ANTHROPIC_API_KEY`: for the investigator.
+- `ANTHROPIC_API_KEY`, or run `ant auth login` instead: for the investigator.
 - `SQUADS_RPC_URL`: optional; defaults to public devnet.
 
 ### 1. Run the agent
@@ -139,10 +139,21 @@ The mandate lives in `config/mandates/kmno-illustrative.yaml`.
 ### 3. Investigate
 
 ```bash
-npm run investigate -- kmno-illustrative    # Claude looks into each breach of 30+ minutes
+npm run investigate -- kmno-illustrative                       # the current period: each breach of 30+ minutes
+npm run investigate -- kmno-illustrative --period 2026-12-10   # a closed period
 ```
 
-Results are saved under `data/investigations/`, with the trace, facts and rendered notice.
+Incidents are cut at period boundaries, as the agent and settlement see them, so each verdict settles its own period. Results are saved under `data/investigations/`, with the trace, facts and rendered notice.
+
+**First live run, 11 Dec 2026.** These are Claude (`claude-opus-5-5`) verdicts on real collected data, measured against the illustrative mandate's thresholds. The thresholds are illustrative terms, not a real market maker's contract.
+
+| Incident | Verdict | Why |
+|---|---|---|
+| MEXC KMNO/USDT, 11 Dec 00:00–05:55 | `mm_breach` (high) | Median depth on the thinner side was about $1,300 against a $10,000 minimum. Other tokens on MEXC had deep books, 7 of 9 KMNO venues were within limits, and SOL and BTC each moved less than 1%. |
+| Poloniex KMNO/USDT, 11 Dec 00:00–05:55 | `mm_breach` (high) | Almost no depth within ±2%, and spreads far over the 1% limit, while the exchange and the other venues worked normally. |
+| Poloniex KMNO/USDT, 10 Dec 19:20–24:00 | `needs_human` (medium) | Kept had just started collecting, so there was no earlier baseline. The other Poloniex token it sampled looked similar. Claude would not call it either way, and settlement for that day waits for a human. |
+
+Each investigation took 15 to 23 seconds, with 3 or 4 model requests calling 4 to 6 data tools before it submitted a finding. None excused a breach, so none moved pay. In every case the code check also found no exchange-wide outage.
 
 ### 4. Settle on devnet
 
