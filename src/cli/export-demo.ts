@@ -28,10 +28,17 @@ if (out === resolve(DATA_DIR)) throw new Error("--out must differ from the live 
 
 const src = new DatabaseSync(join(DATA_DIR, "kept.sqlite"), { readOnly: true });
 const last = (src.prepare(`SELECT max(sampled_at) t FROM tickers`).get() as any).t as string;
-const to = opt("--to") ?? new Date(Date.parse(last) + 1000).toISOString();
+// Normalised to toISOString() form: stored times and file names compare as strings, and "…00Z" sorts after
+// "…00.000Z", which would drop the first period's reports and samples.
+const iso = (x: string) => {
+  const t = Date.parse(x);
+  if (Number.isNaN(t)) throw new Error(`not a time: ${x}`);
+  return new Date(t).toISOString();
+};
+const to = iso(opt("--to") ?? new Date(Date.parse(last) + 1000).toISOString());
 // Start at a UTC midnight (a settlement-period boundary), so the window holds whole periods and their reports.
 const DAY = 24 * 3600_000;
-const from = opt("--from") ?? new Date(Math.floor((Date.parse(to) - Number(opt("--hours") ?? 24) * 3600_000) / DAY) * DAY).toISOString();
+const from = iso(opt("--from") ?? new Date(Math.floor((Date.parse(to) - Number(opt("--hours") ?? 24) * 3600_000) / DAY) * DAY).toISOString());
 src.close();
 
 rmSync(out, { recursive: true, force: true });
