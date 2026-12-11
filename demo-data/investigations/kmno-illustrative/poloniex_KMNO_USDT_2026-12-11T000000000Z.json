@@ -5,22 +5,22 @@
   "incident": {
     "venue": "poloniex:KMNO/USDT",
     "start": "2026-12-11T00:00:00.000Z",
-    "end": "2026-12-11T07:10:00.000Z",
-    "minutes": 430,
-    "slots": 86
+    "end": "2026-12-11T10:45:00.000Z",
+    "minutes": 645,
+    "slots": 129
   },
-  "started_at": "2026-12-11T07:06:46.696Z",
-  "finished_at": "2026-12-11T07:07:10.105Z",
+  "started_at": "2026-12-11T10:41:42.990Z",
+  "finished_at": "2026-12-11T10:42:06.515Z",
   "model": "claude-opus-5-5",
   "finding": {
     "classification": "needs_human",
     "confidence": "medium",
-    "cause": "Empty Poloniex book, possibly exchange-wide, without a baseline to confirm",
-    "headline": "Poloniex KMNO/USDT stayed below the mandate's thresholds from {{f1}} to {{f2}}, and other Poloniex books were also empty, but this is not corroborated as exchange degradation, so a person must decide.",
-    "notice_markdown": "Poloniex KMNO/USDT was below the mandate's thresholds from {{f1}} to {{f2}} ({{f3}}). This continues a shortfall Kept first saw at {{f14}}. All {{f10}} of {{f9}} samples breached. The median spread was {{f11}} (peak {{f12}}) against a {{f4}} cap, and median thinner-side depth was {{f13}} against the {{f5}} minimum.\n\nWhat we checked:\n- **Market moves:** the largest one-hour moves were SOL {{f173}} and BTC {{f177}}, both under the {{f171}} excuse threshold. Stale samples: {{f137}}.\n- **Other KMNO venues:** only {{f169}} of {{f170}} were failing at {{f168}}. Binance showed a {{f150}} spread and {{f151}} depth.\n- **Other Poloniex tokens:** PYTH showed a {{f143}} spread with {{f144}} depth, and JUP {{f146}} with {{f147}}. But PYTH was just as wide before ({{f141}} its usual) and JUP has no baseline. So the exchange-degradation check is **not corroborated**, and an excuse would not move money.\n- **News:** nothing relevant.\n\nThe evidence still conflicts, so this matches last period's needs_human verdict. **Next step:** a person should ask Poloniex whether its order books are working normally. Note that KMNO still reported {{f44}} 24h volume at {{f40}}. They should also request the market maker's order logs for this venue."
+    "cause": "Chronically empty Poloniex books across tokens; exchange or market maker unclear",
+    "headline": "Poloniex KMNO/USDT stayed below thresholds from {{f1}} to {{f2}} with median depth {{f13}}, but other Poloniex tokens were just as empty, so a person must decide.",
+    "notice_markdown": "**Poloniex KMNO/USDT was below the mandate's thresholds for the whole window**, from {{f1}} to {{f2}} ({{f3}}). The shortfall has run since {{f14}}. All {{f10}} of {{f9}} samples breached: the median spread was {{f11}} against a {{f7}} cap, and median thinner-side depth was {{f13}} against {{f8}}.\n\n- **Market:** the largest 1h moves were SOL {{f176}} and BTC {{f180}}. Both are below the {{f174}} excuse threshold.\n- **Other venues:** at {{f171}}, {{f172}} of {{f173}} KMNO venues were failing. Binance held {{f154}} of depth.\n- **Same exchange:** PYTH on Poloniex was also empty ({{f143}} spread, {{f144}} depth), and JUP was at {{f146}}. But this matches their usual levels: PYTH was at {{f141}} of its usual spread and KMNO at {{f136}}. So the code check does **not** hold.\n- No relevant news was found.\n\n**What changed since last period:** we now have a baseline. It shows no new exchange outage, but Poloniex books look empty across tokens, so the cause could be the exchange as much as the market maker. **Next step:** a person should ask Poloniex whether this pair was quoting and matching normally, and decide whether the venue should stay in the mandate."
   },
-  "rendered_notice": "Poloniex KMNO/USDT was below the mandate's thresholds from 2026-12-11 00:00 UTC to 2026-12-11 07:10 UTC (7.2 hours). This continues a shortfall Kept first saw at 2026-12-10 19:21 UTC. All 88 of 88 samples breached. The median spread was 5.51% (peak 6.40%) against a 1.00% cap, and median thinner-side depth was $0.00 against the $10,000 minimum.\n\nWhat we checked:\n- **Market moves:** the largest one-hour moves were SOL +1.37% (2026-12-11 00:15 UTC to 2026-12-11 01:10 UTC) and BTC -1.53% (2026-12-11 02:05 UTC to 2026-12-11 03:05 UTC), both under the 5.00% excuse threshold. Stale samples: 0.00%.\n- **Other KMNO venues:** only 2 of 9 were failing at 2026-12-11 03:30 UTC. Binance showed a 0.11% spread and $149,661 depth.\n- **Other Poloniex tokens:** PYTH showed a 99.2% spread with $0.00 depth, and JUP 53.3% with $0.00. But PYTH was just as wide before (1.0x its usual) and JUP has no baseline. So the exchange-degradation check is **not corroborated**, and an excuse would not move money.\n- **News:** nothing relevant.\n\nThe evidence still conflicts, so this matches last period's needs_human verdict. **Next step:** a person should ask Poloniex whether its order books are working normally. Note that KMNO still reported $371,192 24h volume at 2026-12-11 00:00 UTC. They should also request the market maker's order logs for this venue.",
-  "rendered_headline": "Poloniex KMNO/USDT stayed below the mandate's thresholds from 2026-12-11 00:00 UTC to 2026-12-11 07:10 UTC, and other Poloniex books were also empty, but this is not corroborated as exchange degradation, so a person must decide.",
+  "rendered_notice": "**Poloniex KMNO/USDT was below the mandate's thresholds for the whole window**, from 2026-12-11 00:00 UTC to 2026-12-11 10:45 UTC (10.8 hours). The shortfall has run since 2026-12-10 19:21 UTC. All 129 of 129 samples breached: the median spread was 5.81% against a 1.00% cap, and median thinner-side depth was $0.00 against $10,000.\n\n- **Market:** the largest 1h moves were SOL -1.75% (2026-12-11 06:55 UTC to 2026-12-11 07:55 UTC) and BTC -1.53% (2026-12-11 02:05 UTC to 2026-12-11 03:05 UTC). Both are below the 5.00% excuse threshold.\n- **Other venues:** at 2026-12-11 05:20 UTC, 2 of 9 KMNO venues were failing. Binance held $154,355 of depth.\n- **Same exchange:** PYTH on Poloniex was also empty (99.2% spread, $0.00 depth), and JUP was at 53.0%. But this matches their usual levels: PYTH was at 1.0x of its usual spread and KMNO at 0.9x. So the code check does **not** hold.\n- No relevant news was found.\n\n**What changed since last period:** we now have a baseline. It shows no new exchange outage, but Poloniex books look empty across tokens, so the cause could be the exchange as much as the market maker. **Next step:** a person should ask Poloniex whether this pair was quoting and matching normally, and decide whether the venue should stay in the mandate.",
+  "rendered_headline": "Poloniex KMNO/USDT stayed below thresholds from 2026-12-11 00:00 UTC to 2026-12-11 10:45 UTC with median depth $0.00, but other Poloniex tokens were just as empty, so a person must decide.",
   "facts": [
     {
       "id": "f1",
@@ -35,8 +35,8 @@
     {
       "id": "f2",
       "label": "incident end",
-      "value": "2026-12-11T07:10:00.000Z",
-      "display": "2026-12-11 07:10 UTC",
+      "value": "2026-12-11T10:45:00.000Z",
+      "display": "2026-12-11 10:45 UTC",
       "source": {
         "kind": "computed",
         "note": "rule engine"
@@ -45,11 +45,11 @@
     {
       "id": "f3",
       "label": "incident duration",
-      "value": 430,
-      "display": "7.2 hours",
+      "value": 645,
+      "display": "10.8 hours",
       "source": {
         "kind": "computed",
-        "note": "rule engine: breach slots × 5 minutes"
+        "note": "rule engine: wall-clock minutes from the first breach slot to the end of the last; no-data slots inside the run count, ok slots end it"
       }
     },
     {
@@ -105,18 +105,18 @@
     {
       "id": "f9",
       "label": "poloniex:KMNO/USDT samples in the incident",
-      "value": 88,
-      "display": "88",
+      "value": 129,
+      "display": "129",
       "source": {
         "kind": "computed",
-        "note": "count of stored samples in the incident window"
+        "note": "count of 5-minute slots in the incident window with a stored sample (the latest one per slot, as the scorer counts)"
       }
     },
     {
       "id": "f10",
       "label": "poloniex:KMNO/USDT samples below thresholds in the incident",
-      "value": 88,
-      "display": "88",
+      "value": 129,
+      "display": "129",
       "source": {
         "kind": "computed",
         "note": "rule engine"
@@ -125,8 +125,8 @@
     {
       "id": "f11",
       "label": "poloniex:KMNO/USDT median spread in the incident",
-      "value": 5.511811,
-      "display": "5.51%",
+      "value": 5.808477,
+      "display": "5.81%",
       "source": {
         "kind": "computed",
         "note": "median of the incident's samples"
@@ -135,15 +135,15 @@
     {
       "id": "f12",
       "label": "poloniex:KMNO/USDT widest spread in the incident",
-      "value": 6.396256,
-      "display": "6.40%",
+      "value": 9.177215,
+      "display": "9.18%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T01:15:00.940Z",
-        "sha256": "9a922495a75d071a99838bb951263f5ab30adf14459abe52c0af52958a4ccf93",
-        "raw_path": "raw/2026-12-11/kamino/011500-tickers_p1.json.gz",
-        "fetch_id": 2382
+        "fetched_at": "2026-12-11T07:59:06.417Z",
+        "sha256": "351bdbee6e90dd5bec6747a7806cfe6a71c6bed308df23089314d1f4e84d6349",
+        "raw_path": "raw/2026-12-11/kamino/075906-tickers_p1.json.gz",
+        "fetch_id": 4627
       }
     },
     {
@@ -243,705 +243,495 @@
     {
       "id": "f20",
       "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-10T22:25:01.036Z",
-      "display": "2026-12-10 22:25 UTC",
+      "value": "2026-12-10T22:35:00.887Z",
+      "display": "2026-12-10 22:35 UTC",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T22:25:01.036Z",
-        "sha256": "2e334f1f2be74007d8ae863776febb97c7970a3695213c63a369a37e4e81517b",
-        "raw_path": "raw/2026-12-10/kamino/222501-tickers_p1.json.gz",
-        "fetch_id": 1464
+        "fetched_at": "2026-12-10T22:35:00.887Z",
+        "sha256": "d10fa6396d91f6537b97309176bd67d33a9da2ca5767e715cdf58971479a90d3",
+        "raw_path": "raw/2026-12-10/kamino/223500-tickers_p1.json.gz",
+        "fetch_id": 1518
       }
     },
     {
       "id": "f21",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-10T22:25:01.036Z",
-      "value": 6.103286,
-      "display": "6.10%",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-10T22:35:00.887Z",
+      "value": 6.25,
+      "display": "6.25%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T22:25:01.036Z",
-        "sha256": "2e334f1f2be74007d8ae863776febb97c7970a3695213c63a369a37e4e81517b",
-        "raw_path": "raw/2026-12-10/kamino/222501-tickers_p1.json.gz",
-        "fetch_id": 1464
+        "fetched_at": "2026-12-10T22:35:00.887Z",
+        "sha256": "d10fa6396d91f6537b97309176bd67d33a9da2ca5767e715cdf58971479a90d3",
+        "raw_path": "raw/2026-12-10/kamino/223500-tickers_p1.json.gz",
+        "fetch_id": 1518
       }
     },
     {
       "id": "f22",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-10T22:25:01.036Z",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-10T22:35:00.887Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T22:25:01.036Z",
-        "sha256": "2e334f1f2be74007d8ae863776febb97c7970a3695213c63a369a37e4e81517b",
-        "raw_path": "raw/2026-12-10/kamino/222501-tickers_p1.json.gz",
-        "fetch_id": 1464
+        "fetched_at": "2026-12-10T22:35:00.887Z",
+        "sha256": "d10fa6396d91f6537b97309176bd67d33a9da2ca5767e715cdf58971479a90d3",
+        "raw_path": "raw/2026-12-10/kamino/223500-tickers_p1.json.gz",
+        "fetch_id": 1518
       }
     },
     {
       "id": "f23",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-10T22:25:01.036Z",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-10T22:35:00.887Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T22:25:01.036Z",
-        "sha256": "2e334f1f2be74007d8ae863776febb97c7970a3695213c63a369a37e4e81517b",
-        "raw_path": "raw/2026-12-10/kamino/222501-tickers_p1.json.gz",
-        "fetch_id": 1464
+        "fetched_at": "2026-12-10T22:35:00.887Z",
+        "sha256": "d10fa6396d91f6537b97309176bd67d33a9da2ca5767e715cdf58971479a90d3",
+        "raw_path": "raw/2026-12-10/kamino/223500-tickers_p1.json.gz",
+        "fetch_id": 1518
       }
     },
     {
       "id": "f24",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-10T22:25:01.036Z",
-      "value": 372122,
-      "display": "$372,122",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-10T22:35:00.887Z",
+      "value": 375103,
+      "display": "$375,103",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T22:25:01.036Z",
-        "sha256": "2e334f1f2be74007d8ae863776febb97c7970a3695213c63a369a37e4e81517b",
-        "raw_path": "raw/2026-12-10/kamino/222501-tickers_p1.json.gz",
-        "fetch_id": 1464
+        "fetched_at": "2026-12-10T22:35:00.887Z",
+        "sha256": "d10fa6396d91f6537b97309176bd67d33a9da2ca5767e715cdf58971479a90d3",
+        "raw_path": "raw/2026-12-10/kamino/223500-tickers_p1.json.gz",
+        "fetch_id": 1518
       }
     },
     {
       "id": "f25",
       "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-10T22:50:00.947Z",
-      "display": "2026-12-10 22:50 UTC",
+      "value": "2026-12-10T23:05:01.153Z",
+      "display": "2026-12-10 23:05 UTC",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T22:50:00.947Z",
-        "sha256": "d9afd617c87ed44741059c13a6c59ee5fe2ba822476f10e2941af9ff034be48e",
-        "raw_path": "raw/2026-12-10/kamino/225000-tickers_p1.json.gz",
-        "fetch_id": 1599
+        "fetched_at": "2026-12-10T23:05:01.153Z",
+        "sha256": "2cd91a8b65d720fd6d7e4c6c77bb4558da60019a3b87e50598478e342193a340",
+        "raw_path": "raw/2026-12-10/kamino/230501-tickers_p1.json.gz",
+        "fetch_id": 1680
       }
     },
     {
       "id": "f26",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-10T22:50:00.947Z",
-      "value": 5.759162,
-      "display": "5.76%",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-10T23:05:01.153Z",
+      "value": 1.639344,
+      "display": "1.64%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T22:50:00.947Z",
-        "sha256": "d9afd617c87ed44741059c13a6c59ee5fe2ba822476f10e2941af9ff034be48e",
-        "raw_path": "raw/2026-12-10/kamino/225000-tickers_p1.json.gz",
-        "fetch_id": 1599
+        "fetched_at": "2026-12-10T23:05:01.153Z",
+        "sha256": "2cd91a8b65d720fd6d7e4c6c77bb4558da60019a3b87e50598478e342193a340",
+        "raw_path": "raw/2026-12-10/kamino/230501-tickers_p1.json.gz",
+        "fetch_id": 1680
       }
     },
     {
       "id": "f27",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-10T22:50:00.947Z",
-      "value": 0,
-      "display": "$0.00",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-10T23:05:01.153Z",
+      "value": 0.9993124658943509,
+      "display": "$1.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T22:50:00.947Z",
-        "sha256": "d9afd617c87ed44741059c13a6c59ee5fe2ba822476f10e2941af9ff034be48e",
-        "raw_path": "raw/2026-12-10/kamino/225000-tickers_p1.json.gz",
-        "fetch_id": 1599
+        "fetched_at": "2026-12-10T23:05:01.153Z",
+        "sha256": "2cd91a8b65d720fd6d7e4c6c77bb4558da60019a3b87e50598478e342193a340",
+        "raw_path": "raw/2026-12-10/kamino/230501-tickers_p1.json.gz",
+        "fetch_id": 1680
       }
     },
     {
       "id": "f28",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-10T22:50:00.947Z",
-      "value": 0,
-      "display": "$0.00",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-10T23:05:01.153Z",
+      "value": 13.960599766795697,
+      "display": "$14",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T22:50:00.947Z",
-        "sha256": "d9afd617c87ed44741059c13a6c59ee5fe2ba822476f10e2941af9ff034be48e",
-        "raw_path": "raw/2026-12-10/kamino/225000-tickers_p1.json.gz",
-        "fetch_id": 1599
+        "fetched_at": "2026-12-10T23:05:01.153Z",
+        "sha256": "2cd91a8b65d720fd6d7e4c6c77bb4558da60019a3b87e50598478e342193a340",
+        "raw_path": "raw/2026-12-10/kamino/230501-tickers_p1.json.gz",
+        "fetch_id": 1680
       }
     },
     {
       "id": "f29",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-10T22:50:00.947Z",
-      "value": 372119,
-      "display": "$372,119",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-10T23:05:01.153Z",
+      "value": 367464,
+      "display": "$367,464",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T22:50:00.947Z",
-        "sha256": "d9afd617c87ed44741059c13a6c59ee5fe2ba822476f10e2941af9ff034be48e",
-        "raw_path": "raw/2026-12-10/kamino/225000-tickers_p1.json.gz",
-        "fetch_id": 1599
+        "fetched_at": "2026-12-10T23:05:01.153Z",
+        "sha256": "2cd91a8b65d720fd6d7e4c6c77bb4558da60019a3b87e50598478e342193a340",
+        "raw_path": "raw/2026-12-10/kamino/230501-tickers_p1.json.gz",
+        "fetch_id": 1680
       }
     },
     {
       "id": "f30",
       "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-10T23:10:00.751Z",
-      "display": "2026-12-10 23:10 UTC",
+      "value": "2026-12-10T23:40:00.798Z",
+      "display": "2026-12-10 23:40 UTC",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T23:10:00.751Z",
-        "sha256": "e03d916d8bcb2d3aff81b89f3c3af777be2e6d088b42fbd1234c981c931b0bb5",
-        "raw_path": "raw/2026-12-10/kamino/231000-tickers_p1.json.gz",
-        "fetch_id": 1707
+        "fetched_at": "2026-12-10T23:40:00.798Z",
+        "sha256": "736844157aa796ea42d275a0c9018031b2cf2f926a4fdbb74bdf4702f1619394",
+        "raw_path": "raw/2026-12-10/kamino/234000-tickers_p1.json.gz",
+        "fetch_id": 1869
       }
     },
     {
       "id": "f31",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-10T23:10:00.751Z",
-      "value": 5.063291,
-      "display": "5.06%",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-10T23:40:00.798Z",
+      "value": 5.610907,
+      "display": "5.61%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T23:10:00.751Z",
-        "sha256": "e03d916d8bcb2d3aff81b89f3c3af777be2e6d088b42fbd1234c981c931b0bb5",
-        "raw_path": "raw/2026-12-10/kamino/231000-tickers_p1.json.gz",
-        "fetch_id": 1707
+        "fetched_at": "2026-12-10T23:40:00.798Z",
+        "sha256": "736844157aa796ea42d275a0c9018031b2cf2f926a4fdbb74bdf4702f1619394",
+        "raw_path": "raw/2026-12-10/kamino/234000-tickers_p1.json.gz",
+        "fetch_id": 1869
       }
     },
     {
       "id": "f32",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-10T23:10:00.751Z",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-10T23:40:00.798Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T23:10:00.751Z",
-        "sha256": "e03d916d8bcb2d3aff81b89f3c3af777be2e6d088b42fbd1234c981c931b0bb5",
-        "raw_path": "raw/2026-12-10/kamino/231000-tickers_p1.json.gz",
-        "fetch_id": 1707
+        "fetched_at": "2026-12-10T23:40:00.798Z",
+        "sha256": "736844157aa796ea42d275a0c9018031b2cf2f926a4fdbb74bdf4702f1619394",
+        "raw_path": "raw/2026-12-10/kamino/234000-tickers_p1.json.gz",
+        "fetch_id": 1869
       }
     },
     {
       "id": "f33",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-10T23:10:00.751Z",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-10T23:40:00.798Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T23:10:00.751Z",
-        "sha256": "e03d916d8bcb2d3aff81b89f3c3af777be2e6d088b42fbd1234c981c931b0bb5",
-        "raw_path": "raw/2026-12-10/kamino/231000-tickers_p1.json.gz",
-        "fetch_id": 1707
+        "fetched_at": "2026-12-10T23:40:00.798Z",
+        "sha256": "736844157aa796ea42d275a0c9018031b2cf2f926a4fdbb74bdf4702f1619394",
+        "raw_path": "raw/2026-12-10/kamino/234000-tickers_p1.json.gz",
+        "fetch_id": 1869
       }
     },
     {
       "id": "f34",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-10T23:10:00.751Z",
-      "value": 378842,
-      "display": "$378,842",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-10T23:40:00.798Z",
+      "value": 368369,
+      "display": "$368,369",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T23:10:00.751Z",
-        "sha256": "e03d916d8bcb2d3aff81b89f3c3af777be2e6d088b42fbd1234c981c931b0bb5",
-        "raw_path": "raw/2026-12-10/kamino/231000-tickers_p1.json.gz",
-        "fetch_id": 1707
+        "fetched_at": "2026-12-10T23:40:00.798Z",
+        "sha256": "736844157aa796ea42d275a0c9018031b2cf2f926a4fdbb74bdf4702f1619394",
+        "raw_path": "raw/2026-12-10/kamino/234000-tickers_p1.json.gz",
+        "fetch_id": 1869
       }
     },
     {
       "id": "f35",
       "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-10T23:35:00.736Z",
-      "display": "2026-12-10 23:35 UTC",
+      "value": "2026-12-11T00:10:01.054Z",
+      "display": "2026-12-11 00:10 UTC",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T23:35:00.736Z",
-        "sha256": "36bb7251e37e4619663b72e06d5a98501020d1af4279cd0d4e48fb3bd2a68112",
-        "raw_path": "raw/2026-12-10/kamino/233500-tickers_p1.json.gz",
-        "fetch_id": 1842
+        "fetched_at": "2026-12-11T00:10:01.054Z",
+        "sha256": "b70d09546dea329e365c1e06f4ba5cd0e9a200ebe3e7dd6a243ea4ca955332cc",
+        "raw_path": "raw/2026-12-11/kamino/001001-tickers_p1.json.gz",
+        "fetch_id": 2031
       }
     },
     {
       "id": "f36",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-10T23:35:00.736Z",
-      "value": 5.660377,
-      "display": "5.66%",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-11T00:10:01.054Z",
+      "value": 5.759162,
+      "display": "5.76%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T23:35:00.736Z",
-        "sha256": "36bb7251e37e4619663b72e06d5a98501020d1af4279cd0d4e48fb3bd2a68112",
-        "raw_path": "raw/2026-12-10/kamino/233500-tickers_p1.json.gz",
-        "fetch_id": 1842
+        "fetched_at": "2026-12-11T00:10:01.054Z",
+        "sha256": "b70d09546dea329e365c1e06f4ba5cd0e9a200ebe3e7dd6a243ea4ca955332cc",
+        "raw_path": "raw/2026-12-11/kamino/001001-tickers_p1.json.gz",
+        "fetch_id": 2031
       }
     },
     {
       "id": "f37",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-10T23:35:00.736Z",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T00:10:01.054Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T23:35:00.736Z",
-        "sha256": "36bb7251e37e4619663b72e06d5a98501020d1af4279cd0d4e48fb3bd2a68112",
-        "raw_path": "raw/2026-12-10/kamino/233500-tickers_p1.json.gz",
-        "fetch_id": 1842
+        "fetched_at": "2026-12-11T00:10:01.054Z",
+        "sha256": "b70d09546dea329e365c1e06f4ba5cd0e9a200ebe3e7dd6a243ea4ca955332cc",
+        "raw_path": "raw/2026-12-11/kamino/001001-tickers_p1.json.gz",
+        "fetch_id": 2031
       }
     },
     {
       "id": "f38",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-10T23:35:00.736Z",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T00:10:01.054Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T23:35:00.736Z",
-        "sha256": "36bb7251e37e4619663b72e06d5a98501020d1af4279cd0d4e48fb3bd2a68112",
-        "raw_path": "raw/2026-12-10/kamino/233500-tickers_p1.json.gz",
-        "fetch_id": 1842
+        "fetched_at": "2026-12-11T00:10:01.054Z",
+        "sha256": "b70d09546dea329e365c1e06f4ba5cd0e9a200ebe3e7dd6a243ea4ca955332cc",
+        "raw_path": "raw/2026-12-11/kamino/001001-tickers_p1.json.gz",
+        "fetch_id": 2031
       }
     },
     {
       "id": "f39",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-10T23:35:00.736Z",
-      "value": 370040,
-      "display": "$370,040",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T00:10:01.054Z",
+      "value": 364232,
+      "display": "$364,232",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-10T23:35:00.736Z",
-        "sha256": "36bb7251e37e4619663b72e06d5a98501020d1af4279cd0d4e48fb3bd2a68112",
-        "raw_path": "raw/2026-12-10/kamino/233500-tickers_p1.json.gz",
-        "fetch_id": 1842
+        "fetched_at": "2026-12-11T00:10:01.054Z",
+        "sha256": "b70d09546dea329e365c1e06f4ba5cd0e9a200ebe3e7dd6a243ea4ca955332cc",
+        "raw_path": "raw/2026-12-11/kamino/001001-tickers_p1.json.gz",
+        "fetch_id": 2031
       }
     },
     {
       "id": "f40",
       "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-11T00:00:00.934Z",
-      "display": "2026-12-11 00:00 UTC",
+      "value": "2026-12-11T00:45:01.442Z",
+      "display": "2026-12-11 00:45 UTC",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T00:00:00.934Z",
-        "sha256": "d1e7250cbee9ed84d0a957e8f98a8a5c0f34d2a35a3c68270ade7ba7946ec3e8",
-        "raw_path": "raw/2026-12-11/kamino/000000-tickers_p1.json.gz",
-        "fetch_id": 1977
+        "fetched_at": "2026-12-11T00:45:01.442Z",
+        "sha256": "994d77a10c34e16c23ad6d97f6dd31f8767f99c76ad385241c44e8e4b193d2c6",
+        "raw_path": "raw/2026-12-11/kamino/004501-tickers_p1.json.gz",
+        "fetch_id": 2220
       }
     },
     {
       "id": "f41",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-11T00:00:00.934Z",
-      "value": 5.610907,
-      "display": "5.61%",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-11T00:45:01.442Z",
+      "value": 5.21327,
+      "display": "5.21%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T00:00:00.934Z",
-        "sha256": "d1e7250cbee9ed84d0a957e8f98a8a5c0f34d2a35a3c68270ade7ba7946ec3e8",
-        "raw_path": "raw/2026-12-11/kamino/000000-tickers_p1.json.gz",
-        "fetch_id": 1977
+        "fetched_at": "2026-12-11T00:45:01.442Z",
+        "sha256": "994d77a10c34e16c23ad6d97f6dd31f8767f99c76ad385241c44e8e4b193d2c6",
+        "raw_path": "raw/2026-12-11/kamino/004501-tickers_p1.json.gz",
+        "fetch_id": 2220
       }
     },
     {
       "id": "f42",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T00:00:00.934Z",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T00:45:01.442Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T00:00:00.934Z",
-        "sha256": "d1e7250cbee9ed84d0a957e8f98a8a5c0f34d2a35a3c68270ade7ba7946ec3e8",
-        "raw_path": "raw/2026-12-11/kamino/000000-tickers_p1.json.gz",
-        "fetch_id": 1977
+        "fetched_at": "2026-12-11T00:45:01.442Z",
+        "sha256": "994d77a10c34e16c23ad6d97f6dd31f8767f99c76ad385241c44e8e4b193d2c6",
+        "raw_path": "raw/2026-12-11/kamino/004501-tickers_p1.json.gz",
+        "fetch_id": 2220
       }
     },
     {
       "id": "f43",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T00:00:00.934Z",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T00:45:01.442Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T00:00:00.934Z",
-        "sha256": "d1e7250cbee9ed84d0a957e8f98a8a5c0f34d2a35a3c68270ade7ba7946ec3e8",
-        "raw_path": "raw/2026-12-11/kamino/000000-tickers_p1.json.gz",
-        "fetch_id": 1977
+        "fetched_at": "2026-12-11T00:45:01.442Z",
+        "sha256": "994d77a10c34e16c23ad6d97f6dd31f8767f99c76ad385241c44e8e4b193d2c6",
+        "raw_path": "raw/2026-12-11/kamino/004501-tickers_p1.json.gz",
+        "fetch_id": 2220
       }
     },
     {
       "id": "f44",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T00:00:00.934Z",
-      "value": 371192,
-      "display": "$371,192",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T00:45:01.442Z",
+      "value": 381706,
+      "display": "$381,706",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T00:00:00.934Z",
-        "sha256": "d1e7250cbee9ed84d0a957e8f98a8a5c0f34d2a35a3c68270ade7ba7946ec3e8",
-        "raw_path": "raw/2026-12-11/kamino/000000-tickers_p1.json.gz",
-        "fetch_id": 1977
+        "fetched_at": "2026-12-11T00:45:01.442Z",
+        "sha256": "994d77a10c34e16c23ad6d97f6dd31f8767f99c76ad385241c44e8e4b193d2c6",
+        "raw_path": "raw/2026-12-11/kamino/004501-tickers_p1.json.gz",
+        "fetch_id": 2220
       }
     },
     {
       "id": "f45",
       "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-11T00:25:00.816Z",
-      "display": "2026-12-11 00:25 UTC",
+      "value": "2026-12-11T01:20:00.854Z",
+      "display": "2026-12-11 01:20 UTC",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T00:25:00.816Z",
-        "sha256": "5246906f8e2ab784cf7de6af7f40eec960f0b445b50764e8dc2a464066dff766",
-        "raw_path": "raw/2026-12-11/kamino/002500-tickers_p1.json.gz",
-        "fetch_id": 2112
+        "fetched_at": "2026-12-11T01:20:00.854Z",
+        "sha256": "ff026f411979d994d891f8eea185d49a5ffb336b6fc325bebbcea0fb77c6d440",
+        "raw_path": "raw/2026-12-11/kamino/012000-tickers_p1.json.gz",
+        "fetch_id": 2409
       }
     },
     {
       "id": "f46",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-11T00:25:00.816Z",
-      "value": 5.561385,
-      "display": "5.56%",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-11T01:20:00.854Z",
+      "value": 5.906952,
+      "display": "5.91%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T00:25:00.816Z",
-        "sha256": "5246906f8e2ab784cf7de6af7f40eec960f0b445b50764e8dc2a464066dff766",
-        "raw_path": "raw/2026-12-11/kamino/002500-tickers_p1.json.gz",
-        "fetch_id": 2112
+        "fetched_at": "2026-12-11T01:20:00.854Z",
+        "sha256": "ff026f411979d994d891f8eea185d49a5ffb336b6fc325bebbcea0fb77c6d440",
+        "raw_path": "raw/2026-12-11/kamino/012000-tickers_p1.json.gz",
+        "fetch_id": 2409
       }
     },
     {
       "id": "f47",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T00:25:00.816Z",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T01:20:00.854Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T00:25:00.816Z",
-        "sha256": "5246906f8e2ab784cf7de6af7f40eec960f0b445b50764e8dc2a464066dff766",
-        "raw_path": "raw/2026-12-11/kamino/002500-tickers_p1.json.gz",
-        "fetch_id": 2112
+        "fetched_at": "2026-12-11T01:20:00.854Z",
+        "sha256": "ff026f411979d994d891f8eea185d49a5ffb336b6fc325bebbcea0fb77c6d440",
+        "raw_path": "raw/2026-12-11/kamino/012000-tickers_p1.json.gz",
+        "fetch_id": 2409
       }
     },
     {
       "id": "f48",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T00:25:00.816Z",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T01:20:00.854Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T00:25:00.816Z",
-        "sha256": "5246906f8e2ab784cf7de6af7f40eec960f0b445b50764e8dc2a464066dff766",
-        "raw_path": "raw/2026-12-11/kamino/002500-tickers_p1.json.gz",
-        "fetch_id": 2112
+        "fetched_at": "2026-12-11T01:20:00.854Z",
+        "sha256": "ff026f411979d994d891f8eea185d49a5ffb336b6fc325bebbcea0fb77c6d440",
+        "raw_path": "raw/2026-12-11/kamino/012000-tickers_p1.json.gz",
+        "fetch_id": 2409
       }
     },
     {
       "id": "f49",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T00:25:00.816Z",
-      "value": 369310,
-      "display": "$369,310",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T01:20:00.854Z",
+      "value": 376404,
+      "display": "$376,404",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T00:25:00.816Z",
-        "sha256": "5246906f8e2ab784cf7de6af7f40eec960f0b445b50764e8dc2a464066dff766",
-        "raw_path": "raw/2026-12-11/kamino/002500-tickers_p1.json.gz",
-        "fetch_id": 2112
+        "fetched_at": "2026-12-11T01:20:00.854Z",
+        "sha256": "ff026f411979d994d891f8eea185d49a5ffb336b6fc325bebbcea0fb77c6d440",
+        "raw_path": "raw/2026-12-11/kamino/012000-tickers_p1.json.gz",
+        "fetch_id": 2409
       }
     },
     {
       "id": "f50",
       "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-11T00:50:01.375Z",
-      "display": "2026-12-11 00:50 UTC",
+      "value": "2026-12-11T01:50:00.877Z",
+      "display": "2026-12-11 01:50 UTC",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T00:50:01.375Z",
-        "sha256": "e35a86451b20ee88f6a4b4b9cf995f17c33d6b2dcca539006b27d845b80b3cf8",
-        "raw_path": "raw/2026-12-11/kamino/005001-tickers_p1.json.gz",
-        "fetch_id": 2247
+        "fetched_at": "2026-12-11T01:50:00.877Z",
+        "sha256": "4c2245876c303c5d08c55bb6a172fedb4e658acc6e237d04c66658355bd69f83",
+        "raw_path": "raw/2026-12-11/kamino/015000-tickers_p1.json.gz",
+        "fetch_id": 2571
       }
     },
     {
       "id": "f51",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-11T00:50:01.375Z",
-      "value": 3.173749,
-      "display": "3.17%",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-11T01:50:00.877Z",
+      "value": 6.005222,
+      "display": "6.01%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T00:50:01.375Z",
-        "sha256": "e35a86451b20ee88f6a4b4b9cf995f17c33d6b2dcca539006b27d845b80b3cf8",
-        "raw_path": "raw/2026-12-11/kamino/005001-tickers_p1.json.gz",
-        "fetch_id": 2247
+        "fetched_at": "2026-12-11T01:50:00.877Z",
+        "sha256": "4c2245876c303c5d08c55bb6a172fedb4e658acc6e237d04c66658355bd69f83",
+        "raw_path": "raw/2026-12-11/kamino/015000-tickers_p1.json.gz",
+        "fetch_id": 2571
       }
     },
     {
       "id": "f52",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T00:50:01.375Z",
-      "value": 0.9993498489430519,
-      "display": "$1.00",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T01:50:00.877Z",
+      "value": 0,
+      "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T00:50:01.375Z",
-        "sha256": "e35a86451b20ee88f6a4b4b9cf995f17c33d6b2dcca539006b27d845b80b3cf8",
-        "raw_path": "raw/2026-12-11/kamino/005001-tickers_p1.json.gz",
-        "fetch_id": 2247
+        "fetched_at": "2026-12-11T01:50:00.877Z",
+        "sha256": "4c2245876c303c5d08c55bb6a172fedb4e658acc6e237d04c66658355bd69f83",
+        "raw_path": "raw/2026-12-11/kamino/015000-tickers_p1.json.gz",
+        "fetch_id": 2571
       }
     },
     {
       "id": "f53",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T00:50:01.375Z",
-      "value": 13.96100920901662,
-      "display": "$14",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T01:50:00.877Z",
+      "value": 0,
+      "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T00:50:01.375Z",
-        "sha256": "e35a86451b20ee88f6a4b4b9cf995f17c33d6b2dcca539006b27d845b80b3cf8",
-        "raw_path": "raw/2026-12-11/kamino/005001-tickers_p1.json.gz",
-        "fetch_id": 2247
+        "fetched_at": "2026-12-11T01:50:00.877Z",
+        "sha256": "4c2245876c303c5d08c55bb6a172fedb4e658acc6e237d04c66658355bd69f83",
+        "raw_path": "raw/2026-12-11/kamino/015000-tickers_p1.json.gz",
+        "fetch_id": 2571
       }
     },
     {
       "id": "f54",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T00:50:01.375Z",
-      "value": 368974,
-      "display": "$368,974",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T01:50:00.877Z",
+      "value": 371892,
+      "display": "$371,892",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T00:50:01.375Z",
-        "sha256": "e35a86451b20ee88f6a4b4b9cf995f17c33d6b2dcca539006b27d845b80b3cf8",
-        "raw_path": "raw/2026-12-11/kamino/005001-tickers_p1.json.gz",
-        "fetch_id": 2247
+        "fetched_at": "2026-12-11T01:50:00.877Z",
+        "sha256": "4c2245876c303c5d08c55bb6a172fedb4e658acc6e237d04c66658355bd69f83",
+        "raw_path": "raw/2026-12-11/kamino/015000-tickers_p1.json.gz",
+        "fetch_id": 2571
       }
     },
     {
       "id": "f55",
-      "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-11T01:15:00.940Z",
-      "display": "2026-12-11 01:15 UTC",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T01:15:00.940Z",
-        "sha256": "9a922495a75d071a99838bb951263f5ab30adf14459abe52c0af52958a4ccf93",
-        "raw_path": "raw/2026-12-11/kamino/011500-tickers_p1.json.gz",
-        "fetch_id": 2382
-      }
-    },
-    {
-      "id": "f56",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-11T01:15:00.940Z",
-      "value": 6.396256,
-      "display": "6.40%",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T01:15:00.940Z",
-        "sha256": "9a922495a75d071a99838bb951263f5ab30adf14459abe52c0af52958a4ccf93",
-        "raw_path": "raw/2026-12-11/kamino/011500-tickers_p1.json.gz",
-        "fetch_id": 2382
-      }
-    },
-    {
-      "id": "f57",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T01:15:00.940Z",
-      "value": 0,
-      "display": "$0.00",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T01:15:00.940Z",
-        "sha256": "9a922495a75d071a99838bb951263f5ab30adf14459abe52c0af52958a4ccf93",
-        "raw_path": "raw/2026-12-11/kamino/011500-tickers_p1.json.gz",
-        "fetch_id": 2382
-      }
-    },
-    {
-      "id": "f58",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T01:15:00.940Z",
-      "value": 0,
-      "display": "$0.00",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T01:15:00.940Z",
-        "sha256": "9a922495a75d071a99838bb951263f5ab30adf14459abe52c0af52958a4ccf93",
-        "raw_path": "raw/2026-12-11/kamino/011500-tickers_p1.json.gz",
-        "fetch_id": 2382
-      }
-    },
-    {
-      "id": "f59",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T01:15:00.940Z",
-      "value": 370044,
-      "display": "$370,044",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T01:15:00.940Z",
-        "sha256": "9a922495a75d071a99838bb951263f5ab30adf14459abe52c0af52958a4ccf93",
-        "raw_path": "raw/2026-12-11/kamino/011500-tickers_p1.json.gz",
-        "fetch_id": 2382
-      }
-    },
-    {
-      "id": "f60",
-      "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-11T01:35:00.874Z",
-      "display": "2026-12-11 01:35 UTC",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T01:35:00.874Z",
-        "sha256": "4ced06f39b74e7b48a385af9ce996a9c0f9d7d7fc69e9d925645c88a05aa5b8f",
-        "raw_path": "raw/2026-12-11/kamino/013500-tickers_p1.json.gz",
-        "fetch_id": 2490
-      }
-    },
-    {
-      "id": "f61",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-11T01:35:00.874Z",
-      "value": 5.857741,
-      "display": "5.86%",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T01:35:00.874Z",
-        "sha256": "4ced06f39b74e7b48a385af9ce996a9c0f9d7d7fc69e9d925645c88a05aa5b8f",
-        "raw_path": "raw/2026-12-11/kamino/013500-tickers_p1.json.gz",
-        "fetch_id": 2490
-      }
-    },
-    {
-      "id": "f62",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T01:35:00.874Z",
-      "value": 0,
-      "display": "$0.00",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T01:35:00.874Z",
-        "sha256": "4ced06f39b74e7b48a385af9ce996a9c0f9d7d7fc69e9d925645c88a05aa5b8f",
-        "raw_path": "raw/2026-12-11/kamino/013500-tickers_p1.json.gz",
-        "fetch_id": 2490
-      }
-    },
-    {
-      "id": "f63",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T01:35:00.874Z",
-      "value": 0,
-      "display": "$0.00",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T01:35:00.874Z",
-        "sha256": "4ced06f39b74e7b48a385af9ce996a9c0f9d7d7fc69e9d925645c88a05aa5b8f",
-        "raw_path": "raw/2026-12-11/kamino/013500-tickers_p1.json.gz",
-        "fetch_id": 2490
-      }
-    },
-    {
-      "id": "f64",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T01:35:00.874Z",
-      "value": 371843,
-      "display": "$371,843",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T01:35:00.874Z",
-        "sha256": "4ced06f39b74e7b48a385af9ce996a9c0f9d7d7fc69e9d925645c88a05aa5b8f",
-        "raw_path": "raw/2026-12-11/kamino/013500-tickers_p1.json.gz",
-        "fetch_id": 2490
-      }
-    },
-    {
-      "id": "f65",
-      "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-11T02:00:01.221Z",
-      "display": "2026-12-11 02:00 UTC",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T02:00:01.221Z",
-        "sha256": "13546776dfd5f75a6042b83d1adb05ea7dac4679bb7381a95164c92484360501",
-        "raw_path": "raw/2026-12-11/kamino/020001-tickers_p1.json.gz",
-        "fetch_id": 2625
-      }
-    },
-    {
-      "id": "f66",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-11T02:00:01.221Z",
-      "value": 5.610907,
-      "display": "5.61%",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T02:00:01.221Z",
-        "sha256": "13546776dfd5f75a6042b83d1adb05ea7dac4679bb7381a95164c92484360501",
-        "raw_path": "raw/2026-12-11/kamino/020001-tickers_p1.json.gz",
-        "fetch_id": 2625
-      }
-    },
-    {
-      "id": "f67",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T02:00:01.221Z",
-      "value": 0,
-      "display": "$0.00",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T02:00:01.221Z",
-        "sha256": "13546776dfd5f75a6042b83d1adb05ea7dac4679bb7381a95164c92484360501",
-        "raw_path": "raw/2026-12-11/kamino/020001-tickers_p1.json.gz",
-        "fetch_id": 2625
-      }
-    },
-    {
-      "id": "f68",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T02:00:01.221Z",
-      "value": 0,
-      "display": "$0.00",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T02:00:01.221Z",
-        "sha256": "13546776dfd5f75a6042b83d1adb05ea7dac4679bb7381a95164c92484360501",
-        "raw_path": "raw/2026-12-11/kamino/020001-tickers_p1.json.gz",
-        "fetch_id": 2625
-      }
-    },
-    {
-      "id": "f69",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T02:00:01.221Z",
-      "value": 379449,
-      "display": "$379,449",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T02:00:01.221Z",
-        "sha256": "13546776dfd5f75a6042b83d1adb05ea7dac4679bb7381a95164c92484360501",
-        "raw_path": "raw/2026-12-11/kamino/020001-tickers_p1.json.gz",
-        "fetch_id": 2625
-      }
-    },
-    {
-      "id": "f70",
       "label": "poloniex:KMNO/USDT sample time",
       "value": "2026-12-11T02:25:00.882Z",
       "display": "2026-12-11 02:25 UTC",
@@ -955,7 +745,7 @@
       }
     },
     {
-      "id": "f71",
+      "id": "f56",
       "label": "poloniex:KMNO/USDT spread at 2026-12-11T02:25:00.882Z",
       "value": 5.412507,
       "display": "5.41%",
@@ -969,7 +759,7 @@
       }
     },
     {
-      "id": "f72",
+      "id": "f57",
       "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T02:25:00.882Z",
       "value": 0,
       "display": "$0.00",
@@ -983,7 +773,7 @@
       }
     },
     {
-      "id": "f73",
+      "id": "f58",
       "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T02:25:00.882Z",
       "value": 0,
       "display": "$0.00",
@@ -997,7 +787,7 @@
       }
     },
     {
-      "id": "f74",
+      "id": "f59",
       "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T02:25:00.882Z",
       "value": 374075,
       "display": "$374,075",
@@ -1011,637 +801,427 @@
       }
     },
     {
-      "id": "f75",
+      "id": "f60",
       "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-11T02:50:00.748Z",
-      "display": "2026-12-11 02:50 UTC",
+      "value": "2026-12-11T02:55:00.943Z",
+      "display": "2026-12-11 02:55 UTC",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T02:50:00.748Z",
-        "sha256": "6c47e3a6a10326bae15c0f4d5e9d7d29fe81377c1276ba6ab8e324296694ce2f",
-        "raw_path": "raw/2026-12-11/kamino/025000-tickers_p1.json.gz",
-        "fetch_id": 2895
+        "fetched_at": "2026-12-11T02:55:00.943Z",
+        "sha256": "9226bccc339e84b7c8e6fa4f8e1e4d127aa4dd6cfec528787f14efc638ece184",
+        "raw_path": "raw/2026-12-11/kamino/025500-tickers_p1.json.gz",
+        "fetch_id": 2922
       }
     },
     {
-      "id": "f76",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-11T02:50:00.748Z",
-      "value": 5.412507,
-      "display": "5.41%",
+      "id": "f61",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-11T02:55:00.943Z",
+      "value": 1.693064,
+      "display": "1.69%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T02:50:00.748Z",
-        "sha256": "6c47e3a6a10326bae15c0f4d5e9d7d29fe81377c1276ba6ab8e324296694ce2f",
-        "raw_path": "raw/2026-12-11/kamino/025000-tickers_p1.json.gz",
-        "fetch_id": 2895
+        "fetched_at": "2026-12-11T02:55:00.943Z",
+        "sha256": "9226bccc339e84b7c8e6fa4f8e1e4d127aa4dd6cfec528787f14efc638ece184",
+        "raw_path": "raw/2026-12-11/kamino/025500-tickers_p1.json.gz",
+        "fetch_id": 2922
       }
     },
     {
-      "id": "f77",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T02:50:00.748Z",
-      "value": 0,
-      "display": "$0.00",
+      "id": "f62",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T02:55:00.943Z",
+      "value": 0.999304365380626,
+      "display": "$1.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T02:50:00.748Z",
-        "sha256": "6c47e3a6a10326bae15c0f4d5e9d7d29fe81377c1276ba6ab8e324296694ce2f",
-        "raw_path": "raw/2026-12-11/kamino/025000-tickers_p1.json.gz",
-        "fetch_id": 2895
+        "fetched_at": "2026-12-11T02:55:00.943Z",
+        "sha256": "9226bccc339e84b7c8e6fa4f8e1e4d127aa4dd6cfec528787f14efc638ece184",
+        "raw_path": "raw/2026-12-11/kamino/025500-tickers_p1.json.gz",
+        "fetch_id": 2922
       }
     },
     {
-      "id": "f78",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T02:50:00.748Z",
-      "value": 0,
-      "display": "$0.00",
+      "id": "f63",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T02:55:00.943Z",
+      "value": 13.801136666162659,
+      "display": "$14",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T02:50:00.748Z",
-        "sha256": "6c47e3a6a10326bae15c0f4d5e9d7d29fe81377c1276ba6ab8e324296694ce2f",
-        "raw_path": "raw/2026-12-11/kamino/025000-tickers_p1.json.gz",
-        "fetch_id": 2895
+        "fetched_at": "2026-12-11T02:55:00.943Z",
+        "sha256": "9226bccc339e84b7c8e6fa4f8e1e4d127aa4dd6cfec528787f14efc638ece184",
+        "raw_path": "raw/2026-12-11/kamino/025500-tickers_p1.json.gz",
+        "fetch_id": 2922
       }
     },
     {
-      "id": "f79",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T02:50:00.748Z",
-      "value": 374545,
-      "display": "$374,545",
+      "id": "f64",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T02:55:00.943Z",
+      "value": 370916,
+      "display": "$370,916",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T02:50:00.748Z",
-        "sha256": "6c47e3a6a10326bae15c0f4d5e9d7d29fe81377c1276ba6ab8e324296694ce2f",
-        "raw_path": "raw/2026-12-11/kamino/025000-tickers_p1.json.gz",
-        "fetch_id": 2895
+        "fetched_at": "2026-12-11T02:55:00.943Z",
+        "sha256": "9226bccc339e84b7c8e6fa4f8e1e4d127aa4dd6cfec528787f14efc638ece184",
+        "raw_path": "raw/2026-12-11/kamino/025500-tickers_p1.json.gz",
+        "fetch_id": 2922
       }
     },
     {
-      "id": "f80",
+      "id": "f65",
       "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-11T03:15:01.164Z",
-      "display": "2026-12-11 03:15 UTC",
+      "value": "2026-12-11T03:30:01.269Z",
+      "display": "2026-12-11 03:30 UTC",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:15:01.164Z",
-        "sha256": "fac53bc8b4e75c34e8236fe0e378ad649c3e12747eb3f85b838593d76c458890",
-        "raw_path": "raw/2026-12-11/kamino/031501-tickers_p1.json.gz",
-        "fetch_id": 3030
+        "fetched_at": "2026-12-11T03:30:01.269Z",
+        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
+        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
+        "fetch_id": 3111
       }
     },
     {
-      "id": "f81",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-11T03:15:01.164Z",
-      "value": 5.113337,
-      "display": "5.11%",
+      "id": "f66",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-11T03:30:01.269Z",
+      "value": 5.16333,
+      "display": "5.16%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:15:01.164Z",
-        "sha256": "fac53bc8b4e75c34e8236fe0e378ad649c3e12747eb3f85b838593d76c458890",
-        "raw_path": "raw/2026-12-11/kamino/031501-tickers_p1.json.gz",
-        "fetch_id": 3030
+        "fetched_at": "2026-12-11T03:30:01.269Z",
+        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
+        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
+        "fetch_id": 3111
       }
     },
     {
-      "id": "f82",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T03:15:01.164Z",
+      "id": "f67",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T03:30:01.269Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:15:01.164Z",
-        "sha256": "fac53bc8b4e75c34e8236fe0e378ad649c3e12747eb3f85b838593d76c458890",
-        "raw_path": "raw/2026-12-11/kamino/031501-tickers_p1.json.gz",
-        "fetch_id": 3030
+        "fetched_at": "2026-12-11T03:30:01.269Z",
+        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
+        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
+        "fetch_id": 3111
       }
     },
     {
-      "id": "f83",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T03:15:01.164Z",
+      "id": "f68",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T03:30:01.269Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:15:01.164Z",
-        "sha256": "fac53bc8b4e75c34e8236fe0e378ad649c3e12747eb3f85b838593d76c458890",
-        "raw_path": "raw/2026-12-11/kamino/031501-tickers_p1.json.gz",
-        "fetch_id": 3030
+        "fetched_at": "2026-12-11T03:30:01.269Z",
+        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
+        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
+        "fetch_id": 3111
       }
     },
     {
-      "id": "f84",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T03:15:01.164Z",
-      "value": 375895,
-      "display": "$375,895",
+      "id": "f69",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T03:30:01.269Z",
+      "value": 376995,
+      "display": "$376,995",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:15:01.164Z",
-        "sha256": "fac53bc8b4e75c34e8236fe0e378ad649c3e12747eb3f85b838593d76c458890",
-        "raw_path": "raw/2026-12-11/kamino/031501-tickers_p1.json.gz",
-        "fetch_id": 3030
+        "fetched_at": "2026-12-11T03:30:01.269Z",
+        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
+        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
+        "fetch_id": 3111
       }
     },
     {
-      "id": "f85",
+      "id": "f70",
       "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-11T03:40:01.310Z",
-      "display": "2026-12-11 03:40 UTC",
+      "value": "2026-12-11T04:05:00.871Z",
+      "display": "2026-12-11 04:05 UTC",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:40:01.310Z",
-        "sha256": "e2a12cd61eb447bab2219d7918d6e96f1fbc9ed0a0f3d5d165cd8f99e8244928",
-        "raw_path": "raw/2026-12-11/kamino/034001-tickers_p1.json.gz",
-        "fetch_id": 3165
+        "fetched_at": "2026-12-11T04:05:00.871Z",
+        "sha256": "1bbe8d2525c9533304f66749966657e84cf639256d13b7afdcb20ba2dadcb9a0",
+        "raw_path": "raw/2026-12-11/kamino/040500-tickers_p1.json.gz",
+        "fetch_id": 3300
       }
     },
     {
-      "id": "f86",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-11T03:40:01.310Z",
+      "id": "f71",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-11T04:05:00.871Z",
       "value": 5.3102,
       "display": "5.31%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:40:01.310Z",
-        "sha256": "e2a12cd61eb447bab2219d7918d6e96f1fbc9ed0a0f3d5d165cd8f99e8244928",
-        "raw_path": "raw/2026-12-11/kamino/034001-tickers_p1.json.gz",
-        "fetch_id": 3165
+        "fetched_at": "2026-12-11T04:05:00.871Z",
+        "sha256": "1bbe8d2525c9533304f66749966657e84cf639256d13b7afdcb20ba2dadcb9a0",
+        "raw_path": "raw/2026-12-11/kamino/040500-tickers_p1.json.gz",
+        "fetch_id": 3300
       }
     },
     {
-      "id": "f87",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T03:40:01.310Z",
+      "id": "f72",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T04:05:00.871Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:40:01.310Z",
-        "sha256": "e2a12cd61eb447bab2219d7918d6e96f1fbc9ed0a0f3d5d165cd8f99e8244928",
-        "raw_path": "raw/2026-12-11/kamino/034001-tickers_p1.json.gz",
-        "fetch_id": 3165
+        "fetched_at": "2026-12-11T04:05:00.871Z",
+        "sha256": "1bbe8d2525c9533304f66749966657e84cf639256d13b7afdcb20ba2dadcb9a0",
+        "raw_path": "raw/2026-12-11/kamino/040500-tickers_p1.json.gz",
+        "fetch_id": 3300
       }
     },
     {
-      "id": "f88",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T03:40:01.310Z",
+      "id": "f73",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T04:05:00.871Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:40:01.310Z",
-        "sha256": "e2a12cd61eb447bab2219d7918d6e96f1fbc9ed0a0f3d5d165cd8f99e8244928",
-        "raw_path": "raw/2026-12-11/kamino/034001-tickers_p1.json.gz",
-        "fetch_id": 3165
+        "fetched_at": "2026-12-11T04:05:00.871Z",
+        "sha256": "1bbe8d2525c9533304f66749966657e84cf639256d13b7afdcb20ba2dadcb9a0",
+        "raw_path": "raw/2026-12-11/kamino/040500-tickers_p1.json.gz",
+        "fetch_id": 3300
       }
     },
     {
-      "id": "f89",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T03:40:01.310Z",
-      "value": 374360,
-      "display": "$374,360",
+      "id": "f74",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T04:05:00.871Z",
+      "value": 373136,
+      "display": "$373,136",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:40:01.310Z",
-        "sha256": "e2a12cd61eb447bab2219d7918d6e96f1fbc9ed0a0f3d5d165cd8f99e8244928",
-        "raw_path": "raw/2026-12-11/kamino/034001-tickers_p1.json.gz",
-        "fetch_id": 3165
+        "fetched_at": "2026-12-11T04:05:00.871Z",
+        "sha256": "1bbe8d2525c9533304f66749966657e84cf639256d13b7afdcb20ba2dadcb9a0",
+        "raw_path": "raw/2026-12-11/kamino/040500-tickers_p1.json.gz",
+        "fetch_id": 3300
       }
     },
     {
-      "id": "f90",
+      "id": "f75",
       "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-11T04:00:01.174Z",
-      "display": "2026-12-11 04:00 UTC",
+      "value": "2026-12-11T04:35:00.912Z",
+      "display": "2026-12-11 04:35 UTC",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T04:00:01.174Z",
-        "sha256": "2a4cc989081d19376e66ad6157e85ff5bccbc8463e6c1b36bccd28a1a4cd3f36",
-        "raw_path": "raw/2026-12-11/kamino/040001-tickers_p1.json.gz",
-        "fetch_id": 3273
+        "fetched_at": "2026-12-11T04:35:00.912Z",
+        "sha256": "a20df1d19f16eaf93e6cfb3b8b115407ba7f91ab24376680fc15d42f173cdd9c",
+        "raw_path": "raw/2026-12-11/kamino/043500-tickers_p1.json.gz",
+        "fetch_id": 3462
       }
     },
     {
-      "id": "f91",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-11T04:00:01.174Z",
-      "value": 5.113337,
-      "display": "5.11%",
+      "id": "f76",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-11T04:35:00.912Z",
+      "value": 6.246746,
+      "display": "6.25%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T04:00:01.174Z",
-        "sha256": "2a4cc989081d19376e66ad6157e85ff5bccbc8463e6c1b36bccd28a1a4cd3f36",
-        "raw_path": "raw/2026-12-11/kamino/040001-tickers_p1.json.gz",
-        "fetch_id": 3273
+        "fetched_at": "2026-12-11T04:35:00.912Z",
+        "sha256": "a20df1d19f16eaf93e6cfb3b8b115407ba7f91ab24376680fc15d42f173cdd9c",
+        "raw_path": "raw/2026-12-11/kamino/043500-tickers_p1.json.gz",
+        "fetch_id": 3462
       }
     },
     {
-      "id": "f92",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T04:00:01.174Z",
+      "id": "f77",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T04:35:00.912Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T04:00:01.174Z",
-        "sha256": "2a4cc989081d19376e66ad6157e85ff5bccbc8463e6c1b36bccd28a1a4cd3f36",
-        "raw_path": "raw/2026-12-11/kamino/040001-tickers_p1.json.gz",
-        "fetch_id": 3273
+        "fetched_at": "2026-12-11T04:35:00.912Z",
+        "sha256": "a20df1d19f16eaf93e6cfb3b8b115407ba7f91ab24376680fc15d42f173cdd9c",
+        "raw_path": "raw/2026-12-11/kamino/043500-tickers_p1.json.gz",
+        "fetch_id": 3462
       }
     },
     {
-      "id": "f93",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T04:00:01.174Z",
+      "id": "f78",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T04:35:00.912Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T04:00:01.174Z",
-        "sha256": "2a4cc989081d19376e66ad6157e85ff5bccbc8463e6c1b36bccd28a1a4cd3f36",
-        "raw_path": "raw/2026-12-11/kamino/040001-tickers_p1.json.gz",
-        "fetch_id": 3273
+        "fetched_at": "2026-12-11T04:35:00.912Z",
+        "sha256": "a20df1d19f16eaf93e6cfb3b8b115407ba7f91ab24376680fc15d42f173cdd9c",
+        "raw_path": "raw/2026-12-11/kamino/043500-tickers_p1.json.gz",
+        "fetch_id": 3462
       }
     },
     {
-      "id": "f94",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T04:00:01.174Z",
-      "value": 373867,
-      "display": "$373,867",
+      "id": "f79",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T04:35:00.912Z",
+      "value": 370408,
+      "display": "$370,408",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T04:00:01.174Z",
-        "sha256": "2a4cc989081d19376e66ad6157e85ff5bccbc8463e6c1b36bccd28a1a4cd3f36",
-        "raw_path": "raw/2026-12-11/kamino/040001-tickers_p1.json.gz",
-        "fetch_id": 3273
+        "fetched_at": "2026-12-11T04:35:00.912Z",
+        "sha256": "a20df1d19f16eaf93e6cfb3b8b115407ba7f91ab24376680fc15d42f173cdd9c",
+        "raw_path": "raw/2026-12-11/kamino/043500-tickers_p1.json.gz",
+        "fetch_id": 3462
       }
     },
     {
-      "id": "f95",
+      "id": "f80",
       "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-11T04:25:00.923Z",
-      "display": "2026-12-11 04:25 UTC",
+      "value": "2026-12-11T05:10:00.971Z",
+      "display": "2026-12-11 05:10 UTC",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T04:25:00.923Z",
-        "sha256": "90ec74be2f5f0639edc76f8692be5bf3a1e6b4f47e2e1bb64707bdc25fae3185",
-        "raw_path": "raw/2026-12-11/kamino/042500-tickers_p1.json.gz",
-        "fetch_id": 3408
+        "fetched_at": "2026-12-11T05:10:00.971Z",
+        "sha256": "7a271325143f2bc98053ad5ff4a81c53a668a55cdc31047beed3de794b728081",
+        "raw_path": "raw/2026-12-11/kamino/051000-tickers_p1.json.gz",
+        "fetch_id": 3651
       }
     },
     {
-      "id": "f96",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-11T04:25:00.923Z",
-      "value": 6.295525,
-      "display": "6.30%",
+      "id": "f81",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-11T05:10:00.971Z",
+      "value": 3.329753,
+      "display": "3.33%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T04:25:00.923Z",
-        "sha256": "90ec74be2f5f0639edc76f8692be5bf3a1e6b4f47e2e1bb64707bdc25fae3185",
-        "raw_path": "raw/2026-12-11/kamino/042500-tickers_p1.json.gz",
-        "fetch_id": 3408
+        "fetched_at": "2026-12-11T05:10:00.971Z",
+        "sha256": "7a271325143f2bc98053ad5ff4a81c53a668a55cdc31047beed3de794b728081",
+        "raw_path": "raw/2026-12-11/kamino/051000-tickers_p1.json.gz",
+        "fetch_id": 3651
       }
     },
     {
-      "id": "f97",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T04:25:00.923Z",
-      "value": 0,
-      "display": "$0.00",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T04:25:00.923Z",
-        "sha256": "90ec74be2f5f0639edc76f8692be5bf3a1e6b4f47e2e1bb64707bdc25fae3185",
-        "raw_path": "raw/2026-12-11/kamino/042500-tickers_p1.json.gz",
-        "fetch_id": 3408
-      }
-    },
-    {
-      "id": "f98",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T04:25:00.923Z",
-      "value": 0,
-      "display": "$0.00",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T04:25:00.923Z",
-        "sha256": "90ec74be2f5f0639edc76f8692be5bf3a1e6b4f47e2e1bb64707bdc25fae3185",
-        "raw_path": "raw/2026-12-11/kamino/042500-tickers_p1.json.gz",
-        "fetch_id": 3408
-      }
-    },
-    {
-      "id": "f99",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T04:25:00.923Z",
-      "value": 384667,
-      "display": "$384,667",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T04:25:00.923Z",
-        "sha256": "90ec74be2f5f0639edc76f8692be5bf3a1e6b4f47e2e1bb64707bdc25fae3185",
-        "raw_path": "raw/2026-12-11/kamino/042500-tickers_p1.json.gz",
-        "fetch_id": 3408
-      }
-    },
-    {
-      "id": "f100",
-      "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-11T04:50:01.010Z",
-      "display": "2026-12-11 04:50 UTC",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T04:50:01.010Z",
-        "sha256": "ced33e0a467bd59d9255de8249a1a6204ca4e47da53c0ea5a6527049482d1fe5",
-        "raw_path": "raw/2026-12-11/kamino/045001-tickers_p1.json.gz",
-        "fetch_id": 3543
-      }
-    },
-    {
-      "id": "f101",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-11T04:50:01.010Z",
-      "value": 1.369863,
-      "display": "1.37%",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T04:50:01.010Z",
-        "sha256": "ced33e0a467bd59d9255de8249a1a6204ca4e47da53c0ea5a6527049482d1fe5",
-        "raw_path": "raw/2026-12-11/kamino/045001-tickers_p1.json.gz",
-        "fetch_id": 3543
-      }
-    },
-    {
-      "id": "f102",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T04:50:01.010Z",
-      "value": 0.9993706613883572,
+      "id": "f82",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T05:10:00.971Z",
+      "value": 0.9993525369502578,
       "display": "$1.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T04:50:01.010Z",
-        "sha256": "ced33e0a467bd59d9255de8249a1a6204ca4e47da53c0ea5a6527049482d1fe5",
-        "raw_path": "raw/2026-12-11/kamino/045001-tickers_p1.json.gz",
-        "fetch_id": 3543
+        "fetched_at": "2026-12-11T05:10:00.971Z",
+        "sha256": "7a271325143f2bc98053ad5ff4a81c53a668a55cdc31047beed3de794b728081",
+        "raw_path": "raw/2026-12-11/kamino/051000-tickers_p1.json.gz",
+        "fetch_id": 3651
       }
     },
     {
-      "id": "f103",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T04:50:01.010Z",
-      "value": 13.801939637530463,
+      "id": "f83",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T05:10:00.971Z",
+      "value": 13.801736253949212,
       "display": "$14",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T04:50:01.010Z",
-        "sha256": "ced33e0a467bd59d9255de8249a1a6204ca4e47da53c0ea5a6527049482d1fe5",
-        "raw_path": "raw/2026-12-11/kamino/045001-tickers_p1.json.gz",
-        "fetch_id": 3543
+        "fetched_at": "2026-12-11T05:10:00.971Z",
+        "sha256": "7a271325143f2bc98053ad5ff4a81c53a668a55cdc31047beed3de794b728081",
+        "raw_path": "raw/2026-12-11/kamino/051000-tickers_p1.json.gz",
+        "fetch_id": 3651
       }
     },
     {
-      "id": "f104",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T04:50:01.010Z",
-      "value": 376851,
-      "display": "$376,851",
+      "id": "f84",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T05:10:00.971Z",
+      "value": 372703,
+      "display": "$372,703",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T04:50:01.010Z",
-        "sha256": "ced33e0a467bd59d9255de8249a1a6204ca4e47da53c0ea5a6527049482d1fe5",
-        "raw_path": "raw/2026-12-11/kamino/045001-tickers_p1.json.gz",
-        "fetch_id": 3543
+        "fetched_at": "2026-12-11T05:10:00.971Z",
+        "sha256": "7a271325143f2bc98053ad5ff4a81c53a668a55cdc31047beed3de794b728081",
+        "raw_path": "raw/2026-12-11/kamino/051000-tickers_p1.json.gz",
+        "fetch_id": 3651
       }
     },
     {
-      "id": "f105",
+      "id": "f85",
       "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-11T05:15:00.916Z",
-      "display": "2026-12-11 05:15 UTC",
+      "value": "2026-12-11T05:46:00.063Z",
+      "display": "2026-12-11 05:46 UTC",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T05:15:00.916Z",
-        "sha256": "ef8eb107fffd78e1043f8de42c93d9581d4ceaf5f1a8c80c9634cc6c3f8f7de8",
-        "raw_path": "raw/2026-12-11/kamino/051500-tickers_p1.json.gz",
-        "fetch_id": 3678
+        "fetched_at": "2026-12-11T05:46:00.063Z",
+        "sha256": "957e2a31ec85d73cbca42943e7eb14b4a615f00a6ab2af09d09114be4c9ea581",
+        "raw_path": "raw/2026-12-11/kamino/054600-tickers_p1.json.gz",
+        "fetch_id": 3840
       }
     },
     {
-      "id": "f106",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-11T05:15:00.916Z",
+      "id": "f86",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-11T05:46:00.063Z",
       "value": 5.906952,
       "display": "5.91%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T05:15:00.916Z",
-        "sha256": "ef8eb107fffd78e1043f8de42c93d9581d4ceaf5f1a8c80c9634cc6c3f8f7de8",
-        "raw_path": "raw/2026-12-11/kamino/051500-tickers_p1.json.gz",
-        "fetch_id": 3678
+        "fetched_at": "2026-12-11T05:46:00.063Z",
+        "sha256": "957e2a31ec85d73cbca42943e7eb14b4a615f00a6ab2af09d09114be4c9ea581",
+        "raw_path": "raw/2026-12-11/kamino/054600-tickers_p1.json.gz",
+        "fetch_id": 3840
       }
     },
     {
-      "id": "f107",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T05:15:00.916Z",
+      "id": "f87",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T05:46:00.063Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T05:15:00.916Z",
-        "sha256": "ef8eb107fffd78e1043f8de42c93d9581d4ceaf5f1a8c80c9634cc6c3f8f7de8",
-        "raw_path": "raw/2026-12-11/kamino/051500-tickers_p1.json.gz",
-        "fetch_id": 3678
+        "fetched_at": "2026-12-11T05:46:00.063Z",
+        "sha256": "957e2a31ec85d73cbca42943e7eb14b4a615f00a6ab2af09d09114be4c9ea581",
+        "raw_path": "raw/2026-12-11/kamino/054600-tickers_p1.json.gz",
+        "fetch_id": 3840
       }
     },
     {
-      "id": "f108",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T05:15:00.916Z",
+      "id": "f88",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T05:46:00.063Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T05:15:00.916Z",
-        "sha256": "ef8eb107fffd78e1043f8de42c93d9581d4ceaf5f1a8c80c9634cc6c3f8f7de8",
-        "raw_path": "raw/2026-12-11/kamino/051500-tickers_p1.json.gz",
-        "fetch_id": 3678
+        "fetched_at": "2026-12-11T05:46:00.063Z",
+        "sha256": "957e2a31ec85d73cbca42943e7eb14b4a615f00a6ab2af09d09114be4c9ea581",
+        "raw_path": "raw/2026-12-11/kamino/054600-tickers_p1.json.gz",
+        "fetch_id": 3840
       }
     },
     {
-      "id": "f109",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T05:15:00.916Z",
-      "value": 371512,
-      "display": "$371,512",
+      "id": "f89",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T05:46:00.063Z",
+      "value": 381806,
+      "display": "$381,806",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T05:15:00.916Z",
-        "sha256": "ef8eb107fffd78e1043f8de42c93d9581d4ceaf5f1a8c80c9634cc6c3f8f7de8",
-        "raw_path": "raw/2026-12-11/kamino/051500-tickers_p1.json.gz",
-        "fetch_id": 3678
+        "fetched_at": "2026-12-11T05:46:00.063Z",
+        "sha256": "957e2a31ec85d73cbca42943e7eb14b4a615f00a6ab2af09d09114be4c9ea581",
+        "raw_path": "raw/2026-12-11/kamino/054600-tickers_p1.json.gz",
+        "fetch_id": 3840
       }
     },
     {
-      "id": "f110",
-      "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-11T05:40:00.939Z",
-      "display": "2026-12-11 05:40 UTC",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T05:40:00.939Z",
-        "sha256": "2d64fc0eba4dfaa86d2f706fe89389106addb237aac20c0493812cc0304e287e",
-        "raw_path": "raw/2026-12-11/kamino/054000-tickers_p1.json.gz",
-        "fetch_id": 3813
-      }
-    },
-    {
-      "id": "f111",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-11T05:40:00.939Z",
-      "value": 5.808477,
-      "display": "5.81%",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T05:40:00.939Z",
-        "sha256": "2d64fc0eba4dfaa86d2f706fe89389106addb237aac20c0493812cc0304e287e",
-        "raw_path": "raw/2026-12-11/kamino/054000-tickers_p1.json.gz",
-        "fetch_id": 3813
-      }
-    },
-    {
-      "id": "f112",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T05:40:00.939Z",
-      "value": 0,
-      "display": "$0.00",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T05:40:00.939Z",
-        "sha256": "2d64fc0eba4dfaa86d2f706fe89389106addb237aac20c0493812cc0304e287e",
-        "raw_path": "raw/2026-12-11/kamino/054000-tickers_p1.json.gz",
-        "fetch_id": 3813
-      }
-    },
-    {
-      "id": "f113",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T05:40:00.939Z",
-      "value": 0,
-      "display": "$0.00",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T05:40:00.939Z",
-        "sha256": "2d64fc0eba4dfaa86d2f706fe89389106addb237aac20c0493812cc0304e287e",
-        "raw_path": "raw/2026-12-11/kamino/054000-tickers_p1.json.gz",
-        "fetch_id": 3813
-      }
-    },
-    {
-      "id": "f114",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T05:40:00.939Z",
-      "value": 382707,
-      "display": "$382,707",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T05:40:00.939Z",
-        "sha256": "2d64fc0eba4dfaa86d2f706fe89389106addb237aac20c0493812cc0304e287e",
-        "raw_path": "raw/2026-12-11/kamino/054000-tickers_p1.json.gz",
-        "fetch_id": 3813
-      }
-    },
-    {
-      "id": "f115",
-      "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-11T06:00:01.118Z",
-      "display": "2026-12-11 06:00 UTC",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T06:00:01.118Z",
-        "sha256": "3638b1c0de5b73ca43c399f57c65c5c42da80b1501cc9568595d1d831424e83c",
-        "raw_path": "raw/2026-12-11/kamino/060001-tickers_p1.json.gz",
-        "fetch_id": 3961
-      }
-    },
-    {
-      "id": "f116",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-11T06:00:01.118Z",
-      "value": 5.412507,
-      "display": "5.41%",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T06:00:01.118Z",
-        "sha256": "3638b1c0de5b73ca43c399f57c65c5c42da80b1501cc9568595d1d831424e83c",
-        "raw_path": "raw/2026-12-11/kamino/060001-tickers_p1.json.gz",
-        "fetch_id": 3961
-      }
-    },
-    {
-      "id": "f117",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T06:00:01.118Z",
-      "value": 0,
-      "display": "$0.00",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T06:00:01.118Z",
-        "sha256": "3638b1c0de5b73ca43c399f57c65c5c42da80b1501cc9568595d1d831424e83c",
-        "raw_path": "raw/2026-12-11/kamino/060001-tickers_p1.json.gz",
-        "fetch_id": 3961
-      }
-    },
-    {
-      "id": "f118",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T06:00:01.118Z",
-      "value": 0,
-      "display": "$0.00",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T06:00:01.118Z",
-        "sha256": "3638b1c0de5b73ca43c399f57c65c5c42da80b1501cc9568595d1d831424e83c",
-        "raw_path": "raw/2026-12-11/kamino/060001-tickers_p1.json.gz",
-        "fetch_id": 3961
-      }
-    },
-    {
-      "id": "f119",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T06:00:01.118Z",
-      "value": 374411,
-      "display": "$374,411",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T06:00:01.118Z",
-        "sha256": "3638b1c0de5b73ca43c399f57c65c5c42da80b1501cc9568595d1d831424e83c",
-        "raw_path": "raw/2026-12-11/kamino/060001-tickers_p1.json.gz",
-        "fetch_id": 3961
-      }
-    },
-    {
-      "id": "f120",
+      "id": "f90",
       "label": "poloniex:KMNO/USDT sample time",
       "value": "2026-12-11T06:15:00.943Z",
       "display": "2026-12-11 06:15 UTC",
@@ -1655,7 +1235,7 @@
       }
     },
     {
-      "id": "f121",
+      "id": "f91",
       "label": "poloniex:KMNO/USDT spread at 2026-12-11T06:15:00.943Z",
       "value": 5.561385,
       "display": "5.56%",
@@ -1669,7 +1249,7 @@
       }
     },
     {
-      "id": "f122",
+      "id": "f92",
       "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T06:15:00.943Z",
       "value": 0,
       "display": "$0.00",
@@ -1683,7 +1263,7 @@
       }
     },
     {
-      "id": "f123",
+      "id": "f93",
       "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T06:15:00.943Z",
       "value": 0,
       "display": "$0.00",
@@ -1697,7 +1277,7 @@
       }
     },
     {
-      "id": "f124",
+      "id": "f94",
       "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T06:15:00.943Z",
       "value": 380879,
       "display": "$380,879",
@@ -1711,143 +1291,563 @@
       }
     },
     {
-      "id": "f125",
+      "id": "f95",
       "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-11T06:40:00.795Z",
-      "display": "2026-12-11 06:40 UTC",
+      "value": "2026-12-11T06:50:01.016Z",
+      "display": "2026-12-11 06:50 UTC",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T06:40:00.795Z",
-        "sha256": "3fca356a14d590da844d1b7edfa7f4ddf95c46bc159b7c9ba065164d68b0850a",
-        "raw_path": "raw/2026-12-11/kamino/064000-tickers_p1.json.gz",
-        "fetch_id": 4207
+        "fetched_at": "2026-12-11T06:50:01.016Z",
+        "sha256": "db1e3ce313d4d49373dc86b46106b3b47e06f32cac73e6c816a5d3480872ad5b",
+        "raw_path": "raw/2026-12-11/kamino/065001-tickers_p1.json.gz",
+        "fetch_id": 4259
+      }
+    },
+    {
+      "id": "f96",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-11T06:50:01.016Z",
+      "value": 5.462185,
+      "display": "5.46%",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T06:50:01.016Z",
+        "sha256": "db1e3ce313d4d49373dc86b46106b3b47e06f32cac73e6c816a5d3480872ad5b",
+        "raw_path": "raw/2026-12-11/kamino/065001-tickers_p1.json.gz",
+        "fetch_id": 4259
+      }
+    },
+    {
+      "id": "f97",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T06:50:01.016Z",
+      "value": 0,
+      "display": "$0.00",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T06:50:01.016Z",
+        "sha256": "db1e3ce313d4d49373dc86b46106b3b47e06f32cac73e6c816a5d3480872ad5b",
+        "raw_path": "raw/2026-12-11/kamino/065001-tickers_p1.json.gz",
+        "fetch_id": 4259
+      }
+    },
+    {
+      "id": "f98",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T06:50:01.016Z",
+      "value": 0,
+      "display": "$0.00",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T06:50:01.016Z",
+        "sha256": "db1e3ce313d4d49373dc86b46106b3b47e06f32cac73e6c816a5d3480872ad5b",
+        "raw_path": "raw/2026-12-11/kamino/065001-tickers_p1.json.gz",
+        "fetch_id": 4259
+      }
+    },
+    {
+      "id": "f99",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T06:50:01.016Z",
+      "value": 379025,
+      "display": "$379,025",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T06:50:01.016Z",
+        "sha256": "db1e3ce313d4d49373dc86b46106b3b47e06f32cac73e6c816a5d3480872ad5b",
+        "raw_path": "raw/2026-12-11/kamino/065001-tickers_p1.json.gz",
+        "fetch_id": 4259
+      }
+    },
+    {
+      "id": "f100",
+      "label": "poloniex:KMNO/USDT sample time",
+      "value": "2026-12-11T07:20:01.013Z",
+      "display": "2026-12-11 07:20 UTC",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T07:20:01.013Z",
+        "sha256": "426f3c6fa54c56c8ceef01996551e8b0b4cbc181051c0078e4eba5d38c1d922a",
+        "raw_path": "raw/2026-12-11/kamino/072001-tickers_p1.json.gz",
+        "fetch_id": 4419
+      }
+    },
+    {
+      "id": "f101",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-11T07:20:01.013Z",
+      "value": 4.963041,
+      "display": "4.96%",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T07:20:01.013Z",
+        "sha256": "426f3c6fa54c56c8ceef01996551e8b0b4cbc181051c0078e4eba5d38c1d922a",
+        "raw_path": "raw/2026-12-11/kamino/072001-tickers_p1.json.gz",
+        "fetch_id": 4419
+      }
+    },
+    {
+      "id": "f102",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T07:20:01.013Z",
+      "value": 0,
+      "display": "$0.00",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T07:20:01.013Z",
+        "sha256": "426f3c6fa54c56c8ceef01996551e8b0b4cbc181051c0078e4eba5d38c1d922a",
+        "raw_path": "raw/2026-12-11/kamino/072001-tickers_p1.json.gz",
+        "fetch_id": 4419
+      }
+    },
+    {
+      "id": "f103",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T07:20:01.013Z",
+      "value": 0,
+      "display": "$0.00",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T07:20:01.013Z",
+        "sha256": "426f3c6fa54c56c8ceef01996551e8b0b4cbc181051c0078e4eba5d38c1d922a",
+        "raw_path": "raw/2026-12-11/kamino/072001-tickers_p1.json.gz",
+        "fetch_id": 4419
+      }
+    },
+    {
+      "id": "f104",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T07:20:01.013Z",
+      "value": 370828,
+      "display": "$370,828",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T07:20:01.013Z",
+        "sha256": "426f3c6fa54c56c8ceef01996551e8b0b4cbc181051c0078e4eba5d38c1d922a",
+        "raw_path": "raw/2026-12-11/kamino/072001-tickers_p1.json.gz",
+        "fetch_id": 4419
+      }
+    },
+    {
+      "id": "f105",
+      "label": "poloniex:KMNO/USDT sample time",
+      "value": "2026-12-11T07:59:06.417Z",
+      "display": "2026-12-11 07:59 UTC",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T07:59:06.417Z",
+        "sha256": "351bdbee6e90dd5bec6747a7806cfe6a71c6bed308df23089314d1f4e84d6349",
+        "raw_path": "raw/2026-12-11/kamino/075906-tickers_p1.json.gz",
+        "fetch_id": 4627
+      }
+    },
+    {
+      "id": "f106",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-11T07:59:06.417Z",
+      "value": 9.177215,
+      "display": "9.18%",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T07:59:06.417Z",
+        "sha256": "351bdbee6e90dd5bec6747a7806cfe6a71c6bed308df23089314d1f4e84d6349",
+        "raw_path": "raw/2026-12-11/kamino/075906-tickers_p1.json.gz",
+        "fetch_id": 4627
+      }
+    },
+    {
+      "id": "f107",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T07:59:06.417Z",
+      "value": 0,
+      "display": "$0.00",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T07:59:06.417Z",
+        "sha256": "351bdbee6e90dd5bec6747a7806cfe6a71c6bed308df23089314d1f4e84d6349",
+        "raw_path": "raw/2026-12-11/kamino/075906-tickers_p1.json.gz",
+        "fetch_id": 4627
+      }
+    },
+    {
+      "id": "f108",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T07:59:06.417Z",
+      "value": 0,
+      "display": "$0.00",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T07:59:06.417Z",
+        "sha256": "351bdbee6e90dd5bec6747a7806cfe6a71c6bed308df23089314d1f4e84d6349",
+        "raw_path": "raw/2026-12-11/kamino/075906-tickers_p1.json.gz",
+        "fetch_id": 4627
+      }
+    },
+    {
+      "id": "f109",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T07:59:06.417Z",
+      "value": 381479,
+      "display": "$381,479",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T07:59:06.417Z",
+        "sha256": "351bdbee6e90dd5bec6747a7806cfe6a71c6bed308df23089314d1f4e84d6349",
+        "raw_path": "raw/2026-12-11/kamino/075906-tickers_p1.json.gz",
+        "fetch_id": 4627
+      }
+    },
+    {
+      "id": "f110",
+      "label": "poloniex:KMNO/USDT sample time",
+      "value": "2026-12-11T08:30:01.024Z",
+      "display": "2026-12-11 08:30 UTC",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T08:30:01.024Z",
+        "sha256": "de43fdc5575e5996c242a2fb81df1d0c633cdd23cb02993827a71bbb282527d5",
+        "raw_path": "raw/2026-12-11/kamino/083001-tickers_p1.json.gz",
+        "fetch_id": 4864
+      }
+    },
+    {
+      "id": "f111",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-11T08:30:01.024Z",
+      "value": 7.749469,
+      "display": "7.75%",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T08:30:01.024Z",
+        "sha256": "de43fdc5575e5996c242a2fb81df1d0c633cdd23cb02993827a71bbb282527d5",
+        "raw_path": "raw/2026-12-11/kamino/083001-tickers_p1.json.gz",
+        "fetch_id": 4864
+      }
+    },
+    {
+      "id": "f112",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T08:30:01.024Z",
+      "value": 0,
+      "display": "$0.00",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T08:30:01.024Z",
+        "sha256": "de43fdc5575e5996c242a2fb81df1d0c633cdd23cb02993827a71bbb282527d5",
+        "raw_path": "raw/2026-12-11/kamino/083001-tickers_p1.json.gz",
+        "fetch_id": 4864
+      }
+    },
+    {
+      "id": "f113",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T08:30:01.024Z",
+      "value": 0,
+      "display": "$0.00",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T08:30:01.024Z",
+        "sha256": "de43fdc5575e5996c242a2fb81df1d0c633cdd23cb02993827a71bbb282527d5",
+        "raw_path": "raw/2026-12-11/kamino/083001-tickers_p1.json.gz",
+        "fetch_id": 4864
+      }
+    },
+    {
+      "id": "f114",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T08:30:01.024Z",
+      "value": 365195,
+      "display": "$365,195",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T08:30:01.024Z",
+        "sha256": "de43fdc5575e5996c242a2fb81df1d0c633cdd23cb02993827a71bbb282527d5",
+        "raw_path": "raw/2026-12-11/kamino/083001-tickers_p1.json.gz",
+        "fetch_id": 4864
+      }
+    },
+    {
+      "id": "f115",
+      "label": "poloniex:KMNO/USDT sample time",
+      "value": "2026-12-11T09:00:01.202Z",
+      "display": "2026-12-11 09:00 UTC",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T09:00:01.202Z",
+        "sha256": "8bf4e3f2eecb22456869954376b9a045280d041b939e2571e79c7c4fb8dc5b12",
+        "raw_path": "raw/2026-12-11/kamino/090001-tickers_p1.json.gz",
+        "fetch_id": 5020
+      }
+    },
+    {
+      "id": "f116",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-11T09:00:01.202Z",
+      "value": 7.765957,
+      "display": "7.77%",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T09:00:01.202Z",
+        "sha256": "8bf4e3f2eecb22456869954376b9a045280d041b939e2571e79c7c4fb8dc5b12",
+        "raw_path": "raw/2026-12-11/kamino/090001-tickers_p1.json.gz",
+        "fetch_id": 5020
+      }
+    },
+    {
+      "id": "f117",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T09:00:01.202Z",
+      "value": 0,
+      "display": "$0.00",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T09:00:01.202Z",
+        "sha256": "8bf4e3f2eecb22456869954376b9a045280d041b939e2571e79c7c4fb8dc5b12",
+        "raw_path": "raw/2026-12-11/kamino/090001-tickers_p1.json.gz",
+        "fetch_id": 5020
+      }
+    },
+    {
+      "id": "f118",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T09:00:01.202Z",
+      "value": 0,
+      "display": "$0.00",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T09:00:01.202Z",
+        "sha256": "8bf4e3f2eecb22456869954376b9a045280d041b939e2571e79c7c4fb8dc5b12",
+        "raw_path": "raw/2026-12-11/kamino/090001-tickers_p1.json.gz",
+        "fetch_id": 5020
+      }
+    },
+    {
+      "id": "f119",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T09:00:01.202Z",
+      "value": 369679,
+      "display": "$369,679",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T09:00:01.202Z",
+        "sha256": "8bf4e3f2eecb22456869954376b9a045280d041b939e2571e79c7c4fb8dc5b12",
+        "raw_path": "raw/2026-12-11/kamino/090001-tickers_p1.json.gz",
+        "fetch_id": 5020
+      }
+    },
+    {
+      "id": "f120",
+      "label": "poloniex:KMNO/USDT sample time",
+      "value": "2026-12-11T09:35:00.849Z",
+      "display": "2026-12-11 09:35 UTC",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T09:35:00.849Z",
+        "sha256": "0a845798a1787583decd166f6ac5e9c8f53749e7aa5219ce989faf0e9d46bc21",
+        "raw_path": "raw/2026-12-11/kamino/093500-tickers_p1.json.gz",
+        "fetch_id": 5202
+      }
+    },
+    {
+      "id": "f121",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-11T09:35:00.849Z",
+      "value": 7.73746,
+      "display": "7.74%",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T09:35:00.849Z",
+        "sha256": "0a845798a1787583decd166f6ac5e9c8f53749e7aa5219ce989faf0e9d46bc21",
+        "raw_path": "raw/2026-12-11/kamino/093500-tickers_p1.json.gz",
+        "fetch_id": 5202
+      }
+    },
+    {
+      "id": "f122",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T09:35:00.849Z",
+      "value": 0,
+      "display": "$0.00",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T09:35:00.849Z",
+        "sha256": "0a845798a1787583decd166f6ac5e9c8f53749e7aa5219ce989faf0e9d46bc21",
+        "raw_path": "raw/2026-12-11/kamino/093500-tickers_p1.json.gz",
+        "fetch_id": 5202
+      }
+    },
+    {
+      "id": "f123",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T09:35:00.849Z",
+      "value": 0,
+      "display": "$0.00",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T09:35:00.849Z",
+        "sha256": "0a845798a1787583decd166f6ac5e9c8f53749e7aa5219ce989faf0e9d46bc21",
+        "raw_path": "raw/2026-12-11/kamino/093500-tickers_p1.json.gz",
+        "fetch_id": 5202
+      }
+    },
+    {
+      "id": "f124",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T09:35:00.849Z",
+      "value": 367279,
+      "display": "$367,279",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T09:35:00.849Z",
+        "sha256": "0a845798a1787583decd166f6ac5e9c8f53749e7aa5219ce989faf0e9d46bc21",
+        "raw_path": "raw/2026-12-11/kamino/093500-tickers_p1.json.gz",
+        "fetch_id": 5202
+      }
+    },
+    {
+      "id": "f125",
+      "label": "poloniex:KMNO/USDT sample time",
+      "value": "2026-12-11T10:05:00.867Z",
+      "display": "2026-12-11 10:05 UTC",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T10:05:00.867Z",
+        "sha256": "cd353d07347398c1e6b834560254b8456e06fdada17229a70d013564b6428415",
+        "raw_path": "raw/2026-12-11/kamino/100500-tickers_p1.json.gz",
+        "fetch_id": 5358
       }
     },
     {
       "id": "f126",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-11T06:40:00.795Z",
-      "value": 5.359958,
-      "display": "5.36%",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-11T10:05:00.867Z",
+      "value": 7.745726,
+      "display": "7.75%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T06:40:00.795Z",
-        "sha256": "3fca356a14d590da844d1b7edfa7f4ddf95c46bc159b7c9ba065164d68b0850a",
-        "raw_path": "raw/2026-12-11/kamino/064000-tickers_p1.json.gz",
-        "fetch_id": 4207
+        "fetched_at": "2026-12-11T10:05:00.867Z",
+        "sha256": "cd353d07347398c1e6b834560254b8456e06fdada17229a70d013564b6428415",
+        "raw_path": "raw/2026-12-11/kamino/100500-tickers_p1.json.gz",
+        "fetch_id": 5358
       }
     },
     {
       "id": "f127",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T06:40:00.795Z",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T10:05:00.867Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T06:40:00.795Z",
-        "sha256": "3fca356a14d590da844d1b7edfa7f4ddf95c46bc159b7c9ba065164d68b0850a",
-        "raw_path": "raw/2026-12-11/kamino/064000-tickers_p1.json.gz",
-        "fetch_id": 4207
+        "fetched_at": "2026-12-11T10:05:00.867Z",
+        "sha256": "cd353d07347398c1e6b834560254b8456e06fdada17229a70d013564b6428415",
+        "raw_path": "raw/2026-12-11/kamino/100500-tickers_p1.json.gz",
+        "fetch_id": 5358
       }
     },
     {
       "id": "f128",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T06:40:00.795Z",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T10:05:00.867Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T06:40:00.795Z",
-        "sha256": "3fca356a14d590da844d1b7edfa7f4ddf95c46bc159b7c9ba065164d68b0850a",
-        "raw_path": "raw/2026-12-11/kamino/064000-tickers_p1.json.gz",
-        "fetch_id": 4207
+        "fetched_at": "2026-12-11T10:05:00.867Z",
+        "sha256": "cd353d07347398c1e6b834560254b8456e06fdada17229a70d013564b6428415",
+        "raw_path": "raw/2026-12-11/kamino/100500-tickers_p1.json.gz",
+        "fetch_id": 5358
       }
     },
     {
       "id": "f129",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T06:40:00.795Z",
-      "value": 371065,
-      "display": "$371,065",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T10:05:00.867Z",
+      "value": 367476,
+      "display": "$367,476",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T06:40:00.795Z",
-        "sha256": "3fca356a14d590da844d1b7edfa7f4ddf95c46bc159b7c9ba065164d68b0850a",
-        "raw_path": "raw/2026-12-11/kamino/064000-tickers_p1.json.gz",
-        "fetch_id": 4207
+        "fetched_at": "2026-12-11T10:05:00.867Z",
+        "sha256": "cd353d07347398c1e6b834560254b8456e06fdada17229a70d013564b6428415",
+        "raw_path": "raw/2026-12-11/kamino/100500-tickers_p1.json.gz",
+        "fetch_id": 5358
       }
     },
     {
       "id": "f130",
       "label": "poloniex:KMNO/USDT sample time",
-      "value": "2026-12-11T07:05:00.932Z",
-      "display": "2026-12-11 07:05 UTC",
+      "value": "2026-12-11T10:40:00.953Z",
+      "display": "2026-12-11 10:40 UTC",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T07:05:00.932Z",
-        "sha256": "7c3407b82414f48208f168c138764442aaf1f0815308e002808b416f7fe98f89",
-        "raw_path": "raw/2026-12-11/kamino/070500-tickers_p1.json.gz",
-        "fetch_id": 4337
+        "fetched_at": "2026-12-11T10:40:00.953Z",
+        "sha256": "b354c25cbbf46a0abacc7c5923fb6e9c3c094100da696ff768e3207a71826fbc",
+        "raw_path": "raw/2026-12-11/kamino/104000-tickers_p1.json.gz",
+        "fetch_id": 5540
       }
     },
     {
       "id": "f131",
-      "label": "poloniex:KMNO/USDT spread at 2026-12-11T07:05:00.932Z",
-      "value": 5.16333,
-      "display": "5.16%",
+      "label": "poloniex:KMNO/USDT spread at 2026-12-11T10:40:00.953Z",
+      "value": 7.741935,
+      "display": "7.74%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T07:05:00.932Z",
-        "sha256": "7c3407b82414f48208f168c138764442aaf1f0815308e002808b416f7fe98f89",
-        "raw_path": "raw/2026-12-11/kamino/070500-tickers_p1.json.gz",
-        "fetch_id": 4337
+        "fetched_at": "2026-12-11T10:40:00.953Z",
+        "sha256": "b354c25cbbf46a0abacc7c5923fb6e9c3c094100da696ff768e3207a71826fbc",
+        "raw_path": "raw/2026-12-11/kamino/104000-tickers_p1.json.gz",
+        "fetch_id": 5540
       }
     },
     {
       "id": "f132",
-      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T07:05:00.932Z",
+      "label": "poloniex:KMNO/USDT +2% depth at 2026-12-11T10:40:00.953Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T07:05:00.932Z",
-        "sha256": "7c3407b82414f48208f168c138764442aaf1f0815308e002808b416f7fe98f89",
-        "raw_path": "raw/2026-12-11/kamino/070500-tickers_p1.json.gz",
-        "fetch_id": 4337
+        "fetched_at": "2026-12-11T10:40:00.953Z",
+        "sha256": "b354c25cbbf46a0abacc7c5923fb6e9c3c094100da696ff768e3207a71826fbc",
+        "raw_path": "raw/2026-12-11/kamino/104000-tickers_p1.json.gz",
+        "fetch_id": 5540
       }
     },
     {
       "id": "f133",
-      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T07:05:00.932Z",
+      "label": "poloniex:KMNO/USDT -2% depth at 2026-12-11T10:40:00.953Z",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T07:05:00.932Z",
-        "sha256": "7c3407b82414f48208f168c138764442aaf1f0815308e002808b416f7fe98f89",
-        "raw_path": "raw/2026-12-11/kamino/070500-tickers_p1.json.gz",
-        "fetch_id": 4337
+        "fetched_at": "2026-12-11T10:40:00.953Z",
+        "sha256": "b354c25cbbf46a0abacc7c5923fb6e9c3c094100da696ff768e3207a71826fbc",
+        "raw_path": "raw/2026-12-11/kamino/104000-tickers_p1.json.gz",
+        "fetch_id": 5540
       }
     },
     {
       "id": "f134",
-      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T07:05:00.932Z",
-      "value": 372610,
-      "display": "$372,610",
+      "label": "poloniex:KMNO/USDT 24h volume at 2026-12-11T10:40:00.953Z",
+      "value": 368338,
+      "display": "$368,338",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T07:05:00.932Z",
-        "sha256": "7c3407b82414f48208f168c138764442aaf1f0815308e002808b416f7fe98f89",
-        "raw_path": "raw/2026-12-11/kamino/070500-tickers_p1.json.gz",
-        "fetch_id": 4337
+        "fetched_at": "2026-12-11T10:40:00.953Z",
+        "sha256": "b354c25cbbf46a0abacc7c5923fb6e9c3c094100da696ff768e3207a71826fbc",
+        "raw_path": "raw/2026-12-11/kamino/104000-tickers_p1.json.gz",
+        "fetch_id": 5540
       }
     },
     {
@@ -1863,7 +1863,7 @@
     {
       "id": "f136",
       "label": "poloniex KMNO spread vs its usual",
-      "value": 0.8959028269694201,
+      "value": 0.9441236219251453,
       "display": "0.9x",
       "source": {
         "kind": "computed",
@@ -1883,8 +1883,8 @@
     {
       "id": "f138",
       "label": "poloniex KMNO median spread",
-      "value": 5.511811,
-      "display": "5.51%",
+      "value": 5.808477,
+      "display": "5.81%",
       "source": {
         "kind": "computed",
         "note": "median over incident window"
@@ -1913,7 +1913,7 @@
     {
       "id": "f141",
       "label": "poloniex PYTH spread vs its usual",
-      "value": 1.0001831427314896,
+      "value": 0.9998935833093882,
       "display": "1.0x",
       "source": {
         "kind": "computed",
@@ -1933,7 +1933,7 @@
     {
       "id": "f143",
       "label": "poloniex PYTH median spread",
-      "value": 99.241329,
+      "value": 99.212598,
       "display": "99.2%",
       "source": {
         "kind": "computed",
@@ -1953,8 +1953,8 @@
     {
       "id": "f145",
       "label": "poloniex JUP stale share",
-      "value": 0,
-      "display": "0.00%",
+      "value": 7.339449541284404,
+      "display": "7.34%",
       "source": {
         "kind": "computed",
         "note": "percent of samples flagged is_stale"
@@ -1963,8 +1963,8 @@
     {
       "id": "f146",
       "label": "poloniex JUP median spread",
-      "value": 53.250271,
-      "display": "53.3%",
+      "value": 53.033586,
+      "display": "53.0%",
       "source": {
         "kind": "computed",
         "note": "median over incident window"
@@ -1982,16 +1982,46 @@
     },
     {
       "id": "f148",
+      "label": "poloniex W stale share",
+      "value": 0,
+      "display": "0.00%",
+      "source": {
+        "kind": "computed",
+        "note": "percent of samples flagged is_stale"
+      }
+    },
+    {
+      "id": "f149",
+      "label": "poloniex W median spread",
+      "value": 0.768246,
+      "display": "0.77%",
+      "source": {
+        "kind": "computed",
+        "note": "median over incident window"
+      }
+    },
+    {
+      "id": "f150",
+      "label": "poloniex W median thinner ±2% depth",
+      "value": 2.4058543184702246,
+      "display": "$2",
+      "source": {
+        "kind": "computed",
+        "note": "median over incident window"
+      }
+    },
+    {
+      "id": "f151",
       "label": "poloniex tokens with samples",
-      "value": 3,
-      "display": "3",
+      "value": 4,
+      "display": "4",
       "source": {
         "kind": "computed",
         "note": "count"
       }
     },
     {
-      "id": "f149",
+      "id": "f152",
       "label": "tokens Kept samples",
       "value": 10,
       "display": "10",
@@ -2001,273 +2031,273 @@
       }
     },
     {
-      "id": "f150",
-      "label": "binance:KMNO/USDT spread at midpoint",
-      "value": 0.109469,
-      "display": "0.11%",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:30:01.269Z",
-        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
-        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
-        "fetch_id": 3111
-      }
-    },
-    {
-      "id": "f151",
-      "label": "binance:KMNO/USDT thinner ±2% depth at midpoint",
-      "value": 149660.97982977642,
-      "display": "$149,661",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:30:01.269Z",
-        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
-        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
-        "fetch_id": 3111
-      }
-    },
-    {
-      "id": "f152",
-      "label": "okex:KMNO/USDT spread at midpoint",
-      "value": 0.109649,
-      "display": "0.11%",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:30:01.269Z",
-        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
-        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
-        "fetch_id": 3111
-      }
-    },
-    {
       "id": "f153",
-      "label": "okex:KMNO/USDT thinner ±2% depth at midpoint",
-      "value": 147310.0789253721,
-      "display": "$147,310",
+      "label": "binance:KMNO/USDT spread at midpoint",
+      "value": 0.108578,
+      "display": "0.11%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:30:01.269Z",
-        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
-        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
-        "fetch_id": 3111
+        "fetched_at": "2026-12-11T05:20:00.863Z",
+        "sha256": "316c214d1464de170e555c6d460a2ecb38e6acfe4592e374f54d66d5bb73bd46",
+        "raw_path": "raw/2026-12-11/kamino/052000-tickers_p1.json.gz",
+        "fetch_id": 3705
       }
     },
     {
       "id": "f154",
-      "label": "bybit_spot:KMNO/USDT spread at midpoint",
-      "value": 0.109469,
-      "display": "0.11%",
+      "label": "binance:KMNO/USDT thinner ±2% depth at midpoint",
+      "value": 154355.2249657397,
+      "display": "$154,355",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:30:01.269Z",
-        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
-        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
-        "fetch_id": 3111
+        "fetched_at": "2026-12-11T05:20:00.863Z",
+        "sha256": "316c214d1464de170e555c6d460a2ecb38e6acfe4592e374f54d66d5bb73bd46",
+        "raw_path": "raw/2026-12-11/kamino/052000-tickers_p1.json.gz",
+        "fetch_id": 3705
       }
     },
     {
       "id": "f155",
-      "label": "bybit_spot:KMNO/USDT thinner ±2% depth at midpoint",
-      "value": 109295.38960340545,
-      "display": "$109,295",
+      "label": "okex:KMNO/USDT spread at midpoint",
+      "value": 0.162602,
+      "display": "0.16%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:30:01.269Z",
-        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
-        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
-        "fetch_id": 3111
+        "fetched_at": "2026-12-11T05:20:00.863Z",
+        "sha256": "316c214d1464de170e555c6d460a2ecb38e6acfe4592e374f54d66d5bb73bd46",
+        "raw_path": "raw/2026-12-11/kamino/052000-tickers_p1.json.gz",
+        "fetch_id": 3705
       }
     },
     {
       "id": "f156",
-      "label": "gate:KMNO/USDT spread at midpoint",
-      "value": 0.109469,
-      "display": "0.11%",
+      "label": "okex:KMNO/USDT thinner ±2% depth at midpoint",
+      "value": 133069.4549050457,
+      "display": "$133,069",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:30:01.269Z",
-        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
-        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
-        "fetch_id": 3111
+        "fetched_at": "2026-12-11T05:20:00.863Z",
+        "sha256": "316c214d1464de170e555c6d460a2ecb38e6acfe4592e374f54d66d5bb73bd46",
+        "raw_path": "raw/2026-12-11/kamino/052000-tickers_p1.json.gz",
+        "fetch_id": 3705
       }
     },
     {
       "id": "f157",
-      "label": "gate:KMNO/USDT thinner ±2% depth at midpoint",
-      "value": 148635.27446906926,
-      "display": "$148,635",
+      "label": "bybit_spot:KMNO/USDT spread at midpoint",
+      "value": 0.108578,
+      "display": "0.11%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:30:01.269Z",
-        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
-        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
-        "fetch_id": 3111
+        "fetched_at": "2026-12-11T05:20:00.863Z",
+        "sha256": "316c214d1464de170e555c6d460a2ecb38e6acfe4592e374f54d66d5bb73bd46",
+        "raw_path": "raw/2026-12-11/kamino/052000-tickers_p1.json.gz",
+        "fetch_id": 3705
       }
     },
     {
       "id": "f158",
-      "label": "kucoin:KMNO/USDT spread at midpoint",
-      "value": 0.180515,
-      "display": "0.18%",
+      "label": "bybit_spot:KMNO/USDT thinner ±2% depth at midpoint",
+      "value": 110779.19885575138,
+      "display": "$110,779",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:30:01.269Z",
-        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
-        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
-        "fetch_id": 3111
+        "fetched_at": "2026-12-11T05:20:00.863Z",
+        "sha256": "316c214d1464de170e555c6d460a2ecb38e6acfe4592e374f54d66d5bb73bd46",
+        "raw_path": "raw/2026-12-11/kamino/052000-tickers_p1.json.gz",
+        "fetch_id": 3705
       }
     },
     {
       "id": "f159",
-      "label": "kucoin:KMNO/USDT thinner ±2% depth at midpoint",
-      "value": 81672.0053571583,
-      "display": "$81,672",
+      "label": "gate:KMNO/USDT spread at midpoint",
+      "value": 0.162866,
+      "display": "0.16%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:30:01.269Z",
-        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
-        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
-        "fetch_id": 3111
+        "fetched_at": "2026-12-11T05:20:00.863Z",
+        "sha256": "316c214d1464de170e555c6d460a2ecb38e6acfe4592e374f54d66d5bb73bd46",
+        "raw_path": "raw/2026-12-11/kamino/052000-tickers_p1.json.gz",
+        "fetch_id": 3705
       }
     },
     {
       "id": "f160",
-      "label": "whitebit:KMNO/USDT spread at midpoint",
-      "value": 0.218818,
-      "display": "0.22%",
+      "label": "gate:KMNO/USDT thinner ±2% depth at midpoint",
+      "value": 179172.5720117021,
+      "display": "$179,173",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:30:01.269Z",
-        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
-        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
-        "fetch_id": 3111
+        "fetched_at": "2026-12-11T05:20:00.863Z",
+        "sha256": "316c214d1464de170e555c6d460a2ecb38e6acfe4592e374f54d66d5bb73bd46",
+        "raw_path": "raw/2026-12-11/kamino/052000-tickers_p1.json.gz",
+        "fetch_id": 3705
       }
     },
     {
       "id": "f161",
-      "label": "whitebit:KMNO/USDT thinner ±2% depth at midpoint",
-      "value": 43377.21948599206,
-      "display": "$43,377",
+      "label": "kucoin:KMNO/USDT spread at midpoint",
+      "value": 0.162831,
+      "display": "0.16%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:30:01.269Z",
-        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
-        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
-        "fetch_id": 3111
+        "fetched_at": "2026-12-11T05:20:00.863Z",
+        "sha256": "316c214d1464de170e555c6d460a2ecb38e6acfe4592e374f54d66d5bb73bd46",
+        "raw_path": "raw/2026-12-11/kamino/052000-tickers_p1.json.gz",
+        "fetch_id": 3705
       }
     },
     {
       "id": "f162",
-      "label": "mxc:KMNO/USDT spread at midpoint",
-      "value": 0.60241,
-      "display": "0.60%",
+      "label": "kucoin:KMNO/USDT thinner ±2% depth at midpoint",
+      "value": 81254.033537966,
+      "display": "$81,254",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:30:01.269Z",
-        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
-        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
-        "fetch_id": 3111
+        "fetched_at": "2026-12-11T05:20:00.863Z",
+        "sha256": "316c214d1464de170e555c6d460a2ecb38e6acfe4592e374f54d66d5bb73bd46",
+        "raw_path": "raw/2026-12-11/kamino/052000-tickers_p1.json.gz",
+        "fetch_id": 3705
       }
     },
     {
       "id": "f163",
-      "label": "mxc:KMNO/USDT thinner ±2% depth at midpoint",
-      "value": 891.3910746155148,
-      "display": "$891",
+      "label": "whitebit:KMNO/USDT spread at midpoint",
+      "value": 0.271297,
+      "display": "0.27%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:30:01.269Z",
-        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
-        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
-        "fetch_id": 3111
+        "fetched_at": "2026-12-11T05:20:00.863Z",
+        "sha256": "316c214d1464de170e555c6d460a2ecb38e6acfe4592e374f54d66d5bb73bd46",
+        "raw_path": "raw/2026-12-11/kamino/052000-tickers_p1.json.gz",
+        "fetch_id": 3705
       }
     },
     {
       "id": "f164",
-      "label": "poloniex:KMNO/USDT spread at midpoint",
-      "value": 5.16333,
-      "display": "5.16%",
+      "label": "whitebit:KMNO/USDT thinner ±2% depth at midpoint",
+      "value": 39648.56464552228,
+      "display": "$39,649",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:30:01.269Z",
-        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
-        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
-        "fetch_id": 3111
+        "fetched_at": "2026-12-11T05:20:00.863Z",
+        "sha256": "316c214d1464de170e555c6d460a2ecb38e6acfe4592e374f54d66d5bb73bd46",
+        "raw_path": "raw/2026-12-11/kamino/052000-tickers_p1.json.gz",
+        "fetch_id": 3705
       }
     },
     {
       "id": "f165",
+      "label": "mxc:KMNO/USDT spread at midpoint",
+      "value": 0.652529,
+      "display": "0.65%",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T05:20:00.863Z",
+        "sha256": "316c214d1464de170e555c6d460a2ecb38e6acfe4592e374f54d66d5bb73bd46",
+        "raw_path": "raw/2026-12-11/kamino/052000-tickers_p1.json.gz",
+        "fetch_id": 3705
+      }
+    },
+    {
+      "id": "f166",
+      "label": "mxc:KMNO/USDT thinner ±2% depth at midpoint",
+      "value": 1218.2726414495137,
+      "display": "$1,218",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T05:20:00.863Z",
+        "sha256": "316c214d1464de170e555c6d460a2ecb38e6acfe4592e374f54d66d5bb73bd46",
+        "raw_path": "raw/2026-12-11/kamino/052000-tickers_p1.json.gz",
+        "fetch_id": 3705
+      }
+    },
+    {
+      "id": "f167",
+      "label": "poloniex:KMNO/USDT spread at midpoint",
+      "value": 5.906952,
+      "display": "5.91%",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
+        "fetched_at": "2026-12-11T05:20:00.863Z",
+        "sha256": "316c214d1464de170e555c6d460a2ecb38e6acfe4592e374f54d66d5bb73bd46",
+        "raw_path": "raw/2026-12-11/kamino/052000-tickers_p1.json.gz",
+        "fetch_id": 3705
+      }
+    },
+    {
+      "id": "f168",
       "label": "poloniex:KMNO/USDT thinner ±2% depth at midpoint",
       "value": 0,
       "display": "$0.00",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:30:01.269Z",
-        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
-        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
-        "fetch_id": 3111
+        "fetched_at": "2026-12-11T05:20:00.863Z",
+        "sha256": "316c214d1464de170e555c6d460a2ecb38e6acfe4592e374f54d66d5bb73bd46",
+        "raw_path": "raw/2026-12-11/kamino/052000-tickers_p1.json.gz",
+        "fetch_id": 3705
       }
     },
     {
-      "id": "f166",
+      "id": "f169",
       "label": "orca:KMNO/USDC spread at midpoint",
       "value": 0.602892,
       "display": "0.60%",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:30:01.269Z",
-        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
-        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
-        "fetch_id": 3111
+        "fetched_at": "2026-12-11T05:20:00.863Z",
+        "sha256": "316c214d1464de170e555c6d460a2ecb38e6acfe4592e374f54d66d5bb73bd46",
+        "raw_path": "raw/2026-12-11/kamino/052000-tickers_p1.json.gz",
+        "fetch_id": 3705
       }
     },
     {
-      "id": "f167",
+      "id": "f170",
       "label": "orca:KMNO/USDC thinner ±2% depth at midpoint",
-      "value": 23010.558629370826,
-      "display": "$23,011",
+      "value": 23168.479869798033,
+      "display": "$23,168",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:30:01.269Z",
-        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
-        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
-        "fetch_id": 3111
+        "fetched_at": "2026-12-11T05:20:00.863Z",
+        "sha256": "316c214d1464de170e555c6d460a2ecb38e6acfe4592e374f54d66d5bb73bd46",
+        "raw_path": "raw/2026-12-11/kamino/052000-tickers_p1.json.gz",
+        "fetch_id": 3705
       }
     },
     {
-      "id": "f168",
+      "id": "f171",
       "label": "midpoint sample time",
-      "value": "2026-12-11T03:30:01.269Z",
-      "display": "2026-12-11 03:30 UTC",
+      "value": "2026-12-11T05:20:00.863Z",
+      "display": "2026-12-11 05:20 UTC",
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/tickers?depth=true&order=volume_desc&page=1&include_exchange_logo=false",
-        "fetched_at": "2026-12-11T03:30:01.269Z",
-        "sha256": "885a4160ce91ed5e6862ffd3c6f02c3f713a3f2a1f7be54e301845e4256b492e",
-        "raw_path": "raw/2026-12-11/kamino/033001-tickers_p1.json.gz",
-        "fetch_id": 3111
+        "fetched_at": "2026-12-11T05:20:00.863Z",
+        "sha256": "316c214d1464de170e555c6d460a2ecb38e6acfe4592e374f54d66d5bb73bd46",
+        "raw_path": "raw/2026-12-11/kamino/052000-tickers_p1.json.gz",
+        "fetch_id": 3705
       }
     },
     {
-      "id": "f169",
+      "id": "f172",
       "label": "mandate venues below thresholds at midpoint",
       "value": 2,
       "display": "2",
@@ -2277,7 +2307,7 @@
       }
     },
     {
-      "id": "f170",
+      "id": "f173",
       "label": "mandate venues",
       "value": 9,
       "display": "9",
@@ -2287,7 +2317,7 @@
       }
     },
     {
-      "id": "f171",
+      "id": "f174",
       "label": "mandate market-move excuse threshold",
       "value": 5,
       "display": "5.00%",
@@ -2297,7 +2327,7 @@
       }
     },
     {
-      "id": "f172",
+      "id": "f175",
       "label": "solana move in the hour before the incident",
       "value": -0.37807183364839125,
       "display": "-0.38%",
@@ -2307,27 +2337,27 @@
       }
     },
     {
-      "id": "f173",
+      "id": "f176",
       "label": "solana largest one-hour move in the incident",
-      "value": 1.3653646733494629,
-      "display": "+1.37% (2026-12-11 00:15 UTC to 2026-12-11 01:10 UTC)",
+      "value": -1.7492206442674143,
+      "display": "-1.75% (2026-12-11 06:55 UTC to 2026-12-11 07:55 UTC)",
       "source": {
         "kind": "computed",
-        "note": "from stored /simple/price fetches 2057 and 2354"
+        "note": "from stored /simple/price fetches 4284 and 4600"
       }
     },
     {
-      "id": "f174",
+      "id": "f177",
       "label": "solana move over the whole incident",
-      "value": -0.5865102639296125,
-      "display": "-0.59%",
+      "value": -1.3627738485423482,
+      "display": "-1.36%",
       "source": {
         "kind": "computed",
-        "note": "from stored /simple/price fetches 1976 and 4336"
+        "note": "from stored /simple/price fetches 1976 and 5539"
       }
     },
     {
-      "id": "f175",
+      "id": "f178",
       "label": "solana 24h change at incident start",
       "value": -7.062082053447207,
       "display": "-7.06%",
@@ -2341,7 +2371,7 @@
       }
     },
     {
-      "id": "f176",
+      "id": "f179",
       "label": "bitcoin move in the hour before the incident",
       "value": -0.18937378981637126,
       "display": "-0.19%",
@@ -2351,7 +2381,7 @@
       }
     },
     {
-      "id": "f177",
+      "id": "f180",
       "label": "bitcoin largest one-hour move in the incident",
       "value": -1.5253267800775374,
       "display": "-1.53% (2026-12-11 02:05 UTC to 2026-12-11 03:05 UTC)",
@@ -2361,17 +2391,17 @@
       }
     },
     {
-      "id": "f178",
+      "id": "f181",
       "label": "bitcoin move over the whole incident",
-      "value": -0.1513601091498252,
-      "display": "-0.15%",
+      "value": -0.3517523663341008,
+      "display": "-0.35%",
       "source": {
         "kind": "computed",
-        "note": "from stored /simple/price fetches 1976 and 4336"
+        "note": "from stored /simple/price fetches 1976 and 5539"
       }
     },
     {
-      "id": "f179",
+      "id": "f182",
       "label": "bitcoin 24h change at incident start",
       "value": -6.982578731026501,
       "display": "-6.98%",
@@ -2385,7 +2415,7 @@
       }
     },
     {
-      "id": "f180",
+      "id": "f183",
       "label": "kamino move in the hour before the incident",
       "value": -0.11480937393744407,
       "display": "-0.11%",
@@ -2395,7 +2425,7 @@
       }
     },
     {
-      "id": "f181",
+      "id": "f184",
       "label": "kamino largest one-hour move in the incident",
       "value": 1.3129987146924182,
       "display": "+1.31% (2026-12-11 03:25 UTC to 2026-12-11 04:25 UTC)",
@@ -2405,17 +2435,17 @@
       }
     },
     {
-      "id": "f182",
+      "id": "f185",
       "label": "kamino move over the whole incident",
-      "value": -0.5972912685497713,
-      "display": "-0.60%",
+      "value": -2.474648261505453,
+      "display": "-2.47%",
       "source": {
         "kind": "computed",
-        "note": "from stored /simple/price fetches 1976 and 4336"
+        "note": "from stored /simple/price fetches 1976 and 5539"
       }
     },
     {
-      "id": "f183",
+      "id": "f186",
       "label": "kamino 24h change at incident start",
       "value": -4.847990029236756,
       "display": "-4.85%",
@@ -2429,87 +2459,45 @@
       }
     },
     {
-      "id": "f184",
-      "label": "KMNO latest price",
-      "value": 0.018215941155756116,
-      "display": "$0.01822",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/market_chart?vs_currency=usd&days=2",
-        "fetched_at": "2026-12-11T07:06:50.314Z",
-        "sha256": "9c7a0ea4689be4f57a169080ef8ff9289826f5edcab19e08768858331765bb44",
-        "raw_path": "raw/2026-12-11/kamino/070650-agent_market_chart.json.gz",
-        "fetch_id": 4363
-      }
-    },
-    {
-      "id": "f185",
-      "label": "KMNO two-day change",
-      "value": -3.841955070650055,
-      "display": "-3.84%",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/market_chart?vs_currency=usd&days=2",
-        "fetched_at": "2026-12-11T07:06:50.314Z",
-        "sha256": "9c7a0ea4689be4f57a169080ef8ff9289826f5edcab19e08768858331765bb44",
-        "raw_path": "raw/2026-12-11/kamino/070650-agent_market_chart.json.gz",
-        "fetch_id": 4363
-      }
-    },
-    {
-      "id": "f186",
-      "label": "KMNO 24h volume",
-      "value": 2920073.028126148,
-      "display": "$2,920,073",
-      "source": {
-        "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/market_chart?vs_currency=usd&days=2",
-        "fetched_at": "2026-12-11T07:06:50.314Z",
-        "sha256": "9c7a0ea4689be4f57a169080ef8ff9289826f5edcab19e08768858331765bb44",
-        "raw_path": "raw/2026-12-11/kamino/070650-agent_market_chart.json.gz",
-        "fetch_id": 4363
-      }
-    },
-    {
       "id": "f187",
-      "label": "poloniex trust score",
-      "value": 6,
-      "display": "6/10",
+      "label": "KMNO latest price",
+      "value": 0.017850053544268028,
+      "display": "$0.01785",
       "source": {
         "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/exchanges/poloniex",
-        "fetched_at": "2026-12-11T07:06:55.047Z",
-        "sha256": "32ac5806ea28cff5849fd1e515acc175c73447b767edce392c51aa36c30c956f",
-        "raw_path": "raw/2026-12-11/_/070655-agent_exchange.json.gz",
-        "fetch_id": 4364
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/market_chart?vs_currency=usd&days=2",
+        "fetched_at": "2026-12-11T10:41:47.224Z",
+        "sha256": "380bcdc43ee35157da78a8d372243a3941e6ea9c4f78543a025c62c37abc2a0b",
+        "raw_path": "raw/2026-12-11/kamino/104147-agent_market_chart.json.gz",
+        "fetch_id": 5566
       }
     },
     {
       "id": "f188",
-      "label": "poloniex trust rank",
-      "value": 83,
-      "display": "#83",
+      "label": "KMNO two-day change",
+      "value": -4.670119331719827,
+      "display": "-4.67%",
       "source": {
         "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/exchanges/poloniex",
-        "fetched_at": "2026-12-11T07:06:55.047Z",
-        "sha256": "32ac5806ea28cff5849fd1e515acc175c73447b767edce392c51aa36c30c956f",
-        "raw_path": "raw/2026-12-11/_/070655-agent_exchange.json.gz",
-        "fetch_id": 4364
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/market_chart?vs_currency=usd&days=2",
+        "fetched_at": "2026-12-11T10:41:47.224Z",
+        "sha256": "380bcdc43ee35157da78a8d372243a3941e6ea9c4f78543a025c62c37abc2a0b",
+        "raw_path": "raw/2026-12-11/kamino/104147-agent_market_chart.json.gz",
+        "fetch_id": 5566
       }
     },
     {
       "id": "f189",
-      "label": "poloniex 24h volume (BTC)",
-      "value": 15231.934625534137,
-      "display": "15,232 BTC",
+      "label": "KMNO 24h volume",
+      "value": 3169082.2100253105,
+      "display": "$3,169,082",
       "source": {
         "kind": "coingecko",
-        "url": "https://pro-api.coingecko.com/api/v3/exchanges/poloniex",
-        "fetched_at": "2026-12-11T07:06:55.047Z",
-        "sha256": "32ac5806ea28cff5849fd1e515acc175c73447b767edce392c51aa36c30c956f",
-        "raw_path": "raw/2026-12-11/_/070655-agent_exchange.json.gz",
-        "fetch_id": 4364
+        "url": "https://pro-api.coingecko.com/api/v3/coins/kamino/market_chart?vs_currency=usd&days=2",
+        "fetched_at": "2026-12-11T10:41:47.224Z",
+        "sha256": "380bcdc43ee35157da78a8d372243a3941e6ea9c4f78543a025c62c37abc2a0b",
+        "raw_path": "raw/2026-12-11/kamino/104147-agent_market_chart.json.gz",
+        "fetch_id": 5566
       }
     },
     {
@@ -2520,10 +2508,10 @@
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/news?coin_id=kamino",
-        "fetched_at": "2026-12-11T07:06:55.066Z",
+        "fetched_at": "2026-12-11T10:41:52.829Z",
         "sha256": "7b296d382f403bebd037b3cbce1942e10c2f1711c595798376e56478cf0bf841",
-        "raw_path": "raw/2026-12-11/kamino/070655-agent_news.json.gz",
-        "fetch_id": 4365
+        "raw_path": "raw/2026-12-11/kamino/104152-agent_news.json.gz",
+        "fetch_id": 5567
       }
     },
     {
@@ -2534,10 +2522,10 @@
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/news?coin_id=kamino",
-        "fetched_at": "2026-12-11T07:06:55.066Z",
+        "fetched_at": "2026-12-11T10:41:52.829Z",
         "sha256": "7b296d382f403bebd037b3cbce1942e10c2f1711c595798376e56478cf0bf841",
-        "raw_path": "raw/2026-12-11/kamino/070655-agent_news.json.gz",
-        "fetch_id": 4365
+        "raw_path": "raw/2026-12-11/kamino/104152-agent_news.json.gz",
+        "fetch_id": 5567
       }
     },
     {
@@ -2548,10 +2536,10 @@
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/news?coin_id=kamino",
-        "fetched_at": "2026-12-11T07:06:55.066Z",
+        "fetched_at": "2026-12-11T10:41:52.829Z",
         "sha256": "7b296d382f403bebd037b3cbce1942e10c2f1711c595798376e56478cf0bf841",
-        "raw_path": "raw/2026-12-11/kamino/070655-agent_news.json.gz",
-        "fetch_id": 4365
+        "raw_path": "raw/2026-12-11/kamino/104152-agent_news.json.gz",
+        "fetch_id": 5567
       }
     },
     {
@@ -2562,10 +2550,10 @@
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/news?coin_id=kamino",
-        "fetched_at": "2026-12-11T07:06:55.066Z",
+        "fetched_at": "2026-12-11T10:41:52.829Z",
         "sha256": "7b296d382f403bebd037b3cbce1942e10c2f1711c595798376e56478cf0bf841",
-        "raw_path": "raw/2026-12-11/kamino/070655-agent_news.json.gz",
-        "fetch_id": 4365
+        "raw_path": "raw/2026-12-11/kamino/104152-agent_news.json.gz",
+        "fetch_id": 5567
       }
     },
     {
@@ -2576,10 +2564,10 @@
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/news?coin_id=kamino",
-        "fetched_at": "2026-12-11T07:06:55.066Z",
+        "fetched_at": "2026-12-11T10:41:52.829Z",
         "sha256": "7b296d382f403bebd037b3cbce1942e10c2f1711c595798376e56478cf0bf841",
-        "raw_path": "raw/2026-12-11/kamino/070655-agent_news.json.gz",
-        "fetch_id": 4365
+        "raw_path": "raw/2026-12-11/kamino/104152-agent_news.json.gz",
+        "fetch_id": 5567
       }
     },
     {
@@ -2590,10 +2578,10 @@
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/news?coin_id=kamino",
-        "fetched_at": "2026-12-11T07:06:55.066Z",
+        "fetched_at": "2026-12-11T10:41:52.829Z",
         "sha256": "7b296d382f403bebd037b3cbce1942e10c2f1711c595798376e56478cf0bf841",
-        "raw_path": "raw/2026-12-11/kamino/070655-agent_news.json.gz",
-        "fetch_id": 4365
+        "raw_path": "raw/2026-12-11/kamino/104152-agent_news.json.gz",
+        "fetch_id": 5567
       }
     },
     {
@@ -2604,10 +2592,10 @@
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/news?coin_id=kamino",
-        "fetched_at": "2026-12-11T07:06:55.066Z",
+        "fetched_at": "2026-12-11T10:41:52.829Z",
         "sha256": "7b296d382f403bebd037b3cbce1942e10c2f1711c595798376e56478cf0bf841",
-        "raw_path": "raw/2026-12-11/kamino/070655-agent_news.json.gz",
-        "fetch_id": 4365
+        "raw_path": "raw/2026-12-11/kamino/104152-agent_news.json.gz",
+        "fetch_id": 5567
       }
     },
     {
@@ -2618,10 +2606,52 @@
       "source": {
         "kind": "coingecko",
         "url": "https://pro-api.coingecko.com/api/v3/news?coin_id=kamino",
-        "fetched_at": "2026-12-11T07:06:55.066Z",
+        "fetched_at": "2026-12-11T10:41:52.829Z",
         "sha256": "7b296d382f403bebd037b3cbce1942e10c2f1711c595798376e56478cf0bf841",
-        "raw_path": "raw/2026-12-11/kamino/070655-agent_news.json.gz",
-        "fetch_id": 4365
+        "raw_path": "raw/2026-12-11/kamino/104152-agent_news.json.gz",
+        "fetch_id": 5567
+      }
+    },
+    {
+      "id": "f198",
+      "label": "poloniex trust score",
+      "value": 6,
+      "display": "6/10",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/exchanges/poloniex",
+        "fetched_at": "2026-12-11T10:41:52.901Z",
+        "sha256": "0f446d817bb01d4180e33b80b43f2dd17ee2cadaa0a4a77f7ecc9d10a49b793b",
+        "raw_path": "raw/2026-12-11/_/104152-agent_exchange.json.gz",
+        "fetch_id": 5568
+      }
+    },
+    {
+      "id": "f199",
+      "label": "poloniex trust rank",
+      "value": 83,
+      "display": "#83",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/exchanges/poloniex",
+        "fetched_at": "2026-12-11T10:41:52.901Z",
+        "sha256": "0f446d817bb01d4180e33b80b43f2dd17ee2cadaa0a4a77f7ecc9d10a49b793b",
+        "raw_path": "raw/2026-12-11/_/104152-agent_exchange.json.gz",
+        "fetch_id": 5568
+      }
+    },
+    {
+      "id": "f200",
+      "label": "poloniex 24h volume (BTC)",
+      "value": 14724.877894487194,
+      "display": "14,725 BTC",
+      "source": {
+        "kind": "coingecko",
+        "url": "https://pro-api.coingecko.com/api/v3/exchanges/poloniex",
+        "fetched_at": "2026-12-11T10:41:52.901Z",
+        "sha256": "0f446d817bb01d4180e33b80b43f2dd17ee2cadaa0a4a77f7ecc9d10a49b793b",
+        "raw_path": "raw/2026-12-11/_/104152-agent_exchange.json.gz",
+        "fetch_id": 5568
       }
     }
   ],
@@ -2633,66 +2663,66 @@
         "minutes_before": 120,
         "minutes_after": 60
       },
-      "output": "{\"venue\":\"poloniex:KMNO/USDT\",\"incident_window\":\"2026-12-11T00:00:00.000Z to 2026-12-11T07:10:00.000Z; the figures below are for this window only. Series points outside it are marked in_incident: false and are context.\",\"obligation\":{\"max_spread\":{\"ref\":\"f7\",\"shows\":\"1.00%\"},\"min_depth_each_side\":{\"ref\":\"f8\",\"shows\":\"$10,000\"}},\"samples_in_incident\":{\"ref\":\"f9\",\"shows\":\"88\"},\"breaching_samples_in_incident\":{\"ref\":\"f10\",\"shows\":\"88\"},\"stale_samples_in_incident\":0,\"median_spread_in_incident\":{\"ref\":\"f11\",\"shows\":\"5.51%\"},\"max_spread_in_incident\":{\"ref\":\"f12\",\"shows\":\"6.40%\"},\"median_thinner_side_depth_in_incident\":{\"ref\":\"f13\",\"shows\":\"$0.00\"},\"shortfall_began_earlier\":{\"at\":{\"ref\":\"f14\",\"shows\":\"2026-12-10 19:21 UTC\"},\"note\":\"The venue was already below its thresholds before this incident's window (for example in the previous settlement period). This incident is the part inside this period. This is Kept's first sample of the venue in the last 48 hours, so the shortfall began at or before it.\"},\"series\":[{\"in_incident\":false,\"time\":{\"ref\":\"f15\",\"shows\":\"2026-12-10 22:00 UTC\"},\"spread\":{\"ref\":\"f16\",\"shows\":\"3.02%\"},\"depth_plus_2pct\":{\"ref\":\"f17\",\"shows\":\"$1.00\"},\"depth_minus_2pct\":{\"ref\":\"f18\",\"shows\":\"$14\"},\"volume_24h\":{\"ref\":\"f19\",\"shows\":\"$373,488\"},\"stale\":false},{\"in_incident\":false,\"time\":{\"ref\":\"f20\",\"shows\":\"2026-12-10 22:25 UTC\"},\"spread\":{\"ref\":\"f21\",\"shows\":\"6.10%\"},\"depth_plus_2pct\":{\"ref\":\"f22\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f23\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f24\",\"shows\":\"$372,122\"},\"stale\":false},{\"in_incident\":false,\"time\":{\"ref\":\"f25\",\"shows\":\"2026-12-10 22:50 UTC\"},\"spread\":{\"ref\":\"f26\",\"shows\":\"5.76%\"},\"depth_plus_2pct\":{\"ref\":\"f27\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f28\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f29\",\"shows\":\"$372,119\"},\"stale\":false},{\"in_incident\":false,\"time\":{\"ref\":\"f30\",\"shows\":\"2026-12-10 23:10 UTC\"},\"spread\":{\"ref\":\"f31\",\"shows\":\"5.06%\"},\"depth_plus_2pct\":{\"ref\":\"f32\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f33\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f34\",\"shows\":\"$378,842\"},\"stale\":false},{\"in_incident\":false,\"time\":{\"ref\":\"f35\",\"shows\":\"2026-12-10 23:35 UTC\"},\"spread\":{\"ref\":\"f36\",\"shows\":\"5.66%\"},\"depth_plus_2pct\":{\"ref\":\"f37\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f38\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f39\",\"shows\":\"$370,040\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f40\",\"shows\":\"2026-12-11 00:00 UTC\"},\"spread\":{\"ref\":\"f41\",\"shows\":\"5.61%\"},\"depth_plus_2pct\":{\"ref\":\"f42\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f43\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f44\",\"shows\":\"$371,192\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f45\",\"shows\":\"2026-12-11 00:25 UTC\"},\"spread\":{\"ref\":\"f46\",\"shows\":\"5.56%\"},\"depth_plus_2pct\":{\"ref\":\"f47\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f48\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f49\",\"shows\":\"$369,310\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f50\",\"shows\":\"2026-12-11 00:50 UTC\"},\"spread\":{\"ref\":\"f51\",\"shows\":\"3.17%\"},\"depth_plus_2pct\":{\"ref\":\"f52\",\"shows\":\"$1.00\"},\"depth_minus_2pct\":{\"ref\":\"f53\",\"shows\":\"$14\"},\"volume_24h\":{\"ref\":\"f54\",\"shows\":\"$368,974\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f55\",\"shows\":\"2026-12-11 01:15 UTC\"},\"spread\":{\"ref\":\"f56\",\"shows\":\"6.40%\"},\"depth_plus_2pct\":{\"ref\":\"f57\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f58\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f59\",\"shows\":\"$370,044\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f60\",\"shows\":\"2026-12-11 01:35 UTC\"},\"spread\":{\"ref\":\"f61\",\"shows\":\"5.86%\"},\"depth_plus_2pct\":{\"ref\":\"f62\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f63\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f64\",\"shows\":\"$371,843\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f65\",\"shows\":\"2026-12-11 02:00 UTC\"},\"spread\":{\"ref\":\"f66\",\"shows\":\"5.61%\"},\"depth_plus_2pct\":{\"ref\":\"f67\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f68\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f69\",\"shows\":\"$379,449\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f70\",\"shows\":\"2026-12-11 02:25 UTC\"},\"spread\":{\"ref\":\"f71\",\"shows\":\"5.41%\"},\"depth_plus_2pct\":{\"ref\":\"f72\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f73\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f74\",\"shows\":\"$374,075\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f75\",\"shows\":\"2026-12-11 02:50 UTC\"},\"spread\":{\"ref\":\"f76\",\"shows\":\"5.41%\"},\"depth_plus_2pct\":{\"ref\":\"f77\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f78\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f79\",\"shows\":\"$374,545\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f80\",\"shows\":\"2026-12-11 03:15 UTC\"},\"spread\":{\"ref\":\"f81\",\"shows\":\"5.11%\"},\"depth_plus_2pct\":{\"ref\":\"f82\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f83\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f84\",\"shows\":\"$375,895\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f85\",\"shows\":\"2026-12-11 03:40 UTC\"},\"spread\":{\"ref\":\"f86\",\"shows\":\"5.31%\"},\"depth_plus_2pct\":{\"ref\":\"f87\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f88\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f89\",\"shows\":\"$374,360\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f90\",\"shows\":\"2026-12-11 04:00 UTC\"},\"spread\":{\"ref\":\"f91\",\"shows\":\"5.11%\"},\"depth_plus_2pct\":{\"ref\":\"f92\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f93\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f94\",\"shows\":\"$373,867\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f95\",\"shows\":\"2026-12-11 04:25 UTC\"},\"spread\":{\"ref\":\"f96\",\"shows\":\"6.30%\"},\"depth_plus_2pct\":{\"ref\":\"f97\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f98\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f99\",\"shows\":\"$384,667\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f100\",\"shows\":\"2026-12-11 04:50 UTC\"},\"spread\":{\"ref\":\"f101\",\"shows\":\"1.37%\"},\"depth_plus_2pct\":{\"ref\":\"f102\",\"shows\":\"$1.00\"},\"depth_minus_2pct\":{\"ref\":\"f103\",\"shows\":\"$14\"},\"volume_24h\":{\"ref\":\"f104\",\"shows\":\"$376,851\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f105\",\"shows\":\"2026-12-11 05:15 UTC\"},\"spread\":{\"ref\":\"f106\",\"shows\":\"5.91%\"},\"depth_plus_2pct\":{\"ref\":\"f107\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f108\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f109\",\"shows\":\"$371,512\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f110\",\"shows\":\"2026-12-11 05:40 UTC\"},\"spread\":{\"ref\":\"f111\",\"shows\":\"5.81%\"},\"depth_plus_2pct\":{\"ref\":\"f112\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f113\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f114\",\"shows\":\"$382,707\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f115\",\"shows\":\"2026-12-11 06:00 UTC\"},\"spread\":{\"ref\":\"f116\",\"shows\":\"5.41%\"},\"depth_plus_2pct\":{\"ref\":\"f117\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f118\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f119\",\"shows\":\"$374,411\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f120\",\"shows\":\"2026-12-11 06:15 UTC\"},\"spread\":{\"ref\":\"f121\",\"shows\":\"5.56%\"},\"depth_plus_2pct\":{\"ref\":\"f122\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f123\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f124\",\"shows\":\"$380,879\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f125\",\"shows\":\"2026-12-11 06:40 UTC\"},\"spread\":{\"ref\":\"f126\",\"shows\":\"5.36%\"},\"depth_plus_2pct\":{\"ref\":\"f127\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f128\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f129\",\"shows\":\"$371,065\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f130\",\"shows\":\"2026-12-11 07:05 UTC\"},\"spread\":{\"ref\":\"f131\",\"shows\":\"5.16%\"},\"depth_plus_2pct\":{\"ref\":\"f132\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f133\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f134\",\"shows\":\"$372,610\"},\"stale\":false}]}",
-      "at": "2026-12-11T07:06:49.969Z"
+      "output": "{\"venue\":\"poloniex:KMNO/USDT\",\"incident_window\":\"2026-12-11T00:00:00.000Z to 2026-12-11T10:45:00.000Z; the figures below are for this window only. Series points outside it are marked in_incident: false and are context.\",\"obligation\":{\"max_spread\":{\"ref\":\"f7\",\"shows\":\"1.00%\"},\"min_depth_each_side\":{\"ref\":\"f8\",\"shows\":\"$10,000\"}},\"samples_in_incident\":{\"ref\":\"f9\",\"shows\":\"129\"},\"breaching_samples_in_incident\":{\"ref\":\"f10\",\"shows\":\"129\"},\"stale_samples_in_incident\":0,\"median_spread_in_incident\":{\"ref\":\"f11\",\"shows\":\"5.81%\"},\"max_spread_in_incident\":{\"ref\":\"f12\",\"shows\":\"9.18%\"},\"median_thinner_side_depth_in_incident\":{\"ref\":\"f13\",\"shows\":\"$0.00\"},\"shortfall_began_earlier\":{\"at\":{\"ref\":\"f14\",\"shows\":\"2026-12-10 19:21 UTC\"},\"note\":\"The venue was already below its thresholds before this incident's window (for example in the previous settlement period). This incident is the part inside this period. This is Kept's first sample of the venue in the last 48 hours, so the shortfall began at or before it.\"},\"series\":[{\"in_incident\":false,\"time\":{\"ref\":\"f15\",\"shows\":\"2026-12-10 22:00 UTC\"},\"spread\":{\"ref\":\"f16\",\"shows\":\"3.02%\"},\"depth_plus_2pct\":{\"ref\":\"f17\",\"shows\":\"$1.00\"},\"depth_minus_2pct\":{\"ref\":\"f18\",\"shows\":\"$14\"},\"volume_24h\":{\"ref\":\"f19\",\"shows\":\"$373,488\"},\"stale\":false},{\"in_incident\":false,\"time\":{\"ref\":\"f20\",\"shows\":\"2026-12-10 22:35 UTC\"},\"spread\":{\"ref\":\"f21\",\"shows\":\"6.25%\"},\"depth_plus_2pct\":{\"ref\":\"f22\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f23\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f24\",\"shows\":\"$375,103\"},\"stale\":false},{\"in_incident\":false,\"time\":{\"ref\":\"f25\",\"shows\":\"2026-12-10 23:05 UTC\"},\"spread\":{\"ref\":\"f26\",\"shows\":\"1.64%\"},\"depth_plus_2pct\":{\"ref\":\"f27\",\"shows\":\"$1.00\"},\"depth_minus_2pct\":{\"ref\":\"f28\",\"shows\":\"$14\"},\"volume_24h\":{\"ref\":\"f29\",\"shows\":\"$367,464\"},\"stale\":false},{\"in_incident\":false,\"time\":{\"ref\":\"f30\",\"shows\":\"2026-12-10 23:40 UTC\"},\"spread\":{\"ref\":\"f31\",\"shows\":\"5.61%\"},\"depth_plus_2pct\":{\"ref\":\"f32\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f33\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f34\",\"shows\":\"$368,369\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f35\",\"shows\":\"2026-12-11 00:10 UTC\"},\"spread\":{\"ref\":\"f36\",\"shows\":\"5.76%\"},\"depth_plus_2pct\":{\"ref\":\"f37\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f38\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f39\",\"shows\":\"$364,232\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f40\",\"shows\":\"2026-12-11 00:45 UTC\"},\"spread\":{\"ref\":\"f41\",\"shows\":\"5.21%\"},\"depth_plus_2pct\":{\"ref\":\"f42\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f43\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f44\",\"shows\":\"$381,706\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f45\",\"shows\":\"2026-12-11 01:20 UTC\"},\"spread\":{\"ref\":\"f46\",\"shows\":\"5.91%\"},\"depth_plus_2pct\":{\"ref\":\"f47\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f48\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f49\",\"shows\":\"$376,404\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f50\",\"shows\":\"2026-12-11 01:50 UTC\"},\"spread\":{\"ref\":\"f51\",\"shows\":\"6.01%\"},\"depth_plus_2pct\":{\"ref\":\"f52\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f53\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f54\",\"shows\":\"$371,892\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f55\",\"shows\":\"2026-12-11 02:25 UTC\"},\"spread\":{\"ref\":\"f56\",\"shows\":\"5.41%\"},\"depth_plus_2pct\":{\"ref\":\"f57\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f58\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f59\",\"shows\":\"$374,075\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f60\",\"shows\":\"2026-12-11 02:55 UTC\"},\"spread\":{\"ref\":\"f61\",\"shows\":\"1.69%\"},\"depth_plus_2pct\":{\"ref\":\"f62\",\"shows\":\"$1.00\"},\"depth_minus_2pct\":{\"ref\":\"f63\",\"shows\":\"$14\"},\"volume_24h\":{\"ref\":\"f64\",\"shows\":\"$370,916\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f65\",\"shows\":\"2026-12-11 03:30 UTC\"},\"spread\":{\"ref\":\"f66\",\"shows\":\"5.16%\"},\"depth_plus_2pct\":{\"ref\":\"f67\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f68\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f69\",\"shows\":\"$376,995\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f70\",\"shows\":\"2026-12-11 04:05 UTC\"},\"spread\":{\"ref\":\"f71\",\"shows\":\"5.31%\"},\"depth_plus_2pct\":{\"ref\":\"f72\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f73\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f74\",\"shows\":\"$373,136\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f75\",\"shows\":\"2026-12-11 04:35 UTC\"},\"spread\":{\"ref\":\"f76\",\"shows\":\"6.25%\"},\"depth_plus_2pct\":{\"ref\":\"f77\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f78\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f79\",\"shows\":\"$370,408\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f80\",\"shows\":\"2026-12-11 05:10 UTC\"},\"spread\":{\"ref\":\"f81\",\"shows\":\"3.33%\"},\"depth_plus_2pct\":{\"ref\":\"f82\",\"shows\":\"$1.00\"},\"depth_minus_2pct\":{\"ref\":\"f83\",\"shows\":\"$14\"},\"volume_24h\":{\"ref\":\"f84\",\"shows\":\"$372,703\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f85\",\"shows\":\"2026-12-11 05:46 UTC\"},\"spread\":{\"ref\":\"f86\",\"shows\":\"5.91%\"},\"depth_plus_2pct\":{\"ref\":\"f87\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f88\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f89\",\"shows\":\"$381,806\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f90\",\"shows\":\"2026-12-11 06:15 UTC\"},\"spread\":{\"ref\":\"f91\",\"shows\":\"5.56%\"},\"depth_plus_2pct\":{\"ref\":\"f92\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f93\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f94\",\"shows\":\"$380,879\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f95\",\"shows\":\"2026-12-11 06:50 UTC\"},\"spread\":{\"ref\":\"f96\",\"shows\":\"5.46%\"},\"depth_plus_2pct\":{\"ref\":\"f97\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f98\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f99\",\"shows\":\"$379,025\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f100\",\"shows\":\"2026-12-11 07:20 UTC\"},\"spread\":{\"ref\":\"f101\",\"shows\":\"4.96%\"},\"depth_plus_2pct\":{\"ref\":\"f102\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f103\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f104\",\"shows\":\"$370,828\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f105\",\"shows\":\"2026-12-11 07:59 UTC\"},\"spread\":{\"ref\":\"f106\",\"shows\":\"9.18%\"},\"depth_plus_2pct\":{\"ref\":\"f107\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f108\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f109\",\"shows\":\"$381,479\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f110\",\"shows\":\"2026-12-11 08:30 UTC\"},\"spread\":{\"ref\":\"f111\",\"shows\":\"7.75%\"},\"depth_plus_2pct\":{\"ref\":\"f112\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f113\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f114\",\"shows\":\"$365,195\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f115\",\"shows\":\"2026-12-11 09:00 UTC\"},\"spread\":{\"ref\":\"f116\",\"shows\":\"7.77%\"},\"depth_plus_2pct\":{\"ref\":\"f117\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f118\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f119\",\"shows\":\"$369,679\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f120\",\"shows\":\"2026-12-11 09:35 UTC\"},\"spread\":{\"ref\":\"f121\",\"shows\":\"7.74%\"},\"depth_plus_2pct\":{\"ref\":\"f122\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f123\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f124\",\"shows\":\"$367,279\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f125\",\"shows\":\"2026-12-11 10:05 UTC\"},\"spread\":{\"ref\":\"f126\",\"shows\":\"7.75%\"},\"depth_plus_2pct\":{\"ref\":\"f127\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f128\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f129\",\"shows\":\"$367,476\"},\"stale\":false},{\"in_incident\":true,\"time\":{\"ref\":\"f130\",\"shows\":\"2026-12-11 10:40 UTC\"},\"spread\":{\"ref\":\"f131\",\"shows\":\"7.74%\"},\"depth_plus_2pct\":{\"ref\":\"f132\",\"shows\":\"$0.00\"},\"depth_minus_2pct\":{\"ref\":\"f133\",\"shows\":\"$0.00\"},\"volume_24h\":{\"ref\":\"f134\",\"shows\":\"$368,338\"},\"stale\":false}]}",
+      "at": "2026-12-11T10:41:46.892Z"
     },
     {
       "tool": "exchange_across_tokens",
       "input": {
         "exchange": "poloniex"
       },
-      "output": "{\"exchange\":\"poloniex\",\"tokens_listed_here\":{\"ref\":\"f148\",\"shows\":\"3\"},\"tokens_sampled_by_kept\":{\"ref\":\"f149\",\"shows\":\"10\"},\"per_token\":[{\"token\":\"KMNO\",\"is_incident_token\":true,\"usual_spread\":{\"ref\":\"f135\",\"shows\":\"6.15%\"},\"spread_vs_usual\":{\"ref\":\"f136\",\"shows\":\"0.9x\"},\"samples\":88,\"stale_share\":{\"ref\":\"f137\",\"shows\":\"0.00%\"},\"median_spread\":{\"ref\":\"f138\",\"shows\":\"5.51%\"},\"median_thinner_side_depth\":{\"ref\":\"f139\",\"shows\":\"$0.00\"}},{\"token\":\"PYTH\",\"is_incident_token\":false,\"usual_spread\":{\"ref\":\"f140\",\"shows\":\"99.2%\"},\"spread_vs_usual\":{\"ref\":\"f141\",\"shows\":\"1.0x\"},\"samples\":88,\"stale_share\":{\"ref\":\"f142\",\"shows\":\"0.00%\"},\"median_spread\":{\"ref\":\"f143\",\"shows\":\"99.2%\"},\"median_thinner_side_depth\":{\"ref\":\"f144\",\"shows\":\"$0.00\"}},{\"token\":\"JUP\",\"is_incident_token\":false,\"usual_spread\":null,\"spread_vs_usual\":null,\"samples\":63,\"stale_share\":{\"ref\":\"f145\",\"shows\":\"0.00%\"},\"median_spread\":{\"ref\":\"f146\",\"shows\":\"53.3%\"},\"median_thinner_side_depth\":{\"ref\":\"f147\",\"shows\":\"$0.00\"}}],\"code_check\":{\"corroborated\":false,\"rule\":\"An 'excused' verdict moves money only if at least half (and at least 3) of the other tokens on the exchange were missing or stale in at least half the incident's runs and at least 2x as often as in the 6 hours before, or at least 2x wider than their own prior median.\",\"basis\":\"only 0 of 1 other tokens on poloniex were degraded (needs half and at least 3)\"}}",
-      "at": "2026-12-11T07:06:49.969Z"
+      "output": "{\"exchange\":\"poloniex\",\"tokens_listed_here\":{\"ref\":\"f151\",\"shows\":\"4\"},\"tokens_sampled_by_kept\":{\"ref\":\"f152\",\"shows\":\"10\"},\"per_token\":[{\"token\":\"KMNO\",\"is_incident_token\":true,\"usual_spread\":{\"ref\":\"f135\",\"shows\":\"6.15%\"},\"spread_vs_usual\":{\"ref\":\"f136\",\"shows\":\"0.9x\"},\"samples\":134,\"stale_share\":{\"ref\":\"f137\",\"shows\":\"0.00%\"},\"median_spread\":{\"ref\":\"f138\",\"shows\":\"5.81%\"},\"median_thinner_side_depth\":{\"ref\":\"f139\",\"shows\":\"$0.00\"}},{\"token\":\"PYTH\",\"is_incident_token\":false,\"usual_spread\":{\"ref\":\"f140\",\"shows\":\"99.2%\"},\"spread_vs_usual\":{\"ref\":\"f141\",\"shows\":\"1.0x\"},\"samples\":134,\"stale_share\":{\"ref\":\"f142\",\"shows\":\"0.00%\"},\"median_spread\":{\"ref\":\"f143\",\"shows\":\"99.2%\"},\"median_thinner_side_depth\":{\"ref\":\"f144\",\"shows\":\"$0.00\"}},{\"token\":\"JUP\",\"is_incident_token\":false,\"usual_spread\":null,\"spread_vs_usual\":null,\"samples\":109,\"stale_share\":{\"ref\":\"f145\",\"shows\":\"7.34%\"},\"median_spread\":{\"ref\":\"f146\",\"shows\":\"53.0%\"},\"median_thinner_side_depth\":{\"ref\":\"f147\",\"shows\":\"$0.00\"}},{\"token\":\"W\",\"is_incident_token\":false,\"usual_spread\":null,\"spread_vs_usual\":null,\"samples\":1,\"stale_share\":{\"ref\":\"f148\",\"shows\":\"0.00%\"},\"median_spread\":{\"ref\":\"f149\",\"shows\":\"0.77%\"},\"median_thinner_side_depth\":{\"ref\":\"f150\",\"shows\":\"$2\"}}],\"code_check\":{\"corroborated\":false,\"rule\":\"An 'excused' verdict moves money only if at least half (and at least 3) of the other tokens on the exchange were missing or stale in at least half the incident's runs and at least 2x as often as in the 6 hours before, or at least 2x wider than their own prior median.\",\"basis\":\"only 0 of 1 other tokens on poloniex were degraded (needs half and at least 3)\"}}",
+      "at": "2026-12-11T10:41:46.892Z"
     },
     {
       "tool": "token_across_venues",
       "input": {},
-      "output": "{\"at\":{\"ref\":\"f168\",\"shows\":\"2026-12-11 03:30 UTC\"},\"venues_failing\":{\"ref\":\"f169\",\"shows\":\"2\"},\"venues_total\":{\"ref\":\"f170\",\"shows\":\"9\"},\"venues\":[{\"venue\":\"binance:KMNO/USDT\",\"status\":\"ok\",\"spread\":{\"ref\":\"f150\",\"shows\":\"0.11%\"},\"thinner_side_depth\":{\"ref\":\"f151\",\"shows\":\"$149,661\"}},{\"venue\":\"okex:KMNO/USDT\",\"status\":\"ok\",\"spread\":{\"ref\":\"f152\",\"shows\":\"0.11%\"},\"thinner_side_depth\":{\"ref\":\"f153\",\"shows\":\"$147,310\"}},{\"venue\":\"bybit_spot:KMNO/USDT\",\"status\":\"ok\",\"spread\":{\"ref\":\"f154\",\"shows\":\"0.11%\"},\"thinner_side_depth\":{\"ref\":\"f155\",\"shows\":\"$109,295\"}},{\"venue\":\"gate:KMNO/USDT\",\"status\":\"ok\",\"spread\":{\"ref\":\"f156\",\"shows\":\"0.11%\"},\"thinner_side_depth\":{\"ref\":\"f157\",\"shows\":\"$148,635\"}},{\"venue\":\"kucoin:KMNO/USDT\",\"status\":\"ok\",\"spread\":{\"ref\":\"f158\",\"shows\":\"0.18%\"},\"thinner_side_depth\":{\"ref\":\"f159\",\"shows\":\"$81,672\"}},{\"venue\":\"whitebit:KMNO/USDT\",\"status\":\"ok\",\"spread\":{\"ref\":\"f160\",\"shows\":\"0.22%\"},\"thinner_side_depth\":{\"ref\":\"f161\",\"shows\":\"$43,377\"}},{\"venue\":\"mxc:KMNO/USDT\",\"status\":\"breach\",\"spread\":{\"ref\":\"f162\",\"shows\":\"0.60%\"},\"thinner_side_depth\":{\"ref\":\"f163\",\"shows\":\"$891\"}},{\"venue\":\"poloniex:KMNO/USDT\",\"status\":\"breach\",\"spread\":{\"ref\":\"f164\",\"shows\":\"5.16%\"},\"thinner_side_depth\":{\"ref\":\"f165\",\"shows\":\"$0.00\"}},{\"venue\":\"orca:KMNO/USDC\",\"status\":\"ok\",\"spread\":{\"ref\":\"f166\",\"shows\":\"0.60%\"},\"thinner_side_depth\":{\"ref\":\"f167\",\"shows\":\"$23,011\"}}]}",
-      "at": "2026-12-11T07:06:49.969Z"
+      "output": "{\"at\":{\"ref\":\"f171\",\"shows\":\"2026-12-11 05:20 UTC\"},\"venues_failing\":{\"ref\":\"f172\",\"shows\":\"2\"},\"venues_total\":{\"ref\":\"f173\",\"shows\":\"9\"},\"venues\":[{\"venue\":\"binance:KMNO/USDT\",\"status\":\"ok\",\"spread\":{\"ref\":\"f153\",\"shows\":\"0.11%\"},\"thinner_side_depth\":{\"ref\":\"f154\",\"shows\":\"$154,355\"}},{\"venue\":\"okex:KMNO/USDT\",\"status\":\"ok\",\"spread\":{\"ref\":\"f155\",\"shows\":\"0.16%\"},\"thinner_side_depth\":{\"ref\":\"f156\",\"shows\":\"$133,069\"}},{\"venue\":\"bybit_spot:KMNO/USDT\",\"status\":\"ok\",\"spread\":{\"ref\":\"f157\",\"shows\":\"0.11%\"},\"thinner_side_depth\":{\"ref\":\"f158\",\"shows\":\"$110,779\"}},{\"venue\":\"gate:KMNO/USDT\",\"status\":\"ok\",\"spread\":{\"ref\":\"f159\",\"shows\":\"0.16%\"},\"thinner_side_depth\":{\"ref\":\"f160\",\"shows\":\"$179,173\"}},{\"venue\":\"kucoin:KMNO/USDT\",\"status\":\"ok\",\"spread\":{\"ref\":\"f161\",\"shows\":\"0.16%\"},\"thinner_side_depth\":{\"ref\":\"f162\",\"shows\":\"$81,254\"}},{\"venue\":\"whitebit:KMNO/USDT\",\"status\":\"ok\",\"spread\":{\"ref\":\"f163\",\"shows\":\"0.27%\"},\"thinner_side_depth\":{\"ref\":\"f164\",\"shows\":\"$39,649\"}},{\"venue\":\"mxc:KMNO/USDT\",\"status\":\"breach\",\"spread\":{\"ref\":\"f165\",\"shows\":\"0.65%\"},\"thinner_side_depth\":{\"ref\":\"f166\",\"shows\":\"$1,218\"}},{\"venue\":\"poloniex:KMNO/USDT\",\"status\":\"breach\",\"spread\":{\"ref\":\"f167\",\"shows\":\"5.91%\"},\"thinner_side_depth\":{\"ref\":\"f168\",\"shows\":\"$0.00\"}},{\"venue\":\"orca:KMNO/USDC\",\"status\":\"ok\",\"spread\":{\"ref\":\"f169\",\"shows\":\"0.60%\"},\"thinner_side_depth\":{\"ref\":\"f170\",\"shows\":\"$23,168\"}}]}",
+      "at": "2026-12-11T10:41:46.892Z"
     },
     {
       "tool": "market_context",
       "input": {},
-      "output": "{\"mandate_excuse_threshold_1h\":{\"ref\":\"f171\",\"shows\":\"5.00%\"},\"solana\":{\"hour_before_incident\":{\"ref\":\"f172\",\"shows\":\"-0.38%\"},\"largest_one_hour_move_in_incident\":{\"ref\":\"f173\",\"shows\":\"+1.37% (2026-12-11 00:15 UTC to 2026-12-11 01:10 UTC)\"},\"net_move_over_whole_incident\":{\"ref\":\"f174\",\"shows\":\"-0.59%\"},\"change_24h_at_start\":{\"ref\":\"f175\",\"shows\":\"-7.06%\"}},\"bitcoin\":{\"hour_before_incident\":{\"ref\":\"f176\",\"shows\":\"-0.19%\"},\"largest_one_hour_move_in_incident\":{\"ref\":\"f177\",\"shows\":\"-1.53% (2026-12-11 02:05 UTC to 2026-12-11 03:05 UTC)\"},\"net_move_over_whole_incident\":{\"ref\":\"f178\",\"shows\":\"-0.15%\"},\"change_24h_at_start\":{\"ref\":\"f179\",\"shows\":\"-6.98%\"}},\"kamino\":{\"hour_before_incident\":{\"ref\":\"f180\",\"shows\":\"-0.11%\"},\"largest_one_hour_move_in_incident\":{\"ref\":\"f181\",\"shows\":\"+1.31% (2026-12-11 03:25 UTC to 2026-12-11 04:25 UTC)\"},\"net_move_over_whole_incident\":{\"ref\":\"f182\",\"shows\":\"-0.60%\"},\"change_24h_at_start\":{\"ref\":\"f183\",\"shows\":\"-4.85%\"}},\"live_market_chart\":{\"latest_price\":{\"ref\":\"f184\",\"shows\":\"$0.01822\"},\"two_day_change\":{\"ref\":\"f185\",\"shows\":\"-3.84%\"},\"latest_24h_volume\":{\"ref\":\"f186\",\"shows\":\"$2,920,073\"}}}",
-      "at": "2026-12-11T07:06:50.318Z"
+      "output": "{\"mandate_excuse_threshold_1h\":{\"ref\":\"f174\",\"shows\":\"5.00%\"},\"solana\":{\"hour_before_incident\":{\"ref\":\"f175\",\"shows\":\"-0.38%\"},\"largest_one_hour_move_in_incident\":{\"ref\":\"f176\",\"shows\":\"-1.75% (2026-12-11 06:55 UTC to 2026-12-11 07:55 UTC)\"},\"net_move_over_whole_incident\":{\"ref\":\"f177\",\"shows\":\"-1.36%\"},\"change_24h_at_start\":{\"ref\":\"f178\",\"shows\":\"-7.06%\"}},\"bitcoin\":{\"hour_before_incident\":{\"ref\":\"f179\",\"shows\":\"-0.19%\"},\"largest_one_hour_move_in_incident\":{\"ref\":\"f180\",\"shows\":\"-1.53% (2026-12-11 02:05 UTC to 2026-12-11 03:05 UTC)\"},\"net_move_over_whole_incident\":{\"ref\":\"f181\",\"shows\":\"-0.35%\"},\"change_24h_at_start\":{\"ref\":\"f182\",\"shows\":\"-6.98%\"}},\"kamino\":{\"hour_before_incident\":{\"ref\":\"f183\",\"shows\":\"-0.11%\"},\"largest_one_hour_move_in_incident\":{\"ref\":\"f184\",\"shows\":\"+1.31% (2026-12-11 03:25 UTC to 2026-12-11 04:25 UTC)\"},\"net_move_over_whole_incident\":{\"ref\":\"f185\",\"shows\":\"-2.47%\"},\"change_24h_at_start\":{\"ref\":\"f186\",\"shows\":\"-4.85%\"}},\"live_market_chart\":{\"latest_price\":{\"ref\":\"f187\",\"shows\":\"$0.01785\"},\"two_day_change\":{\"ref\":\"f188\",\"shows\":\"-4.67%\"},\"latest_24h_volume\":{\"ref\":\"f189\",\"shows\":\"$3,169,082\"}}}",
+      "at": "2026-12-11T10:41:47.228Z"
+    },
+    {
+      "tool": "coin_news",
+      "input": {},
+      "output": "{\"items\":[{\"title\":{\"ref\":\"f190\",\"shows\":\"“How Tokenized STRC Topped NVDA as DeFi's Most Active Stock Token”\"},\"source\":\"Parshwa Turakhiya\",\"published\":null},{\"title\":{\"ref\":\"f191\",\"shows\":\"“Kamino Cofounder Reports $13.3M Commodity Vault Queue”\"},\"source\":\"The Defiant\",\"published\":null},{\"title\":{\"ref\":\"f192\",\"shows\":\"“23,037 Solana (SOL) Sold by SOL Strategies for HoudiniSwap Note Payment”\"},\"source\":\"BSCN\",\"published\":null},{\"title\":{\"ref\":\"f193\",\"shows\":\"“DFlow launches equities API with institutional quotes on Solana”\"},\"source\":\"Nick Sawinyh\",\"published\":null},{\"title\":{\"ref\":\"f194\",\"shows\":\"“DFlow Launches Equities Trading API, Supporting Tokenized Stocks on Solana”\"},\"source\":\"\",\"published\":null},{\"title\":{\"ref\":\"f195\",\"shows\":\"“Plume’s nOPAL tops $12 million in supply on Kamino”\"},\"source\":\"Estefano Gomez\",\"published\":null},{\"title\":{\"ref\":\"f196\",\"shows\":\"“RWA Financing May Offer Larger Revenue Than Tokenization, Says Analyst”\"},\"source\":\"Brenda Mary\",\"published\":null},{\"title\":{\"ref\":\"f197\",\"shows\":\"“Plume vault holders can now borrow USDC against Brazilian credit card receivables on Kamino”\"},\"source\":\"Estefano Gomez\",\"published\":null}]}",
+      "at": "2026-12-11T10:41:52.832Z"
     },
     {
       "tool": "exchange_profile",
       "input": {
         "exchange": "poloniex"
       },
-      "output": "{\"name\":\"Poloniex\",\"centralized\":true,\"trust_score\":{\"ref\":\"f187\",\"shows\":\"6/10\"},\"trust_score_rank\":{\"ref\":\"f188\",\"shows\":\"#83\"},\"trade_volume_24h_btc\":{\"ref\":\"f189\",\"shows\":\"15,232 BTC\"}}",
-      "at": "2026-12-11T07:06:55.051Z"
-    },
-    {
-      "tool": "coin_news",
-      "input": {},
-      "output": "{\"items\":[{\"title\":{\"ref\":\"f190\",\"shows\":\"“How Tokenized STRC Topped NVDA as DeFi's Most Active Stock Token”\"},\"source\":\"Parshwa Turakhiya\",\"published\":null},{\"title\":{\"ref\":\"f191\",\"shows\":\"“Kamino Cofounder Reports $13.3M Commodity Vault Queue”\"},\"source\":\"The Defiant\",\"published\":null},{\"title\":{\"ref\":\"f192\",\"shows\":\"“23,037 Solana (SOL) Sold by SOL Strategies for HoudiniSwap Note Payment”\"},\"source\":\"BSCN\",\"published\":null},{\"title\":{\"ref\":\"f193\",\"shows\":\"“DFlow launches equities API with institutional quotes on Solana”\"},\"source\":\"Nick Sawinyh\",\"published\":null},{\"title\":{\"ref\":\"f194\",\"shows\":\"“DFlow Launches Equities Trading API, Supporting Tokenized Stocks on Solana”\"},\"source\":\"\",\"published\":null},{\"title\":{\"ref\":\"f195\",\"shows\":\"“Plume’s nOPAL tops $12 million in supply on Kamino”\"},\"source\":\"Estefano Gomez\",\"published\":null},{\"title\":{\"ref\":\"f196\",\"shows\":\"“RWA Financing May Offer Larger Revenue Than Tokenization, Says Analyst”\"},\"source\":\"Brenda Mary\",\"published\":null},{\"title\":{\"ref\":\"f197\",\"shows\":\"“Plume vault holders can now borrow USDC against Brazilian credit card receivables on Kamino”\"},\"source\":\"Estefano Gomez\",\"published\":null}]}",
-      "at": "2026-12-11T07:06:55.067Z"
+      "output": "{\"name\":\"Poloniex\",\"centralized\":true,\"trust_score\":{\"ref\":\"f198\",\"shows\":\"6/10\"},\"trust_score_rank\":{\"ref\":\"f199\",\"shows\":\"#83\"},\"trade_volume_24h_btc\":{\"ref\":\"f200\",\"shows\":\"14,725 BTC\"}}",
+      "at": "2026-12-11T10:41:52.904Z"
     },
     {
       "tool": "submit_finding",
       "input": {
         "classification": "needs_human",
         "confidence": "medium",
-        "cause": "Empty Poloniex book, possibly exchange-wide, without a baseline to confirm",
-        "headline": "Poloniex KMNO/USDT stayed below the mandate's thresholds from {{f1}} to {{f2}}, and other Poloniex books were also empty, but this is not corroborated as exchange degradation, so a person must decide.",
-        "notice_markdown": "Poloniex KMNO/USDT was below the mandate's thresholds from {{f1}} to {{f2}} ({{f3}}). This continues a shortfall Kept first saw at {{f14}}. All {{f10}} of {{f9}} samples breached. The median spread was {{f11}} (peak {{f12}}) against a {{f4}} cap, and median thinner-side depth was {{f13}} against the {{f5}} minimum.\n\nWhat we checked:\n- **Market moves:** the largest one-hour moves were SOL {{f173}} and BTC {{f177}}, both under the {{f171}} excuse threshold. Stale samples: {{f137}}.\n- **Other KMNO venues:** only {{f169}} of {{f170}} were failing at {{f168}}. Binance showed a {{f150}} spread and {{f151}} depth.\n- **Other Poloniex tokens:** PYTH showed a {{f143}} spread with {{f144}} depth, and JUP {{f146}} with {{f147}}. But PYTH was just as wide before ({{f141}} its usual) and JUP has no baseline. So the exchange-degradation check is **not corroborated**, and an excuse would not move money.\n- **News:** nothing relevant.\n\nThe evidence still conflicts, so this matches last period's needs_human verdict. **Next step:** a person should ask Poloniex whether its order books are working normally. Note that KMNO still reported {{f44}} 24h volume at {{f40}}. They should also request the market maker's order logs for this venue."
+        "cause": "Chronically empty Poloniex books across tokens; exchange or market maker unclear",
+        "headline": "Poloniex KMNO/USDT stayed below thresholds from {{f1}} to {{f2}} with median depth {{f13}}, but other Poloniex tokens were just as empty, so a person must decide.",
+        "notice_markdown": "**Poloniex KMNO/USDT was below the mandate's thresholds for the whole window**, from {{f1}} to {{f2}} ({{f3}}). The shortfall has run since {{f14}}. All {{f10}} of {{f9}} samples breached: the median spread was {{f11}} against a {{f7}} cap, and median thinner-side depth was {{f13}} against {{f8}}.\n\n- **Market:** the largest 1h moves were SOL {{f176}} and BTC {{f180}}. Both are below the {{f174}} excuse threshold.\n- **Other venues:** at {{f171}}, {{f172}} of {{f173}} KMNO venues were failing. Binance held {{f154}} of depth.\n- **Same exchange:** PYTH on Poloniex was also empty ({{f143}} spread, {{f144}} depth), and JUP was at {{f146}}. But this matches their usual levels: PYTH was at {{f141}} of its usual spread and KMNO at {{f136}}. So the code check does **not** hold.\n- No relevant news was found.\n\n**What changed since last period:** we now have a baseline. It shows no new exchange outage, but Poloniex books look empty across tokens, so the cause could be the exchange as much as the market maker. **Next step:** a person should ask Poloniex whether this pair was quoting and matching normally, and decide whether the venue should stay in the mandate."
       },
       "output": "accepted",
-      "at": "2026-12-11T07:07:07.899Z"
+      "at": "2026-12-11T10:42:06.515Z"
     }
   ],
   "thinking_summaries": [
-    "I'm starting by collecting evidence to work from.\n\n",
-    "I'm checking the Poloniex books for KMNO, PYTH, and JUP against their baselines. KMNO was already wide before the shortfall, and PYTH and JUP show empty or very wide books, so the other tokens on that exchange look thin even before the outage. That means the code check doesn't hold, and I'm weighing the instruction about other tokens on the same exchange having wide or empty books.\n\nI'm noting that the other Poloniex tokens look thin even before the outage, so the code check doesn't hold. That points to needs_human, the same as before, since the exchange may be the cause as much as the market maker. The 24h volume of about $370k on KMNO looks odd next to an empty book, so I'll check the exchange profile and news.\n\n",
-    "I'm drafting a notice of about 80 to 180 words that cites every figure, flagged as needing human review at medium confidence. The draft reports that the Poloniex KMNO/USDT order book sat below the mandate's thresholds across a stretch of time, a shortfall first observed earlier, and that every sample breached, with the median and maximum spreads set against the required limit.\n\nI'm checking the remaining parts of the notice: the depth comparison against the cap, the market-move and stale-sample checks, the other KMNO venues, and the Poloniex token comparison, where PYTH was already wide before and JUP has no baseline, so the exchange-degradation check stays uncorroborated. I'm also weighing whether the 24h volume figure for KMNO is worth keeping, since the book looked empty while volume was reported, and trimming the draft toward the 180-word ceiling.\n\n"
+    "I'm going to kick things off by collecting the evidence I need, running the lookups together rather than one at a time.\n\n",
+    "The code check doesn't hold: PYTH and JUP on Poloniex also show wide or empty books, but PYTH was the same as usual and JUP has no baseline to compare against, and W has only one sample. So the other Poloniex tokens look like they were already that way before the incident, which means no change to account for.\n\nSince the rule says tokens that were already like this before the incident leave it unclear whether the market maker caused it, I'll mark this as needs_human. There's now a baseline showing PYTH and KMNO books are chronically thin, not degraded during the incident. Next I'll look at the exchange profile and recent news.\n\n",
+    "Nothing in the news looks relevant. I'm leaning toward needs_human with medium confidence. Now there's a baseline showing no new exchange degradation in the window, with books just chronically empty, which points toward a breach or a dead venue, though the other Poloniex tokens being empty too keeps the exchange as a possible cause.\n\nI'm drafting the notice now, with the Poloniex KMNO/USDT shortfall set out across the whole window, and I'm checking the market, other-venue, and same-exchange comparisons against their thresholds. The same-exchange points look like they stay within usual levels, so the code check doesn't hold, and the explanation for needs_human is still being written.\n\nI'm trimming the notice draft now, since the word count is around 190 and needs to come down. The plan is to cut a few lines from the bullets and the closing section, keeping the Poloniex shortfall and the needs_human reasoning intact.\n\n"
   ],
   "usage": {
-    "input_tokens": 10,
-    "output_tokens": 2124,
-    "cache_read_input_tokens": 24785,
-    "cache_creation_input_tokens": 12596,
-    "requests": 4
+    "input_tokens": 8,
+    "output_tokens": 2154,
+    "cache_read_input_tokens": 13787,
+    "cache_creation_input_tokens": 11412,
+    "requests": 3
   }
 }
