@@ -26,11 +26,14 @@ export function verdictOverrides(m: Mandate, items: VerdictInput[], corroborate?
       continue;
     }
     const c = inv.finding.classification;
+    // Snapshot the investigation under its own hash, so a later re-investigation (which rewrites the
+    // incident's file) can never change what this report points at. Stale verdicts are cited too.
+    const { file: snap, sha256 } = snapshotInvestigation(m, incident, file);
     // A verdict covers the incident as it was when investigated. If the breach ran on, the newer part is
     // unreviewed. An investigation reaching past this window (made while a later slot was in progress) covers it.
     if (!covers(inv.incident, incident)) {
       unresolved.push({ venue: incident.venue, start: incident.start, reason: `the incident ran on to ${incident.end} after it was investigated (to ${inv.incident.end})` });
-      applied.push({ venue: incident.venue, start: inv.incident.start, end: inv.incident.end, classification: c, applied: false, file, note: "stale: incident grew" });
+      applied.push({ venue: incident.venue, start: inv.incident.start, end: inv.incident.end, classification: c, applied: false, file: snap, ...(sha256 ? { sha256 } : {}), note: "stale: incident grew" });
       continue;
     }
     if (c === "needs_human") unresolved.push({ venue: incident.venue, start: incident.start, reason: "investigator asked for a human decision" });
@@ -51,24 +54,23 @@ export function verdictOverrides(m: Mandate, items: VerdictInput[], corroborate?
       for (const s of outageSlots(inv.incident, m.sample_interval_min)) set.add(s);
       excused.set(incident.venue, set);
     }
-    // Snapshot the investigation under its own hash, so a later re-investigation (which rewrites the
-    // incident's file) can never change what an earlier report points at.
-    const p = investigationPath(m, incident);
-    let sha256: string | undefined;
-    let snap = file;
-    if (existsSync(p)) {
-      const body = readFileSync(p);
-      sha256 = createHash("sha256").update(body).digest("hex");
-      const abs = join(DATA_DIR, "investigations", m.id, "by-hash", `${sha256}.json`);
-      if (!existsSync(abs) && process.env.KEPT_REPLAY !== "1") {
-        mkdirSync(dirname(abs), { recursive: true });
-        copyFileSync(p, abs);
-      }
-      snap = relative(DATA_DIR, abs);
-    }
     applied.push({ venue: incident.venue, start: inv.incident.start, end: inv.incident.end, classification: c, applied: apply, file: snap, ...(sha256 ? { sha256 } : {}), ...(note ? { note } : {}), ...(corroboration ? { corroboration } : {}) });
   }
   return { excused, unresolved, applied };
+}
+
+/** Copy an incident's investigation file to by-hash/<sha256>.json and cite that immutable copy. */
+function snapshotInvestigation(m: Mandate, incident: Outage, file: string): { file: string; sha256?: string } {
+  const p = investigationPath(m, incident);
+  if (!existsSync(p)) return { file };
+  const body = readFileSync(p);
+  const sha256 = createHash("sha256").update(body).digest("hex");
+  const abs = join(DATA_DIR, "investigations", m.id, "by-hash", `${sha256}.json`);
+  if (!existsSync(abs) && process.env.KEPT_REPLAY !== "1") {
+    mkdirSync(dirname(abs), { recursive: true });
+    copyFileSync(p, abs);
+  }
+  return { file: relative(DATA_DIR, abs), sha256 };
 }
 
 /** Share of the retainer by which verdicts moved the payout. */
