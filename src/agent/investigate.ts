@@ -4,7 +4,7 @@
  * notice whose every figure is a reference to stored CoinGecko evidence.
  */
 import Anthropic from "@anthropic-ai/sdk";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import "../env.ts";
 import { DATA_DIR } from "../env.ts";
@@ -19,11 +19,14 @@ const SYSTEM = `You are Kept's incident investigator. Kept monitors a Solana tok
 Classify the incident as exactly one of:
 - excused: the cause is outside the market maker's control under the mandate, mainly that the exchange itself was degraded (many unrelated tokens on that exchange were missing, stale or much wider than their usual at the same time). The scorer has already removed slots where SOL or BTC moved past the mandate's threshold and slots with no fresh CoinGecko data where the mandate excuses that, so the slots in this incident are outside those. An 'excused' verdict moves money only if exchange_across_tokens' code_check holds; when it does not, say so and prefer needs_human over excused.
 - mm_breach: the shortfall is specific to this venue and token, the exchange was otherwise working, and no excuse in the mandate applies.
-- needs_human: the evidence conflicts or is missing, so a person must decide.
+- needs_human: the evidence conflicts or is missing, so a person must decide. In particular: if other tokens on the same exchange also had wide or empty books during the incident but code_check does not hold (they were like that before too, or there is no baseline to compare), the cause could be the exchange as much as the market maker, so classify needs_human and say what a person should check.
 
 How to work:
 - Start with the venue's own history, then check the same exchange across other tokens, the token across its other venues, and market context. Check news and the exchange profile when they could change the answer. Use dex_pools for DEX venues.
 - Be fair to both sides. A thin book on one small exchange while the same token is deep elsewhere is still a breach of that venue's obligation unless an excuse applies.
+- Every figure in the notice must describe the incident window itself. Use venue_history's *_in_incident fields; series points marked in_incident: false are context from before or after, so if you cite one, say when it was.
+- Compare SOL and BTC with the mandate's one-hour threshold using largest_one_hour_move_in_incident, not the net move over a long incident.
+- If the prompt gives a verdict on the same breach in the previous period, stay consistent with it unless the evidence has changed, and say what changed if you differ.
 - Then call submit_finding once.
 
 Rules for the notice (strict, enforced by code):
@@ -54,12 +57,26 @@ export interface Investigation {
   facts: Fact[];
   trace: TraceStep[];
   thinking_summaries: string[];
-  usage: { input_tokens: number; output_tokens: number; cache_read_input_tokens: number; requests: number };
+  usage: { input_tokens: number; output_tokens: number; cache_read_input_tokens: number; cache_creation_input_tokens?: number; requests: number };
   error?: string;
 }
 
 export const investigationPath = (m: Mandate, inc: Outage) =>
   join(DATA_DIR, "investigations", m.id, `${inc.venue.replace(/[^A-Za-z0-9]+/g, "_")}_${inc.start.replace(/[:.]/g, "")}.json`);
+
+/** The verdict on the same venue's breach in the previous period, when this incident continues it. */
+export function priorVerdict(m: Mandate, inc: Outage): Investigation | null {
+  const dir = join(DATA_DIR, "investigations", m.id);
+  if (!existsSync(dir)) return null;
+  for (const f of readdirSync(dir)) {
+    if (!f.endsWith(".json")) continue;
+    try {
+      const x = JSON.parse(readFileSync(join(dir, f), "utf8")) as Investigation;
+      if (x.incident?.venue === inc.venue && x.incident.end === inc.start && x.finding) return x;
+    } catch {}
+  }
+  return null;
+}
 
 export function loadInvestigation(m: Mandate, inc: Outage): Investigation | null {
   const p = investigationPath(m, inc);
@@ -93,6 +110,11 @@ export async function investigate(m: Mandate, inc: Outage, client = new Anthropi
   const fDepth = facts.add("mandate min ±2% depth each side", ob.min_depth_2pct_usd, fmt.usd(ob.min_depth_2pct_usd), { kind: "computed", note: `mandate ${m.id}` });
   const fOutage = facts.add("mandate longest allowed outage", m.max_outage_min, fmt.minutes(m.max_outage_min), { kind: "computed", note: `mandate ${m.id}` });
 
+  // An incident that starts at a period boundary may be the continuation of a breach in the previous period.
+  const prev = priorVerdict(m, inc);
+  const prevLine = prev
+    ? `- this continues a breach on the same venue in the previous settlement period (${prev.incident.start} to ${prev.incident.end}), which was classified ${prev.finding!.classification} (${prev.finding!.confidence} confidence): "${prev.finding!.cause}".`
+    : "";
   const prompt = `Incident to investigate (mandate "${m.name}"${m.illustrative ? ", illustrative terms applied to real CoinGecko data" : ""}):
 - token: ${m.symbol} (CoinGecko id ${m.coin_id}, Solana mint ${m.mint})
 - venue: ${inc.venue}
@@ -100,9 +122,10 @@ export async function investigate(m: Mandate, inc: Outage, client = new Anthropi
 - obligation on this venue: spread at most {{${fSpread}}}, at least {{${fDepth}}} within ±2% on each side
 - mandate's longest allowed single outage: {{${fOutage}}}
 - mandate excuses: ${m.excuses.market_move_pct_1h !== undefined ? "SOL or BTC moving at least the threshold in market_context within an hour" : "no market-move excuse"}; stale CoinGecko data is ${m.excuses.stale_is_excused ? "excused" : "treated as missing evidence"}.
+${prevLine}
 Fact ids in braces above can be cited directly. Investigate, then call submit_finding.`;
 
-  const usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, requests: 0 };
+  const usage = { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, requests: 0 };
   const thinking: string[] = [];
   let error: string | undefined;
   try {
@@ -126,6 +149,7 @@ Fact ids in braces above can be cited directly. Investigate, then call submit_fi
       usage.input_tokens += msg.usage.input_tokens;
       usage.output_tokens += msg.usage.output_tokens;
       usage.cache_read_input_tokens += msg.usage.cache_read_input_tokens ?? 0;
+      usage.cache_creation_input_tokens += msg.usage.cache_creation_input_tokens ?? 0;
       for (const b of msg.content) if (b.type === "thinking" && b.thinking) thinking.push(b.thinking);
       if (msg.stop_reason === "refusal") error = `model declined (${msg.stop_details?.category ?? "no category"})`;
     }
