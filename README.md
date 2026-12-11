@@ -62,6 +62,26 @@ The first sample Kept stored shows why this matters. On 10 Dec 2026 at 19:20 UTC
 - Thin evidence (below 90% coverage) pays the lower of the default and the measured amount, and blocks settlement until a human passes `--accept-thin-evidence`. Kept never infers missing data.
 - When a guardrail blocks a closed period, the agent's notice says why and gives the command a human runs after reviewing it: `DRY_RUN=0 npm run settle -- <mandate> --period YYYY-MM-DD <flags>`. `verify` applies the same guardrails to the report, so a report that trips one without the override recorded in it is not payable.
 
+## What it looks like
+
+These are screenshots of the dashboard on live data, taken on 11 Dec 2026 at 06:00 UTC.
+
+**The overview and the agent's own notices.** The closed 10 Dec period is blocked for a human, and the agent says why.
+
+![Overview and agent activity](docs/img/overview.png)
+
+**Uptime by venue.** Each column is a five-minute sample. Two venues stayed below the illustrative thresholds all period.
+
+![Uptime by venue](docs/img/uptime.png)
+
+**A live Claude investigation.** Every figure is a stored fact; hover one to see the CoinGecko response it came from.
+
+![Claude's investigation of the MEXC breach](docs/img/incident.png)
+
+**Settlement.** The payable amount comes from the mandate's curve. The guardrails say what would block payment. The devnet multisig lets the agent only initiate a payment; two humans must approve it.
+
+![Settlement and the devnet multisig](docs/img/settlement.png)
+
 ## How the CoinGecko API is used
 
 | Endpoint | Used for |
