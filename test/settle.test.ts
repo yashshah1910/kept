@@ -4,7 +4,7 @@ import { reclassShift, verdictOverrides } from "../src/settle/plan.ts";
 import { exchangeWideShare } from "../src/settle/corroborate.ts";
 import * as report from "../src/report.ts";
 import { outageSlots, scorePeriod } from "../src/sla/score.ts";
-import { paymentInstructions, MEMO_PROGRAM_ID } from "../src/settle/squads.ts";
+import { paymentInstructions, proposalTransaction, MEMO_PROGRAM_ID } from "../src/settle/squads.ts";
 import type { Mandate, Outage, Sample } from "../src/sla/types.ts";
 import type { Investigation } from "../src/agent/investigate.ts";
 import { Keypair } from "@solana/web3.js";
@@ -78,6 +78,19 @@ test("payment instructions: transferChecked from the vault then a memo, with exa
   assert.equal(xfer.data[9], 6, "decimals");
   assert.ok(memo.programId.equals(MEMO_PROGRAM_ID));
   assert.equal(memo.data.toString(), "kept:v1 test");
+});
+
+test("the vault transaction and its proposal go in one transaction that fits Solana's size limit", () => {
+  const pk = () => Keypair.generate().publicKey.toBase58();
+  const s = { cluster: "devnet" as const, programId: pk(), multisig: pk(), vault: pk(), vaultIndex: 0, threshold: 2, members: [], usdcMint: pk(), usdcLabel: "", vaultAta: pk(), payee: pk(), payeeAta: pk(), createdAt: "" };
+  const agent = Keypair.generate();
+  // The real memo: period id, amount and the report hash.
+  const memo = `kept:v1 kmno-illustrative:2026-12-12T00:00:00.000Z/2026-12-13T00:00:00.000Z pay=1000.000000 sha256=${"ab".repeat(32)}`;
+  const tx = proposalTransaction(s, agent.publicKey, 12n, Keypair.generate().publicKey.toBase58(), 1_000_000_000n, memo);
+  assert.equal(tx.instructions.length, 2, "vaultTransactionCreate and proposalCreate together");
+  tx.sign(agent);
+  const size = tx.serialize().length;
+  assert.ok(size <= 1232, `serialized ${size} bytes`);
 });
 
 test("a verdict on an incident that has since grown is stale: unresolved and not applied", () => {

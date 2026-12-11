@@ -255,7 +255,23 @@ export function paymentInstructions(s: SquadsState, amountMicro: bigint, memo: s
 
 export interface Proposed { transactionIndex: string; createSig: string; proposalSig: string; proposal: string; transaction: string }
 
-/** Agent-signed: create the vault transaction and its proposal. Needs only Initiate permission. */
+/**
+ * Pure: one transaction that creates the vault transaction and its proposal together. Sent as one, the
+ * two land or fail together, so a crash or a rate limit between them cannot leave a vault transaction
+ * with no proposal (which no human could approve, and which would block the period).
+ */
+export function proposalTransaction(s: SquadsState, agent: PublicKey, transactionIndex: bigint, blockhash: string, amountMicro: bigint, memo: string): Transaction {
+  const multisigPda = new PublicKey(s.multisig);
+  const message = new TransactionMessage({ payerKey: new PublicKey(s.vault), recentBlockhash: blockhash, instructions: paymentInstructions(s, amountMicro, memo) });
+  const tx = new Transaction({ feePayer: agent, recentBlockhash: blockhash });
+  tx.add(
+    multisig.instructions.vaultTransactionCreate({ multisigPda, transactionIndex, creator: agent, vaultIndex: s.vaultIndex, ephemeralSigners: 0, transactionMessage: message, memo: memo.slice(0, 120) }),
+    multisig.instructions.proposalCreate({ multisigPda, creator: agent, transactionIndex }),
+  );
+  return tx;
+}
+
+/** Agent-signed: create the vault transaction and its proposal, in one transaction. Needs only Initiate permission. */
 export async function proposePayment(s: SquadsState, amountMicro: bigint, memo: string): Promise<Proposed> {
   const conn = await connection();
   const agent = keyFor("agent");
@@ -263,17 +279,26 @@ export async function proposePayment(s: SquadsState, amountMicro: bigint, memo: 
   const ms = await multisig.accounts.Multisig.fromAccountAddress(conn, multisigPda);
   const transactionIndex = BigInt(ms.transactionIndex.toString()) + 1n;
   const { blockhash } = await conn.getLatestBlockhash();
-  const message = new TransactionMessage({ payerKey: new PublicKey(s.vault), recentBlockhash: blockhash, instructions: paymentInstructions(s, amountMicro, memo) });
-  const createSig = await multisig.rpc.vaultTransactionCreate({
-    connection: conn, feePayer: agent, multisigPda, transactionIndex, creator: agent.publicKey, vaultIndex: s.vaultIndex, ephemeralSigners: 0,
-    transactionMessage: message, memo: memo.slice(0, 120),
-  });
-  await conn.confirmTransaction(createSig, "confirmed");
-  const proposalSig = await multisig.rpc.proposalCreate({ connection: conn, feePayer: agent, creator: agent, multisigPda, transactionIndex });
-  await conn.confirmTransaction(proposalSig, "confirmed");
+  const tx = proposalTransaction(s, agent.publicKey, transactionIndex, blockhash, amountMicro, memo);
+  const sig = await sendAndConfirmTransaction(conn, tx, [agent], { commitment: "confirmed" });
   const [proposal] = multisig.getProposalPda({ multisigPda, transactionIndex });
   const [transaction] = multisig.getTransactionPda({ multisigPda, index: transactionIndex });
-  return { transactionIndex: transactionIndex.toString(), createSig, proposalSig, proposal: proposal.toBase58(), transaction: transaction.toBase58() };
+  return { transactionIndex: transactionIndex.toString(), createSig: sig, proposalSig: sig, proposal: proposal.toBase58(), transaction: transaction.toBase58() };
+}
+
+/**
+ * For a vault transaction found on chain by its memo (a run that stopped before recording it): make sure
+ * it has a proposal, creating one if a proposal made before proposals were atomic never landed.
+ */
+export async function ensureProposal(s: SquadsState, transactionIndex: bigint): Promise<{ proposal: string; created?: string }> {
+  const conn = await connection();
+  const multisigPda = new PublicKey(s.multisig);
+  const [proposal] = multisig.getProposalPda({ multisigPda, transactionIndex });
+  if (await conn.getAccountInfo(proposal)) return { proposal: proposal.toBase58() };
+  const agent = keyFor("agent");
+  const created = await multisig.rpc.proposalCreate({ connection: conn, feePayer: agent, creator: agent, multisigPda, transactionIndex });
+  await conn.confirmTransaction(created, "confirmed");
+  return { proposal: proposal.toBase58(), created };
 }
 
 export type Signer = "a" | "b" | "agent";
