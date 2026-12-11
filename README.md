@@ -165,15 +165,15 @@ npm run investigate -- kmno-illustrative --period 2026-12-10   # a closed period
 
 Incidents are cut at period boundaries, as the agent and settlement see them, so each verdict settles its own period. Results are saved under `data/investigations/`, with the trace, facts and rendered notice.
 
-**First live run, 11 Dec 2026.** These are Claude (`claude-opus-5-5`) verdicts on real collected data, measured against the illustrative mandate's thresholds. The thresholds are illustrative terms, not a real market maker's contract.
+**Live runs, 11 Dec 2026.** These are Claude (`claude-opus-5-5`) verdicts on real collected data, measured against the illustrative mandate's thresholds. The thresholds are illustrative terms, not a real market maker's contract.
 
 | Incident | Verdict | Why |
 |---|---|---|
-| MEXC KMNO/USDT, 11 Dec 00:00–05:55 | `mm_breach` (high) | Median depth on the thinner side was about $1,300 against a $10,000 minimum. Other tokens on MEXC had deep books, 7 of 9 KMNO venues were within limits, and SOL and BTC each moved less than 1%. |
-| Poloniex KMNO/USDT, 11 Dec 00:00–05:55 | `mm_breach` (high) | Almost no depth within ±2%, and spreads far over the 1% limit, while the exchange and the other venues worked normally. |
-| Poloniex KMNO/USDT, 10 Dec 19:20–24:00 | `needs_human` (medium) | Kept had just started collecting, so there was no earlier baseline. The other Poloniex token it sampled looked similar. Claude would not call it either way, and settlement for that day waits for a human. |
+| MEXC KMNO/USDT, 10 Dec 19:20–24:00 | `mm_breach` (medium) | Depth far under the $10,000 minimum while MEXC's other markets and the other KMNO venues were healthy. |
+| MEXC KMNO/USDT, 11 Dec 00:00–06:10 | `mm_breach` (high) | 76 of 76 samples breached, with median thinner-side depth of $1,261. Claude noted the shortfall continued from the previous period and kept the same verdict. None of the 10 other MEXC tokens was degraded. The largest one-hour SOL and BTC moves were under 2%, against a 5% excuse. |
+| Poloniex KMNO/USDT, both periods | `needs_human` (medium) | The book was empty, but the other Poloniex tokens Kept samples were empty too. With no earlier baseline, the code check can't tell an exchange fault from a market-maker one, so Claude hands it to a person, and settlement waits. |
 
-Each investigation took 15 to 23 seconds, with 3 or 4 model requests calling 4 to 6 data tools before it submitted a finding. None excused a breach, so none moved pay. In every case the code check also found no exchange-wide outage.
+Each investigation took 15 to 26 seconds, with 3 or 4 model requests calling 4 to 6 data tools before it submitted a finding. An earlier run had called Poloniex on 11 Dec a breach. A reviewer caught the inconsistency and the window-scoping errors behind it. The prompt now carries the previous period's verdict and sends ambiguous exchange-wide cases to a human, and the tools report figures for the incident window only.
 
 ### 4. Settle on devnet
 
