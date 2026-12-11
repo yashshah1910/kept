@@ -64,7 +64,7 @@ The first sample Kept stored shows why this matters. On 10 Dec 2026 at 19:20 UTC
 
 ## What it looks like
 
-These are screenshots of the dashboard on live data, taken on 11 Dec 2026 at 06:00 UTC.
+These are screenshots of the dashboard on live data, taken on 11 Dec 2026 at 06:45 UTC.
 
 **The overview and the agent's own notices.** The closed 10 Dec period is blocked for a human, and the agent says why.
 
