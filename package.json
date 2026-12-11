@@ -13,6 +13,7 @@
     "collect:loop": "node --no-warnings=ExperimentalWarning --import tsx src/collector/run.ts --loop",
     "score": "node --no-warnings=ExperimentalWarning --import tsx src/cli/score.ts",
     "investigate": "node --no-warnings=ExperimentalWarning --import tsx src/cli/investigate.ts",
+    "brief": "node --no-warnings=ExperimentalWarning --import tsx src/cli/brief.ts",
     "settle": "node --no-warnings=ExperimentalWarning --import tsx src/cli/settle.ts",
     "squads": "node --no-warnings=ExperimentalWarning --import tsx src/cli/squads.ts",
     "agent": "node --no-warnings=ExperimentalWarning --import tsx src/agent/loop.ts",

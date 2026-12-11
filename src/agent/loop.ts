@@ -22,6 +22,7 @@ import { buildReport, closedPeriods, currentPeriod } from "../report.ts";
 import { fromMicro } from "../sla/score.ts";
 import type { Mandate, Outage } from "../sla/types.ts";
 import { investigate, loadInvestigation, type Investigation } from "./investigate.ts";
+import { briefMarkdown, draftBrief } from "./brief.ts";
 import { covers, planSettlement, readLedger } from "../settle/plan.ts";
 import { settle } from "../settle/propose.ts";
 import { channels, notify, type Notice } from "./notify.ts";
@@ -38,7 +39,7 @@ const OFFSET_MS = 90_000;
 const BUDGET_PER_HOUR = Number(process.env.KEPT_MAX_INVESTIGATIONS_PER_HOUR ?? 4);
 const REGROW_MIN = 60;
 
-interface State { sent: Record<string, string>; investigations: string[]; authBackoffUntil?: string; anchoredRun?: number; anchoredAt?: string; anchorFailLogAt?: string; retries?: Record<string, { attempt: number; channels: string[] }> }
+interface State { sent: Record<string, string>; investigations: string[]; authBackoffUntil?: string; anchoredRun?: number; anchoredAt?: string; anchorFailLogAt?: string; retries?: Record<string, { attempt: number; channels: string[] }>; briefTries?: Record<string, { n: number; at: string }> }
 
 const MAX_DELIVERY_ATTEMPTS = 6;
 
@@ -76,6 +77,36 @@ export function needsInvestigation(inc: Outage, prev: Investigation | null, peri
 }
 
 const isAuthError = (e?: string) => !!e && /authentication|api[_ ]?key|401|unauthori[sz]ed|credential/i.test(e);
+
+/**
+ * A held period gets a decision brief: Claude drafts, per guardrail, whether a person should override it or keep
+ * holding, and why, from the report and the investigations. Once per set of blocking reasons; a failed draft is
+ * retried hourly, three times at most. The person still decides.
+ */
+async function briefTick(state: State, m: Mandate, plan: ReturnType<typeof planSettlement>, said: string) {
+  const key = `brief:${plan.periodId}:${said}`;
+  if (state.sent[key] || !plan.guardrails.length) return;
+  if (state.authBackoffUntil && Date.now() < Date.parse(state.authBackoffUntil)) return;
+  state.briefTries ??= {};
+  const t = state.briefTries[key];
+  if (t && (t.n >= 3 || Date.now() - Date.parse(t.at) < 3600_000)) return;
+  log(`drafting the decision brief for held period ${plan.periodId}`);
+  const b = await draftBrief(m, plan.final, plan.guardrails);
+  if (b.error) {
+    state.briefTries[key] = { n: (t?.n ?? 0) + 1, at: new Date().toISOString() };
+    log(`decision brief for ${plan.periodId} failed (attempt ${state.briefTries[key].n} of 3): ${b.error.slice(0, 200)}`);
+    return;
+  }
+  await send(state, key, {
+    level: "warn",
+    title: `${label(m)}: decision brief for the held period ${plan.final.period.start.slice(0, 10)}`,
+    body: `${briefMarkdown(b)}
+
+Drafted by Claude from the report and the investigations; a person decides.${plan.overrideCommand ? `
+To clear every guardrail after review:
+${plan.overrideCommand}` : ""}`,
+  });
+}
 
 /** Send a notice once. A chat delivery failure is retried on later ticks (the log file gets it only once). */
 async function send(state: State, key: string, n: Notice) {
@@ -215,6 +246,7 @@ async function tick() {
           title: `${label(m)}: period ${plan.final.period.start.slice(0, 16)} → ${plan.final.period.end.slice(0, 16)} UTC closed: ${o.kind === "blocked" ? `blocked, needs a human (${pay} of ${m.payout.retainer_usdc} USDC would be payable)` : `${pay} of ${m.payout.retainer_usdc} USDC payable`}`,
           body: `${plan.final.score.payout.lines.join("\n")}\n\n${o.kind === "blocked" ? `Not proposed:\n- ${o.reasons.join("\n- ")}${plan.overrideCommand ? `\n\nAfter reviewing, a human can settle it with:\n${plan.overrideCommand}` : ""}` : o.detail}${o.kind === "proposed" ? `\n${o.links.join("\n")}` : ""}\n\nReport sha256 ${plan.final.sha256}`,
         });
+        if (o.kind === "blocked") await briefTick(state, mp, plan, said);
         if (!state.sent[`settle-log:${plan.periodId}:${o.kind}`]) {
           log(`settle ${plan.periodId}: ${o.kind}`);
           state.sent[`settle-log:${plan.periodId}:${o.kind}`] = new Date().toISOString();

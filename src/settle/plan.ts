@@ -121,6 +121,8 @@ export interface Plan {
   shift: number;
   unresolved: Array<{ venue: string; start: string; reason: string }>;
   blocked: string[];
+  /** The guardrails tripped with no override, each with the flag a human would pass. */
+  guardrails: Array<{ flag: string; reason: string }>;
   /** A human's settle command overriding every guardrail tripped, if any. */
   overrideCommand?: string;
 }
@@ -148,7 +150,7 @@ export function planSettlement(m: Mandate, start: number, end: number, opts: { a
   const periodId = `${m.id}:${final.period.start}/${final.period.end}`;
   const amountMicro = final.score.payout.payable_micro;
   const memo = `kept:v1 ${periodId} pay=${fromMicro(amountMicro).toFixed(6)} sha256=${final.sha256}`;
-  return { periodId, base, final, reportPath, amountMicro, memo, shift, unresolved, blocked, overrideCommand };
+  return { periodId, base, final, reportPath, amountMicro, memo, shift, unresolved, blocked, guardrails: missing, overrideCommand };
 }
 
 // ---- ledger: one proposal per period ----------------------------------------

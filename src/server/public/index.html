@@ -342,6 +342,18 @@ function renderInventory(d) {
   g.stroke();
 }
 
+/** Claude's decision brief for a held period: a recommendation per guardrail; a person decides. */
+function renderBrief(b) {
+  const inline = (t) => mdToHtml(t, b.facts).replace(/^<p>/, "").replace(/<\/p>$/, "");
+  const a = b.amendment;
+  return `<div class="dim" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin-top:12px">Claude's decision brief</div>
+    ${mdToHtml(b.draft.summary, b.facts)}
+    <ul class="lines">${b.draft.decisions.map((x) => `<li><code>${esc(x.flag)}</code>: <strong>${x.recommend === "override" ? "override" : "keep holding"}</strong>. ${inline(x.reason)}</li>`).join("")}</ul>
+    ${a ? `<p><strong>Proposed change of terms from ${esc(a.effective_from)}:</strong> ${esc(a.before)} → ${esc(a.after)}. ${inline(a.rationale)}${a.already_in_force ? " <span class=\"dim\">(already in force)</span>" : ""}</p>` : ""}
+    ${b.draft.note_to_market_maker ? `<p class="dim" style="margin-bottom:2px">Draft note to the market maker</p>${mdToHtml(b.draft.note_to_market_maker, b.facts)}` : ""}
+    <p class="dim" style="font-size:12px">Drafted by ${esc(b.model)} at ${esc(b.at.slice(0, 16).replace("T", " "))} UTC from the report and the investigations${b.same_report ? "" : ", on an earlier version of this period's report"}. A person decides.</p>`;
+}
+
 function renderSettle(d) {
   const f = d.final, b = d.base, s = d.squads, led = Object.values(d.ledger || {});
   const last = led[led.length - 1];
@@ -353,6 +365,7 @@ function renderSettle(d) {
       <div class="dim" style="font-size:13px">Withheld $${f.payout.withheld.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${delta ? ` · verdicts moved pay by $${delta.toFixed(2)}` : ""}</div>
       <ul class="lines">${f.payout.lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
       ${d.guardrails?.length ? `<div class="dim" style="font-size:12px;text-transform:uppercase;letter-spacing:.06em;margin-top:10px">${d.view === "closed" ? "Blocked: needs a human" : "Would block settlement now"}</div><ul class="lines">${d.guardrails.map((g) => `<li>${esc(g.reason)}</li>`).join("")}</ul>` : `<p class="dim">No guardrail blocks settling this period.</p>`}
+      ${d.brief ? renderBrief(d.brief) : ""}
     </div>
     <div class="card">
       ${s ? `<div class="kv"><div>Multisig</div><div><a class="mono" href="https://explorer.solana.com/address/${s.multisig}?cluster=devnet" target="_blank" rel="noopener">${s.multisig.slice(0, 6)}…${s.multisig.slice(-6)}</a> · devnet · ${s.threshold} of ${s.members.filter((x) => x.permissions.includes("Vote")).length} humans</div>

@@ -18,6 +18,7 @@ import { fromMicro, isWashLike } from "../sla/score.ts";
 import { reclassShift, requiredApprovals, verdictOverrides } from "../settle/plan.ts";
 import { corroborator } from "../settle/corroborate.ts";
 import { explainError, investigationPath, type Investigation } from "../agent/investigate.ts";
+import { readBrief } from "../agent/brief.ts";
 import { loadState } from "../settle/squads.ts";
 import type { Mandate } from "../sla/types.ts";
 
@@ -147,6 +148,18 @@ function overview(id: string, asked: "current" | "closed" | "auto" = "auto") {
     ledger: existsSync(ledgerP) ? JSON.parse(readFileSync(ledgerP, "utf8")) : {},
     squads: loadState(),
     guardrails,
+    // Claude's decision brief for a held closed period (drafted by the agent or `npm run brief`).
+    brief: (() => {
+      if (!(view === "closed" && lastClosed) || !guardrails.length) return null;
+      const b = readBrief(m, new Date(start).toISOString());
+      if (!b?.draft) return null;
+      // Is it about the period's latest settlement report (a new investigation makes a new one)?
+      const stamp = (t: number) => new Date(t).toISOString().replace(/[:.]/g, "");
+      const dir = join(DATA_DIR, "reports", m.id);
+      const latest = (existsSync(dir) ? readdirSync(dir) : []).filter((f) => f.startsWith(`${stamp(start)}_${stamp(end)}_`))
+        .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")) as Report).sort((x, y) => Date.parse(y.generated_at) - Date.parse(x.generated_at))[0];
+      return { draft: b.draft, facts: b.facts, amendment: b.amendment, model: b.model, at: b.finished_at, same_report: !latest || latest.sha256 === b.report_sha256 };
+    })(),
     view: view === "closed" && lastClosed ? "closed" : "current",
     closed_available: !!lastClosed,
     period: { start: new Date(start).toISOString(), end: new Date(end).toISOString(), period_start: new Date(cur.periodStart).toISOString(), period_end: new Date(cur.periodEnd).toISOString(), hours: m.settlement_period_hours ?? 24 },
