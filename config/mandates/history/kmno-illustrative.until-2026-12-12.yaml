@@ -1,0 +1,65 @@
+# ILLUSTRATIVE MANDATE. These are example market-making terms applied to real
+# CoinGecko venue data for KMNO. They are not a real contract, and Kept does
+# not say who, if anyone, makes markets in this token.
+id: kmno-illustrative
+name: KMNO market-making mandate (illustrative)
+illustrative: true
+coin_id: kamino
+symbol: KMNO
+mint: KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS
+
+sample_interval_min: 5
+settlement_period_hours: 24   # settle once per UTC day
+uptime_target: 0.95
+max_outage_min: 120          # longest single outage on any venue
+freshness_max_min: 30        # CoinGecko data older than this is not evidence
+incident_min_minutes: 30     # breaches this long go to the investigator
+
+excuses:
+  market_move_pct_1h: 5      # SOL or BTC moved >= 5% in the hour: excused
+  stale_is_excused: false    # stale venue data is missing evidence, not a breach
+
+# Tier 1: 0.50% max spread, $50k each side within ±2%.
+# Tier 2: 1.00% max spread, $10k each side within ±2%.
+venues:
+  - { venue: "binance:KMNO/USDT",   max_spread_bps: 50,  min_depth_2pct_usd: 50000, weight: 3 }
+  - { venue: "okex:KMNO/USDT",      max_spread_bps: 50,  min_depth_2pct_usd: 50000, weight: 2 }
+  - { venue: "bybit_spot:KMNO/USDT",max_spread_bps: 50,  min_depth_2pct_usd: 50000, weight: 2 }
+  - { venue: "gate:KMNO/USDT",      max_spread_bps: 50,  min_depth_2pct_usd: 50000, weight: 1 }
+  - { venue: "kucoin:KMNO/USDT",    max_spread_bps: 50,  min_depth_2pct_usd: 50000, weight: 1 }
+  - { venue: "whitebit:KMNO/USDT",  max_spread_bps: 100, min_depth_2pct_usd: 10000, weight: 1 }
+  - { venue: "mxc:KMNO/USDT",       max_spread_bps: 100, min_depth_2pct_usd: 10000, weight: 1 }
+  - { venue: "poloniex:KMNO/USDT",  max_spread_bps: 100, min_depth_2pct_usd: 10000, weight: 1 }
+  - { venue: "orca:KMNO/USDC",      max_spread_bps: 100, min_depth_2pct_usd: 10000, weight: 2, pool: 3ndjN1nJVUKGrJBc1hhVpER6kWTZKHdyDrPyCJyX3CXK }
+
+wash_ratio: 100              # 24h volume / thinner ±2% side above this is flagged
+
+payout:
+  retainer_usdc: 1000        # per period, devnet test USDC
+  full_at: 0.95
+  zero_at: 0.80
+  outage_penalty: 0.02       # per outage longer than max_outage_min
+  min_coverage: 0.90
+  default_fraction: 0.5
+
+# Inventory lent to the market maker. In a real mandate these are the MM's
+# declared loan wallets. ILLUSTRATIVE STAND-IN: the wallet below is the public
+# Orca KMNO/USDC pool account, a program account rather than a person's wallet,
+# used only because its balance moves every few minutes. It is not a market
+# maker and nothing was lent to it.
+loan:
+  note: "Stand-in: the Orca KMNO/USDC pool account, not a market maker"
+  wallets:
+    - 3ndjN1nJVUKGrJBc1hhVpER6kWTZKHdyDrPyCJyX3CXK
+  loaned_amount: 60000000
+  floor_fraction: 0.9          # alert below 90% of the loan still held
+  large_transfer_fraction: 0.01 # alert on any single outflow >= 1% of the loan off the allowlist
+  allowlist: []
+
+squads:
+  cluster: devnet
+  multisig: "3d6VFzYRLYn772VSZLHnofqBjopcjzb6PSZwN4TyMewX"               # paste the lines `npm run squads -- setup` prints; verify --chain then checks against them
+  vault_index: 0
+  payee: "7oXd5nVnyvAMdw3MsCtWiZvNxaUDX9SGCpDFwtTRoqGF"
+  usdc_mint: "GfnBSc1ScNzFdpHvHeX1r9bgSgaWTJR6PuCvF9cDUaUi"
+  agent: "Bkqe1MzRKMpatUL4NwjY3Zjfewh16yJFBRAmQbrMTfLc"                  # the agent's key: verify --chain reads evidence-chain heads signed by it
