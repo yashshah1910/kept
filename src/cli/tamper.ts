@@ -108,7 +108,14 @@ function otherTokenFiles(r: Report, tmp: string): string[] {
 }
 const needOtherTokens = (r: Report, tmp: string) => (otherTokenFiles(r, tmp).length ? null : "this data folder holds no other token's responses to misuse");
 
-const FORGERIES: Record<string, { what: string; apply: (r: Report, tmp: string) => void; needsPublishedHeads?: boolean; skip?: (r: Report, tmp: string) => string | null }> = {
+const FORGERIES: Record<string, { what: string; apply: (r: Report, tmp: string) => void; needsPublishedHeads?: boolean; needsChain?: boolean; skip?: (r: Report, tmp: string) => string | null }> = {
+  approve: {
+    what: "write every human override flag into the report, so a held period reads as cleared",
+    // Offline this passes on purpose: approvals are flags anyone holding the file can write. What makes a period
+    // paid is a Squads vault transaction carrying the report's hash, approved and executed by two human members.
+    needsChain: true,
+    apply: (r) => { r.approvals = ["--approve-reclass", "--accept-unresolved", "--accept-inventory", "--accept-thin-evidence"]; },
+  },
   edit: {
     what: "rewrite the stored CoinGecko responses behind the breaches so the venues look healthy, re-hash them",
     apply: editResponses,
@@ -358,6 +365,18 @@ for (const [name, f] of Object.entries(FORGERIES)) {
       const why = String(e.stdout ?? "").split("\n").find((l) => l.includes("FAIL"))?.replace(/^\s*FAIL should hold, but does not:\s*/, "") ?? "failed";
       if (/published no evidence-chain heads|no agent key/.test(why)) note = `not catchable yet: ${why}. Publishing heads needs the devnet setup (npm run squads -- setup)`;
       else caught = `with --anchors: ${why}`;
+    }
+  }
+  // Human approval is not in the file: only the chain can tell whether two people cleared this report.
+  if (!caught && f.needsChain) {
+    try {
+      verifyIn(out, "--chain");
+      note = "verify --chain passed it too";
+    } catch (e: any) {
+      const fails = String(e.stdout ?? "").split("\n").filter((l) => l.includes("FAIL")).map((l) => l.replace(/^\s*FAIL should hold, but does not:\s*/, ""));
+      const why = fails.find((l) => /vault transaction/.test(l)) ?? fails[0] ?? "failed";
+      if (/no squads-devnet\.json|fetch failed|ENOTFOUND|ECONNREFUSED/.test(why)) note = `not catchable offline: approvals are flags in the file; only --chain (the Squads approvals) can tell, and it could not run here: ${why}`;
+      else caught = `offline it verifies (approvals are flags anyone can write); with --chain: ${why}`;
     }
   }
   const status = caught ? "caught" : note.startsWith("not catchable") ? "OPEN  " : "MISSED";
