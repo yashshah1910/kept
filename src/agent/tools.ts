@@ -227,8 +227,10 @@ export function buildTools(ctx: ToolContext) {
     inputSchema: z.object({}),
     run: traced(ctx, "market_context", async () => {
       const start = Date.parse(ctx.incident.start), end = Date.parse(ctx.incident.end);
+      // The price for slot t is the one fetched during that slot (fetches land seconds after the slot
+      // starts), else the latest before it: so an incident starting at the first slot still has one.
       const at = (coin: string, t: number) =>
-        db().prepare(`SELECT usd, change_24h, fetch_id, sampled_at FROM prices WHERE coin_id = ? AND sampled_at <= ? ORDER BY sampled_at DESC LIMIT 1`).get(coin, new Date(t).toISOString()) as any;
+        db().prepare(`SELECT usd, change_24h, fetch_id, sampled_at FROM prices WHERE coin_id = ? AND sampled_at < ? ORDER BY sampled_at DESC LIMIT 1`).get(coin, new Date(t + m.sample_interval_min * MIN).toISOString()) as any;
       const move = (coin: string, label: string, a: number, b: number) => {
         const pa = at(coin, a), pb = at(coin, b);
         if (!pa || !pb || pa.fetch_id === pb.fetch_id) return null;
