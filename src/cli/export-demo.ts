@@ -135,6 +135,7 @@ if (existsSync(rdir))
       try {
         execFileSync(process.execPath, ["--no-warnings", "--import", "tsx", join(import.meta.dirname, "verify.ts"), join(rdir, m, f)], { stdio: "pipe" });
       } catch (e: any) {
+        if (e.status === 3) { console.log(`report held:      ${m}/${f} (verifies; not payable until a human overrides, as the agent decided)`); continue; }
         const why = String(e.stdout ?? "").split("\n").find((l) => l.includes("FAIL"))?.replace(/^\s*FAIL should hold, but does not:\s*/, "") ?? "verify failed";
         console.log(`report left out: ${m}/${f} (fails verify on the exported data: ${why.slice(0, 140)})`);
         rmSync(join(rdir, m, f));

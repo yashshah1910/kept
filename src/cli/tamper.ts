@@ -308,6 +308,7 @@ writeFileSync(join(dir, basename(file)), original);
 try {
   verifyIn(join(dir, basename(file)));
 } catch (e: any) {
+  if (e.status === 3) { console.error("This report is a held settlement (not payable until a human overrides). Run tamper on a payable report or a preview window."); rmSync(tmp, { recursive: true, force: true }); process.exit(2); }
   console.error(`The untouched report does not pass verify, so this demo would prove nothing:\n${e.stdout}`);
   rmSync(tmp, { recursive: true, force: true });
   process.exit(2);
@@ -338,7 +339,8 @@ for (const [name, f] of Object.entries(FORGERIES)) {
     verifyIn(out);
     caught = "";
   } catch (e: any) {
-    caught = String(e.stdout ?? "").split("\n").find((l) => l.includes("FAIL"))?.replace(/^\s*FAIL should hold, but does not:\s*/, "") ?? "failed";
+    // Exit 3: integrity holds but the forged report is held for a human, so it cannot be paid as forged.
+    caught = e.status === 3 ? "held: the forged report is not payable until a human overrides its guardrails" : String(e.stdout ?? "").split("\n").find((l) => l.includes("FAIL"))?.replace(/^\s*FAIL should hold, but does not:\s*/, "") ?? "failed";
   }
   // Offline, a rewritten chain is indistinguishable from the real one: only heads published on devnet can tell.
   if (!caught && f.needsPublishedHeads) {
