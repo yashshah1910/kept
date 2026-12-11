@@ -261,16 +261,22 @@ async function tick() {
 }
 
 /**
- * Every 15 minutes, publish the evidence chain's head as a devnet memo signed by the agent key; a failed
- * publish is retried on every tick. A run counts as anchored only if a head covering it lands within two
- * hours, so falling behind is announced, not left to be found at settlement.
+ * Every 15 minutes (in practice the first run after that, so 15 to 20 minutes apart), and at the first run
+ * after UTC midnight, publish the evidence chain's head as a devnet memo signed by the agent key. A failed
+ * publish is retried on every tick. A run counts as anchored only if a head covering it lands within an
+ * hour, so falling behind for 30 minutes is announced, not left to be found at settlement.
  */
 const ANCHOR_EVERY_MS = 15 * 60_000; // verify --chain allows 60 min, so three missed tries still pass
 async function anchorTick(state: State) {
   const last = readAnchors().at(-1);
   if (!last || (state.anchoredRun ?? 0) >= last.run) return;
-  if (state.anchoredAt && Date.now() - Date.parse(state.anchoredAt) < ANCHOR_EVERY_MS) return;
-  const firstUnanchored = readAnchors().find((l) => l.run > (state.anchoredRun ?? 0));
+  const lines = readAnchors();
+  const prevAt = lines.find((l) => l.run === state.anchoredRun)?.at;
+  // The first run of a new UTC day is published at once: verify --chain on the period that just closed needs a
+  // head collected after its end, and should not wait for the 15-minute timer.
+  const crossedMidnight = !!prevAt && prevAt.slice(0, 10) < last.at.slice(0, 10);
+  if (!crossedMidnight && state.anchoredAt && Date.now() - Date.parse(state.anchoredAt) < ANCHOR_EVERY_MS) return;
+  const firstUnanchored = lines.find((l) => l.run > (state.anchoredRun ?? 0));
   const behindMs = firstUnanchored ? Date.now() - Date.parse(firstUnanchored.at) : 0;
   const quietLog = (msg: string) => {
     if (state.anchorFailLogAt && Date.now() - Date.parse(state.anchorFailLogAt) < 3600_000) return;
