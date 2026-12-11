@@ -1,7 +1,8 @@
 /**
  * Kept dashboard. npm run dashboard → http://localhost:4747
- * Read-only: it scores stored samples, shows investigations and the settlement
- * ledger, and serves the raw CoinGecko responses behind every figure.
+ * It scores stored samples, shows investigations and the settlement ledger, and serves the raw CoinGecko
+ * responses behind every figure. It changes nothing it reads; its only writes are by-hash copies of
+ * investigation files (data/investigations/<id>/by-hash/), which are immutable and skipped in replay.
  */
 import { createServer, type ServerResponse } from "node:http";
 import { existsSync, readFileSync, readdirSync } from "node:fs";

@@ -4,7 +4,7 @@
  * The autonomous loop. Ninety seconds after each 5-minute collection it, for every mandate:
  *  1. scores the open period and every closed, unsettled period of the last week;
  *  2. sends Claude every incident that is new, failed before, or has run on (it re-investigates
- *     an open incident each time it grows by another hour, and once it ends), within an hourly budget;
+ *     an open incident once it grows by an hour and by half its length, and once it ends), within an hourly budget;
  *  3. posts each verdict notice, each loaned-inventory alert, and each incident it cannot investigate;
  *  4. when a settlement period closes, plans it and goes through the guarded settle() path:
  *     a devnet Squads proposal when DRY_RUN=0 and nothing blocks it, otherwise a notice saying why not.
@@ -70,7 +70,9 @@ export function needsInvestigation(inc: Outage, prev: Investigation | null, peri
   if (closed) return true;
   const ended = inc.end < periodEnd;
   const grownMin = (Date.parse(inc.end) - Date.parse(prev.incident.end)) / 60_000;
-  return ended || grownMin >= REGROW_MIN;
+  // An open incident is re-investigated once it has grown by an hour and by half its investigated length, so an
+  // all-day breach costs about ten Opus runs, not one an hour. Settlement re-checks it when the period closes.
+  return ended || grownMin >= Math.max(REGROW_MIN, prev.incident.minutes / 2);
 }
 
 const isAuthError = (e?: string) => !!e && /authentication|api[_ ]?key|401|unauthori[sz]ed|credential/i.test(e);

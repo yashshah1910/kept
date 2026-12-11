@@ -38,6 +38,9 @@ test("an open incident is re-investigated after another hour; an ended one as so
   // Still open at the period end (incident end == period end).
   assert.equal(needsInvestigation(inc(60), inv(30), at(60)), false, "grew 30 min: wait");
   assert.equal(needsInvestigation(inc(90), inv(30), at(90)), true, "grew 60 min: re-investigate");
+  // A long incident waits for half its investigated length: 6 h investigated, re-investigated after 3 h more.
+  assert.equal(needsInvestigation(inc(360 + 120), inv(360), at(480)), false, "grew 2 h of a 6 h incident: wait");
+  assert.equal(needsInvestigation(inc(360 + 180), inv(360), at(540)), true, "grew 3 h of a 6 h incident: re-investigate");
   // Ended before the last sample.
   assert.equal(needsInvestigation(inc(45), inv(30), at(120)), true);
 });

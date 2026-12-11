@@ -105,7 +105,7 @@ export async function investigate(m: Mandate, inc: Outage, client = new Anthropi
   const ob = m.venues.find((v) => v.venue === inc.venue)!;
   const fStart = facts.add("incident start", inc.start, fmt.time(inc.start), { kind: "computed", note: "rule engine" });
   const fEnd = facts.add("incident end", inc.end, fmt.time(inc.end), { kind: "computed", note: "rule engine" });
-  const fDur = facts.add("incident duration", inc.minutes, fmt.minutes(inc.minutes), { kind: "computed", note: "rule engine: breach slots × 5 minutes" });
+  const fDur = facts.add("incident duration", inc.minutes, fmt.minutes(inc.minutes), { kind: "computed", note: "rule engine: wall-clock minutes from the first breach slot to the end of the last; no-data slots inside the run count, ok slots end it" });
   const fSpread = facts.add("mandate max spread", ob.max_spread_bps / 100, fmt.pct(ob.max_spread_bps / 100), { kind: "computed", note: `mandate ${m.id}` });
   const fDepth = facts.add("mandate min ±2% depth each side", ob.min_depth_2pct_usd, fmt.usd(ob.min_depth_2pct_usd), { kind: "computed", note: `mandate ${m.id}` });
   const fOutage = facts.add("mandate longest allowed outage", m.max_outage_min, fmt.minutes(m.max_outage_min), { kind: "computed", note: `mandate ${m.id}` });
