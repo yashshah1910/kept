@@ -79,7 +79,7 @@ These are screenshots of the dashboard on live data, taken on 11 Dec 2026 at 06:
 
 ![Claude's investigation of the MEXC breach](docs/img/incident.png)
 
-**Settlement.** The payable amount comes from the mandate's curve. The guardrails say what would block payment. The devnet multisig lets the agent only initiate a payment; two humans must approve it.
+**Settlement, and Claude's decision brief for the held 10 Dec period.** The payable amount comes from the mandate's curve. The guardrails say what blocks payment, and the brief recommends, per guardrail, whether a person should override it or keep holding. Every figure in a box is a fact with a source. The devnet multisig lets the agent only initiate a payment; two humans must approve it.
 
 ![Settlement and the devnet multisig](docs/img/settlement.png)
 
