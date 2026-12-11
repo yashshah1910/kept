@@ -113,7 +113,6 @@ export function buildTools(ctx: ToolContext) {
       const iS = Date.parse(ctx.incident.start), iE = Date.parse(ctx.incident.end);
       const inInc = (s: Sample) => { const t = Date.parse(s.sampled_at); return t >= iS && t < iE; };
       const inside = rows.filter(inInc);
-      const before = rows.filter((s) => Date.parse(s.sampled_at) < iS);
       const live = inside.filter((r) => r.spread_pct !== null);
       const thinner = (s: Sample) => Math.min(s.depth_up_usd ?? 0, s.depth_down_usd ?? 0);
       const src = (s: Sample) => fetchSource(s.fetch_id!);
@@ -121,8 +120,16 @@ export function buildTools(ctx: ToolContext) {
       const mDepth = median(live.map(thinner));
       const maxSpread = live.reduce<Sample | null>((a, s) => (!a || s.spread_pct! > a.spread_pct! ? s : a), null);
       // Where the same shortfall began, if it began before this incident's window (e.g. in the previous period).
+      // Looked up on its own, up to 48 hours back, whatever window was asked for.
+      const back = rowsToSamples(
+        db().prepare(`SELECT venue, sampled_at, spread_pct, depth_up_usd, depth_down_usd, volume_usd, is_stale, last_fetch_at, fetch_id FROM tickers
+          WHERE coin_id = ? AND ${vf.sql} AND sampled_at >= ? AND sampled_at < ? ORDER BY sampled_at`)
+          .all(m.coin_id, vf.arg, new Date(iS - 48 * 3600_000).toISOString(), new Date(iS).toISOString()) as any[],
+      );
       let since: Sample | null = null;
-      for (let i = before.length - 1; i >= 0 && isBreach(before[i]); i--) since = before[i];
+      let i = back.length - 1;
+      for (; i >= 0 && isBreach(back[i]); i--) since = back[i];
+      const sinceFirstData = since !== null && i < 0; // breaching as far back as Kept has data
       return {
         venue,
         incident_window: `${ctx.incident.start} to ${ctx.incident.end}; the figures below are for this window only. Series points outside it are marked in_incident: false and are context.`,
@@ -137,8 +144,8 @@ export function buildTools(ctx: ToolContext) {
         max_spread_in_incident: maxSpread ? F.ref(`${venue} widest spread in the incident`, maxSpread.spread_pct!, fmt.pct(maxSpread.spread_pct!), src(maxSpread)) : null,
         median_thinner_side_depth_in_incident: mDepth === null ? null : F.ref(`${venue} median thinner-side ±2% depth in the incident`, mDepth, fmt.usd(mDepth), computed("median of the incident's samples")),
         shortfall_began_earlier: since
-          ? { at: F.ref(`${venue} start of the same shortfall`, since.sampled_at, fmt.time(since.sampled_at), src(since)), note: "The venue was already below its thresholds before this incident's window (for example in the previous settlement period). This incident is the part inside this period." }
-          : before.length ? "no: the sample just before the incident met the obligation or had no data" : "unknown: no samples before the incident (Kept was not collecting yet, or minutes_before was 0)",
+          ? { at: F.ref(`${venue} start of the same shortfall`, since.sampled_at, fmt.time(since.sampled_at), src(since)), note: `The venue was already below its thresholds before this incident's window (for example in the previous settlement period). This incident is the part inside this period.${sinceFirstData ? " This is Kept's first sample of the venue in the last 48 hours, so the shortfall began at or before it." : ""}` }
+          : back.length ? "no: the sample just before the incident met the obligation or had no data" : "unknown: Kept has no samples of this venue from before the incident",
         series: thin(rows, 24).map((s) => ({
           in_incident: inInc(s),
           time: F.ref(`${venue} sample time`, s.sampled_at, fmt.time(s.sampled_at), src(s)),
