@@ -104,3 +104,16 @@ What we checked:
 
 The evidence still conflicts, so this matches last period's needs_human verdict. **Next step:** a person should ask Poloniex whether its order books are working normally. Note that KMNO still reported $371,192 24h volume at 2026-12-11 00:00 UTC. They should also request the market maker's order logs for this venue.
 
+--- 2026-12-11T08:06:42.054Z [warn]
+🟠 KMNO (illustrative mandate): decision brief for the held period 2026-12-10
+
+For the period 2026-12-10 00:00 UTC to 2026-12-11 00:00 UTC, weighted uptime was 84.9% (full pay at 95.0%) and evidence coverage was 19.4%, below the 90.0% minimum. If every guardrail is cleared, 289.93 USDC of the 1000.00 USDC retainer is payable and 710.07 USDC is withheld. The MEXC run (4.7 hours) was judged a market-maker depth breach. The Poloniex run (4.7 hours) is unresolved, and the evidence points partly to the exchange. Loaned-inventory balances were read in only 52 of 288 slots. I recommend holding settlement until the inventory balances can be checked and Poloniex has been asked about its book. The thin-evidence flag can be passed because the payable amount already uses the lower measured figure.
+
+**Decisions for a person:**
+- `--accept-unresolved`: **keep holding**. The Poloniex run (4.7 hours) may be the exchange's fault: PYTH on Poloniex was also wide, at a 99.2% median spread. Passing this flag would count the run as the market maker's breach, so first ask Poloniex whether its books or API were degraded and check whether PYTH is normally that wide there. Settlement is already held on the inventory flag, so waiting costs little.
+- `--accept-thin-evidence`: **override**. Coverage was 19.4% against a 90.0% minimum. Pay is already the lower of the default and the measured amount, so the payer is protected, and both incidents are well documented.
+- `--accept-inventory`: **keep holding**. Balances were read in only 52 of 288 slots, so Kept cannot confirm the loaned inventory stayed where it should for most of the period. Hold until the balances are re-read or confirmed some other way and the alerts (0) have been reviewed.
+
+**Draft note to the market maker:**
+On mxc:KMNO/USDT from 2026-12-10 19:20 UTC to 2026-12-11 00:00 UTC, the median thinner-side ±2% depth was $727, below the $…
+

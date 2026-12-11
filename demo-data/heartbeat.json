@@ -1,9 +1,9 @@
 {
-  "runId": 174,
-  "startedAt": "2026-12-11T07:59:05.251Z",
-  "finishedAt": "2026-12-11T07:59:32.299Z",
+  "runId": 179,
+  "startedAt": "2026-12-11T08:10:00.014Z",
+  "finishedAt": "2026-12-11T08:10:46.477Z",
   "plan": "pro",
-  "tickers": 809,
+  "tickers": 808,
   "pools": 200,
   "wallets": 1,
   "errors": []

@@ -8,7 +8,7 @@
  *  - prices, pools, inventory and transfers for the window;
  *  - raw gzipped responses for mandate tokens, prices and wallet balances, so evidence links and `npm run verify` work
  *    (not raw wallet transfers, and no counterparty address below the alert size: those are other people's wallets);
- *  - investigations, reports and settlement ledgers, the public Squads addresses, and the agent's notices and log.
+ *  - investigations, decision briefs, reports and settlement ledgers, the public Squads addresses, and the agent's notices and log.
  * No secrets live in data/ (keys are in keys/ and .env), and raw URLs are stored with keys stripped.
  */
 import { homedir } from "node:os";
@@ -77,7 +77,7 @@ db.exec("DETACH DATABASE src");
 db.exec("VACUUM");
 db.close();
 
-for (const d of ["investigations", "reports", "settlements"]) if (existsSync(join(DATA_DIR, d))) cpSync(join(DATA_DIR, d), join(out, d), { recursive: true });
+for (const d of ["investigations", "reports", "settlements", "briefs"]) if (existsSync(join(DATA_DIR, d))) cpSync(join(DATA_DIR, d), join(out, d), { recursive: true });
 // Public multisig addresses (no keys) and what the agent did and said, so the replay shows the loop and the chain.
 for (const f of ["squads-devnet.json", "notices.log", "agent.log", "heartbeat.json", "anchors.jsonl", "anchors-published.jsonl"]) {
   if (!existsSync(join(DATA_DIR, f))) continue;

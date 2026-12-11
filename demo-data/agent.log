@@ -75,3 +75,7 @@
 2026-12-11T07:26:31.192Z evidence chain head for run 167 published on devnet: 2tgZPsXFbVLx6fz9UEx2uXo5tuevTNdqyGCc1vf4owrsjf2ffgGukpttHbubLx6v5A8oZLfuozE4zy9JA1rTSSNM
 2026-12-11T07:57:33.133Z agent loop started pid=29408; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
 2026-12-11T07:57:34.677Z evidence chain head for run 173 published on devnet: 2zRqibRsxGR7L5d57yhr3J86sJguXgiXgiUM8w4HTkgNFViSbbo8yrFGqRUNmmeHR6wJAEZfjCRL1D7JURVdM1WM
+2026-12-11T08:00:47.607Z agent loop started pid=30276; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-11T08:06:14.149Z agent loop started pid=31196; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-11T08:06:14.254Z drafting the decision brief for held period kmno-illustrative:2026-12-10T00:00:00.000Z/2026-12-11T00:00:00.000Z
+2026-12-11T08:06:42.054Z notice brief:kmno-illustrative:2026-12-10T00:00:00.000Z/2026-12-11T00:00:00.000Z:7de18d3effb6c8b2
