@@ -206,7 +206,8 @@ npm run tamper -- data/reports/kmno-illustrative/<report>.json           # ninet
 - checks every "Kept was sampling" slot and SOL/BTC price (value and time) against its cited response;
 - requires every stored tickers and price response in the period to be cited, so none can be dropped to hide a bad run;
 - requires the excused slots to be exactly those of the applied verdicts. Each verdict needs an unchanged, hash-named investigation file, and the exchange-wide corroboration is run again from the other tokens' cited responses, with the same code the agent used;
-- then re-scores the period and compares uptime and the payable amount.
+- then re-scores the period and compares uptime and the payable amount;
+- applies the guardrails to what it re-derived. A settlement period that trips one with no human override in the hashed report is **HELD**: it verifies, but `verify` prints `NOT PAYABLE` and exits 3, and `--chain` then requires that no vault transaction pays it. That's how the agent's "blocked, needs a human" days look. `demo-data/` ships one, the partial 10 Dec, held for an unresolved incident, thin evidence and inventory coverage.
 
 With `--chain` it also reads the evidence-chain heads the agent published on devnet. Each must agree with the chain, the chain must reach a head published after the period ended, and every run behind the report must have been anchored within an hour of collection. Then it checks that no other vault transaction pays a window overlapping the period, and decodes the Squads vault transaction. The memo must carry the report's hash, and there must be exactly one transfer: the payable amount of the test-USDC mint, from the vault to the market maker's account.
 
