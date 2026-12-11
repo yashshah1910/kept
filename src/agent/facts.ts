@@ -105,3 +105,6 @@ export const fmt = {
   time: (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`,
   ratio: (x: number) => `${x >= 100 ? Math.round(x).toLocaleString("en-US") : x.toFixed(1)}×`,
 };
+
+/** Market-making firms a notice must never name. Full names where a word is also ordinary English ("jump", "amber"). */
+export const NAMES_A_FIRM = /\b(wintermute|gsr|dwf(?: labs)?|keyrock|flowdesk|amber group|jump trading|jump crypto|cumberland|kairon labs|gotbit)\b/i;

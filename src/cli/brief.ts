@@ -22,5 +22,5 @@ if (!plan.guardrails.length) { console.log(`${plan.periodId} is not held: the ag
 console.log(`${plan.periodId} is held by ${plan.guardrails.map((g) => g.flag).join(", ")}. Drafting the decision brief…\n`);
 const b = await draftBrief(m, plan.final, plan.guardrails);
 console.log(briefMarkdown(b));
-console.log(`\n(${b.model}, ${b.usage.requests} request(s), tokens in/out ${b.usage.input_tokens}/${b.usage.output_tokens}; report ${b.report_sha256.slice(0, 16)}…)`);
+console.log(`\n(${b.model}; tools: ${b.trace.map((t) => t.tool).join(" → ")}; ${b.usage.requests} request(s), tokens in/out ${b.usage.input_tokens}/${b.usage.output_tokens}; report ${b.report_sha256.slice(0, 16)}…)`);
 process.exit(b.error ? 1 : 0);

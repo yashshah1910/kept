@@ -55,6 +55,15 @@ const fetchSource = (() => {
 
 const computed = (note: string): FactSource => ({ kind: "computed", note });
 
+/** submit_finding's input. Exported so the investigator can accept a valid finding without another request. */
+export const FindingZ = z.object({
+  classification: z.enum(["excused", "mm_breach", "needs_human"]),
+  confidence: z.enum(["high", "medium", "low"]),
+  cause: z.string().describe("One short phrase naming the most likely cause, no digits"),
+  headline: z.string().describe("One sentence for the incident card, no digits except via {{fN}}"),
+  notice_markdown: z.string().describe("The breach notice for the token team's finance lead"),
+});
+
 function window(ctx: ToolContext, before: number, after: number) {
   return { from: Date.parse(ctx.incident.start) - before * MIN, to: Date.parse(ctx.incident.end) + after * MIN };
 }
@@ -376,13 +385,7 @@ export function buildTools(ctx: ToolContext) {
     name: "submit_finding",
     description:
       "Submit your conclusion once. notice_markdown must cite every figure, date and time as {{fN}}; it is rejected if it contains a digit outside a reference. If rejected, fix the notice and call again.",
-    inputSchema: z.object({
-      classification: z.enum(["excused", "mm_breach", "needs_human"]),
-      confidence: z.enum(["high", "medium", "low"]),
-      cause: z.string().describe("One short phrase naming the most likely cause, no digits"),
-      headline: z.string().describe("One sentence for the incident card, no digits except via {{fN}}"),
-      notice_markdown: z.string().describe("The breach notice for the token team's finance lead"),
-    }),
+    inputSchema: FindingZ,
     run: async (input: Finding) => {
       const err = ctx.onFinding(input);
       ctx.trace.push({ tool: "submit_finding", input, output: err ?? "accepted", at: new Date().toISOString() });

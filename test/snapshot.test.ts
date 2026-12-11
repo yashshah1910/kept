@@ -41,3 +41,25 @@ test("a stale verdict is cited by an immutable by-hash copy, so a later re-inves
   writeFileSync(p, JSON.stringify({ ...inv, incident: grown }));
   assert.equal(readFileSync(join(dir, v.file), "utf8"), body);
 });
+
+test("venue_record lists one venue's verdicts across periods, oldest first; adoption steps never overwrite kept terms", async () => {
+  const { venueRecord, briefMarkdown } = await import("../src/agent/brief.ts");
+  const at = (d: string) => ({ ...out, start: `${d}T00:00:00.000Z`, end: `${d}T05:00:00.000Z` });
+  writeFileSync(join(dir, "investigations", "t", "v_b.json"), JSON.stringify({ ...inv, incident: at("2026-12-11") }));
+  writeFileSync(join(dir, "investigations", "t", "v_a.json"), JSON.stringify({ ...inv, incident: at("2026-12-10") }));
+  writeFileSync(join(dir, "investigations", "t", "w_a.json"), JSON.stringify({ ...inv, incident: { ...at("2026-12-10"), venue: "w" } }));
+  const xs = venueRecord(m, "v");
+  const starts = xs.map((x: any) => x.incident.start);
+  assert.deepEqual(starts, [...starts].sort(), "oldest first");
+  assert.ok(starts.includes("2026-12-10T00:00:00.000Z") && starts.includes("2026-12-11T00:00:00.000Z"));
+  assert.ok(xs.every((x: any) => x.incident.venue === "v"), "only the venue asked for");
+
+  const b = {
+    rendered: { summary: "S", decisions: [], note_to_market_maker: null },
+    amendment: { venue: "v", change: "drop_venue", rationale: "", rationale_rendered: "R", effective_from: "2026-12-12", current_file: "config/mandates/t.yaml", history_file: "config/mandates/history/t.until-2026-12-12.yaml", history_exists: true, before: "B", after: "A", already_in_force: false },
+  } as any;
+  assert.match(briefMarkdown(b), /make the change in config\/mandates\/t\.yaml only/);
+  assert.doesNotMatch(briefMarkdown(b), /copy config/);
+  b.amendment.history_exists = false;
+  assert.match(briefMarkdown(b), /copy config\/mandates\/t\.yaml to config\/mandates\/history\/t\.until-2026-12-12\.yaml/);
+});

@@ -9,8 +9,8 @@ import { join } from "node:path";
 import "../env.ts";
 import { DATA_DIR } from "../env.ts";
 import type { Mandate, Outage } from "../sla/types.ts";
-import { FactRegistry, fmt, renderNotice, verifyNotice, type Fact } from "./facts.ts";
-import { buildTools, type Finding, type TraceStep } from "./tools.ts";
+import { FactRegistry, NAMES_A_FIRM, fmt, renderNotice, verifyNotice, type Fact } from "./facts.ts";
+import { buildTools, FindingZ, type Finding, type TraceStep } from "./tools.ts";
 
 export const MODEL = "claude-opus-5-5";
 
@@ -95,7 +95,7 @@ export async function investigate(m: Mandate, inc: Outage, client = new Anthropi
       const v = verifyNotice(text, facts);
       if (!v.ok) errs.push(`${k}: ${v.errors.join("; ")}`);
     }
-    if (/\b(wintermute|gsr|dwf|keyrock|flowdesk|amber|jump|cumberland|kairon|gotbit)\b/i.test(f.notice_markdown + f.headline)) errs.push("do not name any market-making firm");
+    if (NAMES_A_FIRM.test(f.notice_markdown + f.headline)) errs.push("do not name any market-making firm");
     if (errs.length) return errs.join("\n");
     finding = f;
     return null;
@@ -144,7 +144,7 @@ Fact ids in braces above can be cited directly. Investigate, then call submit_fi
       tools,
       messages: [{ role: "user", content: prompt }],
     });
-    for await (const msg of runner) {
+    outer: for await (const msg of runner) {
       usage.requests++;
       usage.input_tokens += msg.usage.input_tokens;
       usage.output_tokens += msg.usage.output_tokens;
@@ -152,6 +152,15 @@ Fact ids in braces above can be cited directly. Investigate, then call submit_fi
       usage.cache_creation_input_tokens += msg.usage.cache_creation_input_tokens ?? 0;
       for (const b of msg.content) if (b.type === "thinking" && b.thinking) thinking.push(b.thinking);
       if (msg.stop_reason === "refusal") error = `model declined (${msg.stop_details?.category ?? "no category"})`;
+      // A valid finding is accepted here, so no request is sent only for Claude's sign-off. A rejected one is
+      // left to the runner, which runs submit_finding and sends Claude the reasons.
+      for (const b of msg.content) {
+        if (b.type !== "tool_use" || b.name !== "submit_finding") continue;
+        const parsed = FindingZ.safeParse(b.input);
+        if (!parsed.success || onFinding(parsed.data) !== null) continue;
+        trace.push({ tool: "submit_finding", input: parsed.data, output: "accepted", at: new Date().toISOString() });
+        break outer;
+      }
     }
   } catch (e) {
     error = e instanceof Anthropic.APIError ? `Claude API error ${e.status}: ${e.message}` : (e as Error).message;

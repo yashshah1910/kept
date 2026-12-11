@@ -11,22 +11,22 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodTool } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import "../env.ts";
-import { DATA_DIR } from "../env.ts";
+import { DATA_DIR, ROOT } from "../env.ts";
 import type { Report } from "../report.ts";
 import { fromMicro } from "../sla/score.ts";
 import { loadMandate, validateMandate } from "../sla/mandate.ts";
 import type { Mandate } from "../sla/types.ts";
-import { FactRegistry, fmt, renderNotice, verifyNotice, type Fact } from "./facts.ts";
+import { FactRegistry, NAMES_A_FIRM, fmt, renderNotice, verifyNotice, type Fact } from "./facts.ts";
 import { investigationPath, MODEL, type Investigation } from "./investigate.ts";
 
 const SYSTEM = `You are Kept's settlement adviser. Kept monitors a Solana token's market-making mandate from CoinGecko data and settles the market maker's retainer each period through a Squads multisig. This period closed, but one or more guardrails stopped Kept's agent from proposing the payment on its own, so a person must decide. Draft the brief that person reads.
 
 For each guardrail, recommend "override" (the person reviews and passes the flag, and the payable amount shown is proposed) or "keep_holding" (nothing is paid until something changes), and say why in one or two sentences, from the evidence given. Overriding never changes the amount: unresolved incidents are already counted as breaches in it.
 
-If the evidence shows a term of the mandate cannot be judged or met fairly (for example a venue where Kept cannot tell an exchange fault from the market maker's, period after period), you may propose one change of terms. It applies only from the next period on; past periods keep the terms they were scored under. Propose a change only when the evidence supports it, and prefer none to a weak one.
+If the evidence shows a term of the mandate cannot be judged or met fairly (for example a venue where Kept cannot tell an exchange fault from the market maker's, period after period), you may propose one change of terms. Before proposing one, call venue_record for that venue to see its verdicts across every period Kept has investigated; one period alone is rarely enough. It applies only from the next period on; past periods keep the terms they were scored under. Propose a change only when the evidence supports it, and prefer none to a weak one.
 
 You may draft a short note to the market maker when the period shows a shortfall that is theirs to fix.
 
@@ -67,8 +67,10 @@ export interface Brief {
   guardrails: Array<{ flag: string; reason: string }>;
   draft: BriefDraft | null;
   rendered: { summary: string; decisions: Array<{ flag: string; recommend: string; reason: string }>; note_to_market_maker: string | null } | null;
-  amendment: (Amendment & { rationale_rendered: string; effective_from: string; current_file: string; history_file: string; before: string; after: string; already_in_force: boolean }) | null;
+  amendment: (Amendment & { rationale_rendered: string; effective_from: string; current_file: string; history_file: string; history_exists: boolean; before: string; after: string; already_in_force: boolean }) | null;
   facts: Fact[];
+  /** The tools Claude called, in order: what it looked up before advising. */
+  trace: Array<{ tool: string; input: unknown; outcome: string; at: string }>;
   usage: { input_tokens: number; output_tokens: number; requests: number };
   error?: string;
 }
@@ -117,9 +119,11 @@ export function briefInputs(m: Mandate, r: Report, guardrails: Array<{ flag: str
     const obl = ob ? `obligation: spread at most {{${facts.add(`${v.venue} max spread`, ob.max_spread_bps / 100, fmt.pct(ob.max_spread_bps / 100), c(`mandate ${m.id}`))}}}, depth at least {{${facts.add(`${v.venue} min ±2% depth`, ob.min_depth_2pct_usd, fmt.usd(ob.min_depth_2pct_usd), c(`mandate ${m.id}`))}}} each side` : "";
     return `- ${v.venue}: ${up}, ${cov}; ${obl}`;
   });
-  // Each unresolved incident's investigation, with its facts re-registered here so Claude can cite them.
+  // Each incident's investigation, as the report cites it (its by-hash copy, so a later re-investigation of the
+  // same incident cannot change what the brief is about), with its facts re-registered here so Claude can cite them.
   const incidentBlocks = r.incidents.map((inc) => {
-    const p = investigationPath(m, inc);
+    const cited = (r.verdicts ?? []).find((x) => x.venue === inc.venue && x.start === inc.start)?.file;
+    const p = cited && existsSync(join(DATA_DIR, cited)) ? join(DATA_DIR, cited) : investigationPath(m, inc);
     const inv = existsSync(p) ? (JSON.parse(readFileSync(p, "utf8")) as Investigation) : null;
     const s = facts.add(`${inc.venue} incident start`, inc.start, fmt.time(inc.start), c("rule engine"));
     const e = facts.add(`${inc.venue} incident end`, inc.end, fmt.time(inc.end), c("rule engine"));
@@ -154,11 +158,23 @@ Draft the brief and call submit_brief. Include one decision per guardrail flag l
   return { facts, prompt };
 }
 
-const briefPath = (m: Mandate, start: string) => join(DATA_DIR, "briefs", m.id, `${start.slice(0, 10)}.json`);
-export const readBrief = (m: Mandate, start: string): Brief | null => {
-  const p = briefPath(m, start);
+/** Briefs are kept per report (<date>.<report sha16>.json); <date>.json is a copy of the latest. */
+const briefDir = (m: Mandate) => join(DATA_DIR, "briefs", m.id);
+export const readBrief = (m: Mandate, start: string, reportSha?: string): Brief | null => {
+  const p = join(briefDir(m), reportSha ? `${start.slice(0, 10)}.${reportSha.slice(0, 16)}.json` : `${start.slice(0, 10)}.json`);
   return existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : null;
 };
+
+/** Pure: every investigated incident on one venue across periods, oldest first, from the investigation files. */
+export function venueRecord(m: Mandate, venue: string): Investigation[] {
+  const dir = join(DATA_DIR, "investigations", m.id);
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => JSON.parse(readFileSync(join(dir, f), "utf8")) as Investigation)
+    .filter((x) => x.incident?.venue === venue && x.finding)
+    .sort((a, b) => Date.parse(a.incident.start) - Date.parse(b.incident.start));
+}
 
 export async function draftBrief(m: Mandate, r: Report, guardrails: Array<{ flag: string; reason: string }>, client = new Anthropic()): Promise<Brief> {
   const startedAt = new Date().toISOString();
@@ -170,46 +186,80 @@ export async function draftBrief(m: Mandate, r: Report, guardrails: Array<{ flag
   // Terms change from the next UTC midnight after now, never for a period already scored.
   const effective = new Date(Math.floor(Date.now() / 86_400_000) * 86_400_000 + 86_400_000).toISOString().slice(0, 10);
 
+  const trace: Brief["trace"] = [];
+  /** Validate a draft: fact references, a decision per flag, no firm names, a change of terms code can apply. */
+  const check = (d: BriefDraft): { errs: string[]; amend: Brief["amendment"] } => {
+    const errs: string[] = [];
+    const texts: Array<[string, string]> = [["summary", d.summary], ...d.decisions.map((x, i) => [`decisions[${i}].reason`, x.reason] as [string, string])];
+    if (d.amendment) texts.push(["amendment.rationale", d.amendment.rationale]);
+    if (d.note_to_market_maker) texts.push(["note_to_market_maker", d.note_to_market_maker]);
+    for (const [k, t] of texts) {
+      const v = verifyNotice(t, facts);
+      if (!v.ok) errs.push(`${k}: ${v.errors.join("; ")}`);
+    }
+    if (NAMES_A_FIRM.test(texts.map((t) => t[1]).join(" "))) errs.push("do not name any market-making firm");
+    const missing = flags.filter((fl) => !d.decisions.some((x) => x.flag === fl));
+    if (missing.length) errs.push(`add a decision for ${missing.join(", ")}`);
+    let amend: Brief["amendment"] = null;
+    if (d.amendment) {
+      const a = d.amendment;
+      // The change is made to the terms in force now (config/mandates/<id>.yaml), never to a past period's.
+      const inCurrent = current.venues.some((v) => v.venue === a.venue);
+      const alreadyDropped = a.change === "drop_venue" && !inCurrent && m.venues.some((v) => v.venue === a.venue);
+      const applied = alreadyDropped ? applyAmendment(m, a) : applyAmendment(current, a);
+      if (applied.error) errs.push(`amendment: ${applied.error}${!inCurrent ? " (it is not in the terms in force now)" : ""}`);
+      else {
+        const historyFile = `config/mandates/history/${m.id}.until-${effective}.yaml`;
+        amend = {
+          ...a,
+          rationale_rendered: renderNotice(a.rationale, facts),
+          effective_from: effective,
+          current_file: `config/mandates/${m.id}.yaml`,
+          history_file: historyFile,
+          history_exists: existsSync(join(ROOT, historyFile)),
+          before: applied.before,
+          after: applied.after,
+          already_in_force: alreadyDropped || (!!applied.mandate && JSON.stringify(applied.mandate.venues) === JSON.stringify(current.venues)),
+        };
+      }
+    }
+    return { errs, amend };
+  };
+
   const submit = betaZodTool({
     name: "submit_brief",
     description: "Submit the decision brief once. Every figure as {{fN}}; rejected with reasons if it has a stray digit, misses a guardrail flag, or proposes an invalid change of terms.",
     inputSchema: DraftZ,
     run: async (d: BriefDraft) => {
-      const errs: string[] = [];
-      const texts: Array<[string, string]> = [["summary", d.summary], ...d.decisions.map((x, i) => [`decisions[${i}].reason`, x.reason] as [string, string])];
-      if (d.amendment) texts.push(["amendment.rationale", d.amendment.rationale]);
-      if (d.note_to_market_maker) texts.push(["note_to_market_maker", d.note_to_market_maker]);
-      for (const [k, t] of texts) {
-        const v = verifyNotice(t, facts);
-        if (!v.ok) errs.push(`${k}: ${v.errors.join("; ")}`);
-      }
-      if (/\b(wintermute|gsr|dwf|keyrock|flowdesk|amber|jump|cumberland|kairon|gotbit)\b/i.test(texts.map((t) => t[1]).join(" "))) errs.push("do not name any market-making firm");
-      const missing = flags.filter((fl) => !d.decisions.some((x) => x.flag === fl));
-      if (missing.length) errs.push(`add a decision for ${missing.join(", ")}`);
-      let amend: Brief["amendment"] = null;
-      if (d.amendment) {
-        // Checked against the terms the period was scored under; reported against the terms in force now.
-        const a = applyAmendment(m, d.amendment);
-        if (a.error) errs.push(`amendment: ${a.error}`);
-        else {
-          const inForce = applyAmendment(current, d.amendment);
-          const alreadyInForce = d.amendment.change === "drop_venue" ? !current.venues.some((v) => v.venue === d.amendment!.venue) : !!inForce.mandate && JSON.stringify(inForce.mandate.venues) === JSON.stringify(current.venues);
-          amend = {
-            ...d.amendment,
-            rationale_rendered: renderNotice(d.amendment.rationale, facts),
-            effective_from: effective,
-            current_file: `config/mandates/${m.id}.yaml`,
-            history_file: `config/mandates/history/${m.id}.until-${effective}.yaml`,
-            before: a.before,
-            after: a.after,
-            already_in_force: alreadyInForce,
-          };
-        }
-      }
+      const { errs, amend } = check(d);
+      trace.push({ tool: "submit_brief", input: d, outcome: errs.length ? `rejected: ${errs.join("; ")}` : "accepted", at: new Date().toISOString() });
       if (errs.length) return `Rejected:\n${errs.join("\n")}`;
       draft = d;
       amendment = amend;
       return "Accepted.";
+    },
+  });
+
+  const record = betaZodTool({
+    name: "venue_record",
+    description: "Every investigated incident on one venue across all periods Kept has data for: when, how long, and the investigator's verdict and cause. Use it before proposing a change of terms for that venue.",
+    inputSchema: z.object({ venue: z.string().describe('Venue id, e.g. "poloniex:KMNO/USDT"') }),
+    run: async ({ venue }: { venue: string }) => {
+      const xs = venueRecord(m, venue);
+      trace.push({ tool: "venue_record", input: { venue }, outcome: `${xs.length} incident(s)`, at: new Date().toISOString() });
+      if (!xs.length) return JSON.stringify({ venue, incidents: [], note: "No investigated incidents on this venue." });
+      return JSON.stringify({
+        venue,
+        in_terms_now: current.venues.some((v) => v.venue === venue),
+        incidents: xs.map((x) => ({
+          start: `{{${facts.add(`${venue} incident start`, x.incident.start, fmt.time(x.incident.start), { kind: "computed", note: `investigation of ${x.incident.start}` })}}}`,
+          end: `{{${facts.add(`${venue} incident end`, x.incident.end, fmt.time(x.incident.end), { kind: "computed", note: `investigation of ${x.incident.start}` })}}}`,
+          duration: `{{${facts.add(`${venue} incident duration`, x.incident.minutes, fmt.minutes(x.incident.minutes), { kind: "computed", note: "rule engine" })}}}`,
+          verdict: x.finding!.classification,
+          confidence: x.finding!.confidence,
+          cause: x.finding!.cause,
+        })),
+      });
     },
   });
 
@@ -221,16 +271,28 @@ export async function draftBrief(m: Mandate, r: Report, guardrails: Array<{ flag
       max_tokens: 8000,
       thinking: { type: "adaptive", display: "summarized" },
       system: SYSTEM,
-      tools: [submit],
-      max_iterations: 4,
+      tools: [record, submit],
+      max_iterations: 6,
       messages: [{ role: "user", content: prompt }],
     });
-    for await (const msg of runner) {
+    outer: for await (const msg of runner) {
       usage.requests++;
       usage.input_tokens += msg.usage.input_tokens;
       usage.output_tokens += msg.usage.output_tokens;
       if (msg.stop_reason === "refusal") error = "model declined";
-      if (draft) break;
+      // Accept a valid submission here, so no further request is sent just for Claude's sign-off. A rejected
+      // one is left to the runner, which runs the tool and sends Claude the reasons.
+      for (const b of msg.content) {
+        if (b.type !== "tool_use" || b.name !== "submit_brief") continue;
+        const parsed = DraftZ.safeParse(b.input);
+        if (!parsed.success) continue;
+        const { errs, amend } = check(parsed.data);
+        if (errs.length) continue;
+        draft = parsed.data;
+        amendment = amend;
+        trace.push({ tool: "submit_brief", input: parsed.data, outcome: "accepted", at: new Date().toISOString() });
+        break outer;
+      }
     }
   } catch (e) {
     error = e instanceof Anthropic.APIError ? `Claude API error ${e.status}: ${e.message}` : (e as Error).message;
@@ -256,12 +318,15 @@ export async function draftBrief(m: Mandate, r: Report, guardrails: Array<{ flag
       : null,
     amendment,
     facts: facts.all(),
+    trace,
     usage,
     ...(error ? { error } : {}),
   };
-  const p = briefPath(m, r.period.start);
-  mkdirSync(join(p, ".."), { recursive: true });
+  const dir = briefDir(m);
+  mkdirSync(dir, { recursive: true });
+  const p = join(dir, `${r.period.start.slice(0, 10)}.${r.sha256!.slice(0, 16)}.json`);
   writeFileSync(p, JSON.stringify(brief, null, 2));
+  copyFileSync(p, join(dir, `${r.period.start.slice(0, 10)}.json`));
   return brief;
 }
 
@@ -272,7 +337,13 @@ export function briefMarkdown(b: Brief): string {
   if (b.amendment) {
     const a = b.amendment;
     out.push("", `**Proposed change of terms, from ${a.effective_from}:** ${a.before} → ${a.after}. ${a.rationale_rendered}`);
-    out.push(a.already_in_force ? `(Already in force in ${a.current_file}.)` : `To adopt it: copy ${a.current_file} to ${a.history_file}, then make the change in ${a.current_file}.`);
+    out.push(
+      a.already_in_force
+        ? `(Already in force in ${a.current_file}.)`
+        : a.history_exists
+          ? `To adopt it: make the change in ${a.current_file} only. The terms until ${a.effective_from} are already kept in ${a.history_file}.`
+          : `To adopt it: copy ${a.current_file} to ${a.history_file} (so earlier periods keep their terms), then make the change in ${a.current_file}.`,
+    );
   }
   if (b.rendered.note_to_market_maker) out.push("", "**Draft note to the market maker:**", b.rendered.note_to_market_maker);
   return out.join("\n");
