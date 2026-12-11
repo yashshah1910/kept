@@ -483,7 +483,7 @@ try {
     const pub = await publishedAnchors(agent, { since, until: Number.isNaN(pEnd) ? undefined : pEnd + 2 * ANCHOR_LAG_MS });
       const { conflicts, anchored, reachesEnd } = checkAgainstPublished(chainLines, pub, pEnd);
       for (const c of conflicts.slice(0, 3)) console.log(`       run ${c.run}: devnet says head ${c.head.slice(0, 16)}… (${c.sig.slice(0, 16)}…), the chain says otherwise`);
-      ok(pub.length > 0 && conflicts.length === 0, pub.length ? `${pub.length} evidence-chain heads the agent published on devnet since ${new Date(since).toISOString().slice(0, 16)}Z agree with the chain` : "the agent has published no evidence-chain heads on devnet");
+      ok(pub.length > 0 && conflicts.length === 0, !pub.length ? "the agent has published no evidence-chain heads on devnet" : conflicts.length ? `${conflicts.length} of ${pub.length} evidence-chain heads the agent published on devnet since ${new Date(since).toISOString().slice(0, 16)}Z contradict the chain (rebuilt or renumbered)` : `${pub.length} evidence-chain heads the agent published on devnet since ${new Date(since).toISOString().slice(0, 16)}Z agree with the chain`);
       ok(reachesEnd, `the chain reaches a head the agent published after the period ended (so no run in the period can be left out or swapped)`);
       const late = [...citedRuns].filter((run) => !anchored(run));
       ok(late.length === 0, late.length ? `${late.length} of ${citedRuns.size} runs behind this report were not anchored on devnet within ${ANCHOR_LAG_MS / 60_000} min (first: run ${Math.min(...late)})` : `all ${citedRuns.size} runs behind this report were anchored on devnet within ${ANCHOR_LAG_MS / 60_000} min of collection`);

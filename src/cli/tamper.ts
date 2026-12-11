@@ -329,7 +329,18 @@ const before = JSON.parse(original) as Report;
 console.log(heldOriginal
   ? `Original: a held settlement (${fromMicro(BigInt(before.score.payout.payable_micro as unknown as string)).toFixed(2)} USDC would be payable once a human clears it); verify passes its integrity checks and holds it. A forgery counts as caught only if an integrity check fails.\n`
   : `Original: ${fromMicro(BigInt(before.score.payout.payable_micro as unknown as string)).toFixed(2)} USDC payable; verify passes it.\n`);
-let missed = 0, raising = 0, open = 0, skipped = 0;
+let missed = 0, raising = 0, open = 0, skipped = 0, errors = 0;
+/**
+ * What a failed verify run means. Only exit 1 with a FAIL line is a check that rejected the forgery; exit 4
+ * (devnet could not be read) or a crash with no FAIL line is inconclusive, never "caught".
+ */
+const failure = (e: any): { fail: string[]; error?: string } => {
+  const lines = String(e.stdout ?? "").split("\n");
+  const fail = lines.filter((l) => l.includes("FAIL")).map((l) => l.replace(/^\s*FAIL should hold, but does not:\s*/, "").trim());
+  if (e.status === 1 && fail.length) return { fail };
+  const err = lines.find((l) => l.startsWith("ERROR"))?.replace(/^ERROR\s*/, "") ?? String(e.stderr ?? "").split("\n").find((l) => /error/i.test(l))?.trim() ?? `verify exited ${e.status} with no failed check`;
+  return { fail: [], error: err.slice(0, 160) };
+};
 for (const [name, f] of Object.entries(FORGERIES)) {
   const r = JSON.parse(original) as Report;
   if (!r.context) { console.error("report has no scoring context; make a fresh one with npm run settle"); process.exit(2); }
@@ -347,51 +358,63 @@ for (const [name, f] of Object.entries(FORGERIES)) {
   r.sha256 = hashReport(JSON.parse(JSON.stringify(r, (_k, v) => (typeof v === "bigint" ? v.toString() : v))));
   const out = join(dir, `${name}-${basename(file)}`);
   writeFileSync(out, JSON.stringify(r, (_k, v) => (typeof v === "bigint" ? v.toString() : v), 2));
-  let caught: string;
+  let caught = "";
   let note = "";
+  let error = "";
   try {
     verifyIn(out);
-    caught = "";
   } catch (e: any) {
     // Exit 3: integrity holds but the forged report is held for a human, so it cannot be paid as forged.
-    caught = e.status === 3 ? (heldOriginal ? "" : "held: the forged report is not payable until a human overrides its guardrails") : String(e.stdout ?? "").split("\n").find((l) => l.includes("FAIL"))?.replace(/^\s*FAIL should hold, but does not:\s*/, "") ?? "failed";
+    if (e.status === 3) caught = heldOriginal ? "" : "held: the forged report is not payable until a human overrides its guardrails";
+    else {
+      const r = failure(e);
+      if (r.error) error = r.error;
+      else caught = r.fail[0];
+    }
   }
   // Offline, a rewritten chain is indistinguishable from the real one: only heads published on devnet can tell.
-  if (!caught && f.needsPublishedHeads) {
+  if (!caught && !error && f.needsPublishedHeads) {
     try {
       verifyIn(out, "--anchors");
       note = "verify --anchors passed it too";
     } catch (e: any) {
-      const why = String(e.stdout ?? "").split("\n").find((l) => l.includes("FAIL"))?.replace(/^\s*FAIL should hold, but does not:\s*/, "") ?? "failed";
-      if (/published no evidence-chain heads|no agent key/.test(why)) note = `not catchable yet: ${why}. Publishing heads needs the devnet setup (npm run squads -- setup)`;
+      const r = failure(e);
+      const why = r.fail[0] ?? "";
+      if (r.error) error = `with --anchors: ${r.error}`;
+      else if (/published no evidence-chain heads|no agent key/.test(why)) note = `not catchable yet: ${why}. Publishing heads needs the devnet setup (npm run squads -- setup)`;
       else caught = `with --anchors: ${why}`;
     }
   }
   // Human approval is not in the file: only the chain can tell whether two people cleared this report.
-  if (!caught && f.needsChain) {
+  if (!caught && !error && f.needsChain) {
     try {
       verifyIn(out, "--chain");
       note = "verify --chain passed it too";
     } catch (e: any) {
-      const fails = String(e.stdout ?? "").split("\n").filter((l) => l.includes("FAIL")).map((l) => l.replace(/^\s*FAIL should hold, but does not:\s*/, ""));
-      const why = fails.find((l) => /vault transaction/.test(l)) ?? fails[0] ?? "failed";
-      if (/no squads-devnet\.json|fetch failed|ENOTFOUND|ECONNREFUSED/.test(why)) note = `not catchable offline: approvals are flags in the file; only --chain (the Squads approvals) can tell, and it could not run here: ${why}`;
-      else caught = `offline it verifies (approvals are flags anyone can write); with --chain: ${why}`;
+      const r = failure(e);
+      // Only the payment check answers this forgery; a FAIL elsewhere (anchor latency on an old period) is not it.
+      const why = r.fail.find((l) => /vault transaction/.test(l));
+      if (r.error) error = `with --chain: ${r.error}`;
+      else if (r.fail.some((l) => /no squads-devnet\.json/.test(l))) note = `not catchable offline: approvals are flags in the file; only --chain (the Squads approvals) can tell, and it could not run here`;
+      else if (why) caught = `offline it verifies (approvals are flags anyone can write); with --chain: ${why}`;
+      else note = `not catchable here: --chain failed only on other checks (${r.fail[0]}), not on the payment`;
     }
   }
-  const status = caught ? "caught" : note.startsWith("not catchable") ? "OPEN  " : "MISSED";
-  if (!caught) (note.startsWith("not catchable") ? open++ : missed++);
+  if (error) note = `INCONCLUSIVE: ${error}`;
+  const status = caught ? "caught" : error ? "ERROR " : note.startsWith("not catchable") ? "OPEN  " : "MISSED";
+  if (!caught) (error ? errors++ : note.startsWith("not catchable") ? open++ : missed++);
   const forged = r.score.payout.payable_micro, real = BigInt(before.score.payout.payable_micro as unknown as string);
   const effect = forged > real ? `raises pay to ${fromMicro(forged).toFixed(2)} USDC` : forged === real ? "pay-neutral on this report's data" : `lowers pay here (${fromMicro(forged).toFixed(2)} USDC)`;
   if (forged > real) raising++;
   console.log(`${status}  ${name.padEnd(10)} ${f.what}\n            ${effect}; ${caught ? `verify rejects it. Failed check: "${caught}"` : note || "verify passed it"}\n`);
 }
 rmSync(tmp, { recursive: true, force: true });
+if (errors) console.log(`${errors} forgery(ies) could not be checked (verify errored, e.g. devnet rate limits); they are not counted as caught. Run again, or set SQUADS_RPC_URL.`);
 console.log(
   missed
     ? `${missed} forgery(ies) got past verify.`
-    : open
-      ? `Every forgery that can be caught today was caught (${raising} of ${Object.keys(FORGERIES).length - skipped} tried would have raised pay on this report). ${open} can only be caught once evidence-chain heads are published on devnet.`
+    : open || errors
+      ? `Every forgery that could be checked here was caught (${raising} of ${Object.keys(FORGERIES).length - skipped} tried would have raised pay on this report).${open ? ` ${open} OPEN: not catchable with this data (see why above).` : ""}`
       : `Every forgery was caught (${raising} of ${Object.keys(FORGERIES).length - skipped} tried would have raised pay on this report).`,
 );
-process.exit(missed ? 1 : 0);
+process.exit(missed ? 1 : errors ? 4 : 0);
