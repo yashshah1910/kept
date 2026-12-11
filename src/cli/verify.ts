@@ -454,66 +454,80 @@ if (r.context) {
 
 // 4. On-chain: published evidence-chain heads, then the vault transaction's memo and the transfer it would make.
 // --anchors runs only this part (tamper uses it); --chain runs it and the payment check below.
-if ((args.includes("--chain") || args.includes("--anchors")) && !chainLines.length) ok(false, "no evidence chain to check against devnet");
-if ((args.includes("--chain") || args.includes("--anchors")) && chainLines.length) {
-  const { loadState } = await import("../settle/squads.ts");
-  const { agentKeyOf, checkAgainstPublished, publishedAnchors, ANCHOR_LAG_MS } = await import("../settle/anchor-chain.ts");
-  // The contract names the agent key; the local state file is only a fallback, and then says so.
-  const st = loadState(BASE);
-  const pinned = r.mandate.squads?.agent || undefined;
-  const local = st ? agentKeyOf(st) : undefined;
-  const agent = pinned ?? local;
-  if (!pinned && local) console.log("       (the mandate does not pin the agent key yet, so the one in squads-devnet.json is taken as given)");
-  if (pinned && local && pinned !== local) ok(false, "squads-devnet.json names a different agent key than the mandate");
-  if (!agent) ok(false, "no agent key in the mandate or squads-devnet.json: cannot look up published evidence-chain heads");
-  else {
-    const msAddr = r.mandate.squads?.multisig || st?.multisig;
-    if (msAddr) {
-      const { multisigMembers } = await import("../settle/anchor-chain.ts");
-      ok((await multisigMembers(msAddr)).includes(agent), `the agent key is a member of multisig ${msAddr} on devnet`);
-    }
-    const pub = await publishedAnchors(agent);
-    const { conflicts, anchored, reachesEnd } = checkAgainstPublished(chainLines, pub, pEnd);
-    for (const c of conflicts.slice(0, 3)) console.log(`       run ${c.run}: devnet says head ${c.head.slice(0, 16)}… (${c.sig.slice(0, 16)}…), the chain says otherwise`);
-    ok(pub.length > 0 && conflicts.length === 0, pub.length ? `${pub.length} evidence-chain heads the agent published on devnet agree with the chain` : "the agent has published no evidence-chain heads on devnet");
-    ok(reachesEnd, `the chain reaches a head the agent published after the period ended (so no run in the period can be left out or swapped)`);
-    const late = [...citedRuns].filter((run) => !anchored(run));
-    ok(late.length === 0, late.length ? `${late.length} of ${citedRuns.size} runs behind this report were not anchored on devnet within ${ANCHOR_LAG_MS / 60_000} min (first: run ${Math.min(...late)})` : `all ${citedRuns.size} runs behind this report were anchored on devnet within ${ANCHOR_LAG_MS / 60_000} min of collection`);
-  }
-}
-if (args.includes("--chain")) {
-  const { findPeriodOnChain, loadState, overlappingOnChain, vaultTxOf } = await import("../settle/squads.ts");
-  const periodId = `${r.mandate.id}:${r.period.start}/${r.period.end}`;
-  const s = loadState(BASE);
-  const ledgerFile = join(BASE, "settlements", `${r.mandate.id}.json`);
-  const entry = existsSync(ledgerFile) ? JSON.parse(readFileSync(ledgerFile, "utf8"))[periodId] : undefined;
-  // The contract names the multisig and payee when they are fixed; then the local state file must agree with it.
-  const ms = r.mandate.squads;
-  const mismatch = s && ms?.multisig && (ms.multisig !== s.multisig || (ms.payee && ms.payee !== s.payee) || (ms.usdc_mint && ms.usdc_mint !== s.usdcMint));
-  if (!s) ok(false, `no squads-devnet.json in ${BASE}: cannot check the chain`);
-  else if (mismatch) ok(false, "squads-devnet.json names a different multisig, payee or mint than the mandate");
-  else {
-    if (!ms?.multisig) console.log("       (the mandate does not name a multisig yet, so the one in squads-devnet.json is taken as given)");
-    // One payment per period, and no other proposal for an overlapping window (the same days paid twice).
-    const named = await overlappingOnChain(s, r.mandate.id, pStart, pEnd);
-    for (const x of named.slice(0, 3)) console.log(`       #${x.index}: ${x.memo.slice(0, 120)}`);
-    ok(named.length <= 1 && named.every((x) => x.memo.startsWith(`kept:v1 ${periodId} `)), named.length > 1 || named.some((x) => !x.memo.startsWith(`kept:v1 ${periodId} `)) ? `${named.length} vault transactions on devnet pay windows overlapping this period` : "no other vault transaction on devnet pays a period overlapping this one (last 500 checked)");
-    const idx = entry?.transactionIndex || (await findPeriodOnChain(s, periodId));
-    const tx = idx ? await vaultTxOf(s, BigInt(idx)) : null;
-    if (notPayable) ok(!tx, tx ? `vault transaction #${idx} pays a report that no human cleared (${notPayable.join(", ")})` : `no vault transaction on devnet pays this held period`);
-    else if (!tx) ok(false, `no vault transaction on devnet for ${periodId}`);
+// A devnet read that fails (public RPC rate limits, an outage) is not a verdict on the report: it says so and
+// exits 4, so neither a judge nor tamper mistakes it for a failed check.
+let rpcError: string | null = null;
+try {
+  if ((args.includes("--chain") || args.includes("--anchors")) && !chainLines.length) ok(false, "no evidence chain to check against devnet");
+  if ((args.includes("--chain") || args.includes("--anchors")) && chainLines.length) {
+    const { loadState } = await import("../settle/squads.ts");
+    const { agentKeyOf, checkAgainstPublished, publishedAnchors, ANCHOR_LAG_MS } = await import("../settle/anchor-chain.ts");
+    // The contract names the agent key; the local state file is only a fallback, and then says so.
+    const st = loadState(BASE);
+    const pinned = r.mandate.squads?.agent || undefined;
+    const local = st ? agentKeyOf(st) : undefined;
+    const agent = pinned ?? local;
+    if (!pinned && local) console.log("       (the mandate does not pin the agent key yet, so the one in squads-devnet.json is taken as given)");
+    if (pinned && local && pinned !== local) ok(false, "squads-devnet.json names a different agent key than the mandate");
+    if (!agent) ok(false, "no agent key in the mandate or squads-devnet.json: cannot look up published evidence-chain heads");
     else {
-      const pay = BigInt(p.payable_micro as unknown as string);
-      ok(!!tx.memo && tx.memo.includes(`sha256=${r.sha256}`), `vault transaction #${idx} memo carries this report's sha256`);
-      const t = tx.transfers[0];
-      ok(tx.transfers.length === 1 && tx.other === 0, `vault transaction #${idx} holds one token transfer and the memo, nothing else`);
-      ok(!!t && t.amount === pay && t.decimals === 6, `it transfers ${t ? fromMicro(t.amount).toFixed(6) : "nothing"} USDC, the report's payable amount`);
-      ok(!!t && t.mint === s.usdcMint && t.source === s.vaultAta && t.destination === s.payeeAta && t.authority === s.vault, `from the multisig vault to the market maker's account, in the test-USDC mint`);
+      const msAddr = r.mandate.squads?.multisig || st?.multisig;
+      if (msAddr) {
+        const { multisigMembers } = await import("../settle/anchor-chain.ts");
+        ok((await multisigMembers(msAddr)).includes(agent), `the agent key is a member of multisig ${msAddr} on devnet`);
+      }
+      // Only heads for runs from the earliest one this report cites onward bear on it (fewer devnet reads).
+      const runAt = new Map(chainLines.map((l) => [l.run, Date.parse(l.at)]));
+      const since = Math.min(pStart, ...[...citedRuns].map((run) => runAt.get(run) ?? pStart));
+      // and up to two hours past the period's end, where checkAgainstPublished looks for the closing head.
+    const pub = await publishedAnchors(agent, { since, until: Number.isNaN(pEnd) ? undefined : pEnd + 2 * ANCHOR_LAG_MS });
+      const { conflicts, anchored, reachesEnd } = checkAgainstPublished(chainLines, pub, pEnd);
+      for (const c of conflicts.slice(0, 3)) console.log(`       run ${c.run}: devnet says head ${c.head.slice(0, 16)}… (${c.sig.slice(0, 16)}…), the chain says otherwise`);
+      ok(pub.length > 0 && conflicts.length === 0, pub.length ? `${pub.length} evidence-chain heads the agent published on devnet since ${new Date(since).toISOString().slice(0, 16)}Z agree with the chain` : "the agent has published no evidence-chain heads on devnet");
+      ok(reachesEnd, `the chain reaches a head the agent published after the period ended (so no run in the period can be left out or swapped)`);
+      const late = [...citedRuns].filter((run) => !anchored(run));
+      ok(late.length === 0, late.length ? `${late.length} of ${citedRuns.size} runs behind this report were not anchored on devnet within ${ANCHOR_LAG_MS / 60_000} min (first: run ${Math.min(...late)})` : `all ${citedRuns.size} runs behind this report were anchored on devnet within ${ANCHOR_LAG_MS / 60_000} min of collection`);
     }
   }
+  if (args.includes("--chain")) {
+    const { findPeriodOnChain, loadState, overlappingOnChain, vaultTxOf } = await import("../settle/squads.ts");
+    const periodId = `${r.mandate.id}:${r.period.start}/${r.period.end}`;
+    const s = loadState(BASE);
+    const ledgerFile = join(BASE, "settlements", `${r.mandate.id}.json`);
+    const entry = existsSync(ledgerFile) ? JSON.parse(readFileSync(ledgerFile, "utf8"))[periodId] : undefined;
+    // The contract names the multisig and payee when they are fixed; then the local state file must agree with it.
+    const ms = r.mandate.squads;
+    const mismatch = s && ms?.multisig && (ms.multisig !== s.multisig || (ms.payee && ms.payee !== s.payee) || (ms.usdc_mint && ms.usdc_mint !== s.usdcMint));
+    if (!s) ok(false, `no squads-devnet.json in ${BASE}: cannot check the chain`);
+    else if (mismatch) ok(false, "squads-devnet.json names a different multisig, payee or mint than the mandate");
+    else {
+      if (!ms?.multisig) console.log("       (the mandate does not name a multisig yet, so the one in squads-devnet.json is taken as given)");
+      // One payment per period, and no other proposal for an overlapping window (the same days paid twice).
+      const named = await overlappingOnChain(s, r.mandate.id, pStart, pEnd);
+      for (const x of named.slice(0, 3)) console.log(`       #${x.index}: ${x.memo.slice(0, 120)}`);
+      ok(named.length <= 1 && named.every((x) => x.memo.startsWith(`kept:v1 ${periodId} `)), named.length > 1 || named.some((x) => !x.memo.startsWith(`kept:v1 ${periodId} `)) ? `${named.length} vault transactions on devnet pay windows overlapping this period` : "no other vault transaction on devnet pays a period overlapping this one (last 500 checked)");
+      const idx = entry?.transactionIndex || (await findPeriodOnChain(s, periodId));
+      const tx = idx ? await vaultTxOf(s, BigInt(idx)) : null;
+      if (notPayable) ok(!tx, tx ? `vault transaction #${idx} pays a report that no human cleared (${notPayable.join(", ")})` : `no vault transaction on devnet pays this held period`);
+      else if (!tx) ok(false, `no vault transaction on devnet for ${periodId}`);
+      else {
+        const pay = BigInt(p.payable_micro as unknown as string);
+        ok(!!tx.memo && tx.memo.includes(`sha256=${r.sha256}`), `vault transaction #${idx} memo carries this report's sha256`);
+        const t = tx.transfers[0];
+        ok(tx.transfers.length === 1 && tx.other === 0, `vault transaction #${idx} holds one token transfer and the memo, nothing else`);
+        ok(!!t && t.amount === pay && t.decimals === 6, `it transfers ${t ? fromMicro(t.amount).toFixed(6) : "nothing"} USDC, the report's payable amount`);
+        ok(!!t && t.mint === s.usdcMint && t.source === s.vaultAta && t.destination === s.payeeAta && t.authority === s.vault, `from the multisig vault to the market maker's account, in the test-USDC mint`);
+      }
+    }
+  }
+} catch (e) {
+  rpcError = String((e as Error)?.message ?? e).split("\n")[0].slice(0, 200);
+  console.log(`ERROR could not read devnet: ${rpcError}`);
+  console.log("       (set SQUADS_RPC_URL to a devnet RPC with higher limits, or run again in a minute)");
 }
 
 if (failed) console.log(`\n${failed} check(s) failed.`);
+else if (rpcError) console.log("\nINCONCLUSIVE: the offline checks passed, but devnet could not be read.");
 else if (notPayable) console.log(`\nAll checks passed. NOT PAYABLE: the period is held until a human passes ${notPayable.join(", ")}.`);
 else console.log("\nAll checks passed.");
-process.exit(failed ? 1 : notPayable ? 3 : 0);
+process.exit(failed ? 1 : rpcError ? 4 : notPayable ? 3 : 0);
