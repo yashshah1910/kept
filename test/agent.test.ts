@@ -18,6 +18,20 @@ test("agent investigates new and failed incidents, not ones already covered", ()
   assert.equal(needsInvestigation(inc(30), null, at(30)), true);
   assert.equal(needsInvestigation(inc(30), inv(30, "auth"), at(30)), true);
   assert.equal(needsInvestigation(inc(30), inv(30), at(30)), false);
+  // Investigated while a later slot was in progress: the verdict reaches past the closed slots and covers them.
+  assert.equal(needsInvestigation(inc(30), inv(35), at(30)), false);
+  assert.equal(needsInvestigation(inc(30), inv(35), at(30), true), false);
+});
+
+test("a verdict resolves an incident it covers, never one that grew past it or started elsewhere", async () => {
+  const { covers, unresolvedIn } = await import("../src/settle/plan.ts");
+  assert.equal(covers(inc(35), inc(30)), true);
+  assert.equal(covers(inc(30), inc(35)), false, "the incident grew after it was investigated");
+  assert.equal(covers({ start: at(5), end: at(60) }, inc(30)), false, "a different start is a different incident");
+  const r = { incidents: [inc(30)], verdicts: [{ venue: "v", start: at(0), end: at(35), classification: "mm_breach", applied: false }] } as any;
+  assert.equal(unresolvedIn(r), 0);
+  r.verdicts[0].end = at(25);
+  assert.equal(unresolvedIn(r), 1);
 });
 
 test("an open incident is re-investigated after another hour; an ended one as soon as it ends", () => {

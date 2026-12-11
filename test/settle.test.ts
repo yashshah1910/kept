@@ -192,7 +192,7 @@ test("a token that is usually stale on the exchange is not degraded by being sta
 test("guardrails name the human flag that overrides each, and resolved incidents are not counted", async () => {
   const { requiredApprovals, unresolvedIn } = await import("../src/settle/plan.ts");
   const m = { payout: { min_coverage: 0.9 } } as any;
-  const inc = { venue: "mxc:KMNO/USDT", start: "a", end: "b" };
+  const inc = { venue: "mxc:KMNO/USDT", start: "2026-12-11T00:00:00.000Z", end: "2026-12-11T01:00:00.000Z" };
   const r = { score: { payout: { basis: "insufficient_evidence" } }, inventory: { slots: 10, covered: 5, alerts: [] }, incidents: [inc, { ...inc, venue: "poloniex:KMNO/USDT" }], verdicts: [{ ...inc, classification: "mm_breach", applied: false }] } as any;
   assert.equal(unresolvedIn(r), 1);
   const flags = requiredApprovals(m, r, unresolvedIn(r), 0.2).map((x) => x.flag);

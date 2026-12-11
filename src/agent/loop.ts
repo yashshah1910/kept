@@ -22,7 +22,7 @@ import { buildReport, closedPeriods, currentPeriod } from "../report.ts";
 import { fromMicro } from "../sla/score.ts";
 import type { Mandate, Outage } from "../sla/types.ts";
 import { investigate, loadInvestigation, type Investigation } from "./investigate.ts";
-import { planSettlement, readLedger } from "../settle/plan.ts";
+import { covers, planSettlement, readLedger } from "../settle/plan.ts";
 import { settle } from "../settle/propose.ts";
 import { channels, notify, type Notice } from "./notify.ts";
 import { shortAddr } from "../sla/inventory.ts";
@@ -66,7 +66,7 @@ const label = (m: Mandate) => `${m.symbol}${m.illustrative ? " (illustrative man
  */
 export function needsInvestigation(inc: Outage, prev: Investigation | null, periodEnd: string, closed = false): boolean {
   if (!prev || prev.error || !prev.finding) return true;
-  if (prev.incident.end === inc.end) return false;
+  if (covers(prev.incident, inc)) return false;
   if (closed) return true;
   const ended = inc.end < periodEnd;
   const grownMin = (Date.parse(inc.end) - Date.parse(prev.incident.end)) / 60_000;
