@@ -305,16 +305,23 @@ mkdirSync(dir, { recursive: true });
 // Control: the untouched report must pass in this same setup, or "caught" below would mean nothing.
 const verifyIn = (path: string, ...flags: string[]) => execFileSync(process.execPath, ["--no-warnings", "--import", "tsx", join(import.meta.dirname, "verify.ts"), path, ...flags], { stdio: "pipe" });
 writeFileSync(join(dir, basename(file)), original);
+// A held original (verify exit 3: integrity holds, a guardrail stops payment) can be tampered with too. Then a
+// forgery is caught only by a failed integrity check: "still held" would mean verify did not notice the edit.
+let heldOriginal = false;
 try {
   verifyIn(join(dir, basename(file)));
 } catch (e: any) {
-  if (e.status === 3) { console.error("This report is a held settlement (not payable until a human overrides). Run tamper on a payable report or a preview window."); rmSync(tmp, { recursive: true, force: true }); process.exit(2); }
+  if (e.status === 3) heldOriginal = true;
+  else {
   console.error(`The untouched report does not pass verify, so this demo would prove nothing:\n${e.stdout}`);
   rmSync(tmp, { recursive: true, force: true });
   process.exit(2);
+  }
 }
 const before = JSON.parse(original) as Report;
-console.log(`Original: ${fromMicro(BigInt(before.score.payout.payable_micro as unknown as string)).toFixed(2)} USDC payable; verify passes it.\n`);
+console.log(heldOriginal
+  ? `Original: a held settlement (${fromMicro(BigInt(before.score.payout.payable_micro as unknown as string)).toFixed(2)} USDC would be payable once a human clears it); verify passes its integrity checks and holds it. A forgery counts as caught only if an integrity check fails.\n`
+  : `Original: ${fromMicro(BigInt(before.score.payout.payable_micro as unknown as string)).toFixed(2)} USDC payable; verify passes it.\n`);
 let missed = 0, raising = 0, open = 0, skipped = 0;
 for (const [name, f] of Object.entries(FORGERIES)) {
   const r = JSON.parse(original) as Report;
@@ -340,7 +347,7 @@ for (const [name, f] of Object.entries(FORGERIES)) {
     caught = "";
   } catch (e: any) {
     // Exit 3: integrity holds but the forged report is held for a human, so it cannot be paid as forged.
-    caught = e.status === 3 ? "held: the forged report is not payable until a human overrides its guardrails" : String(e.stdout ?? "").split("\n").find((l) => l.includes("FAIL"))?.replace(/^\s*FAIL should hold, but does not:\s*/, "") ?? "failed";
+    caught = e.status === 3 ? (heldOriginal ? "" : "held: the forged report is not payable until a human overrides its guardrails") : String(e.stdout ?? "").split("\n").find((l) => l.includes("FAIL"))?.replace(/^\s*FAIL should hold, but does not:\s*/, "") ?? "failed";
   }
   // Offline, a rewritten chain is indistinguishable from the real one: only heads published on devnet can tell.
   if (!caught && f.needsPublishedHeads) {

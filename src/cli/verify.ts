@@ -1,11 +1,13 @@
 /**
  * npm run verify -- <report.json> [--chain]
+ * npm run verify -- --period YYYY-MM-DD [--mandate <id>] [--data demo-data] [--chain]
  *
  * Anyone holding a report and its raw evidence can check it without trusting Kept's code paths:
  *  1. recompute the report's sha256 (canonical JSON, excluding the hash and generation time);
  *  2. re-hash every raw CoinGecko response the report cites and compare with the recorded sha256;
  *  3. check every input to the score against those responses and the mandate file:
- *     - the mandate in the report is the one in config/mandates/<id>.yaml;
+ *     - the mandate in the report is the one in force for its period (config/mandates/<id>.yaml, or
+ *       config/mandates/history/<id>.until-YYYY-MM-DD.yaml for a period before a change of terms);
  *     - every sample is the ticker at its position in the cited response: same exchange and pair,
  *       same spread, ±2% depth and volume; a venue pinned to a pool also matches that pool in the
  *       same run's GeckoTerminal pools response;
@@ -42,10 +44,41 @@ import { reclassShift, requiredApprovals, unresolvedIn } from "../settle/plan.ts
 import type { Sample } from "../sla/types.ts";
 
 const args = process.argv.slice(2);
-const file = args.find((a) => !a.startsWith("--"));
+const flag = (name: string) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
+const valued = new Set(["--period", "--mandate", "--data"].flatMap((f) => (flag(f) ? [flag(f)!] : [])));
+const file = args.find((a) => !a.startsWith("--") && !valued.has(a)) ?? (flag("--period") ? reportForPeriod(flag("--period")!) : undefined);
 if (!file) {
-  console.error("usage: npm run verify -- <report.json> [--chain]");
+  console.error("usage: npm run verify -- <report.json> [--chain]\n       npm run verify -- --period YYYY-MM-DD [--mandate <id>] [--data demo-data] [--chain]");
   process.exit(2);
+}
+
+/**
+ * The report for one settlement period: the one whose hash the settlement ledger recorded (the report a
+ * proposal's memo carries), else the latest generated. Re-planning a period makes a new report, because
+ * each one is content-addressed; this picks the one that counts.
+ */
+function reportForPeriod(day: string): string {
+  const data = resolve(flag("--data") ?? DATA_DIR);
+  const rdir = join(data, "reports");
+  const ids = existsSync(rdir) ? readdirSync(rdir) : [];
+  const id = flag("--mandate") ?? (ids.length === 1 ? ids[0] : undefined);
+  if (!id) { console.error(`--period needs --mandate <id> (reports exist for: ${ids.join(", ") || "none"})`); process.exit(2); }
+  const start = Date.parse(`${day}T00:00:00Z`);
+  if (Number.isNaN(start)) { console.error(`--period ${day}: expected YYYY-MM-DD`); process.exit(2); }
+  const end = start + (loadMandate(id, start).settlement_period_hours ?? 24) * 3600_000;
+  const stamp = (t: number) => new Date(t).toISOString().replace(/[:.]/g, "");
+  const prefix = `${stamp(start)}_${stamp(end)}_`;
+  const dir = join(rdir, id);
+  const candidates = (existsSync(dir) ? readdirSync(dir) : []).filter((f) => f.startsWith(prefix) && f.endsWith(".json")).map((f) => join(dir, f));
+  if (!candidates.length) { console.error(`no report for ${id} ${day} under ${dir}`); process.exit(2); }
+  const ledgerFile = join(data, "settlements", `${id}.json`);
+  const ledger = existsSync(ledgerFile) ? JSON.parse(readFileSync(ledgerFile, "utf8")) : {};
+  const entry = ledger[`${id}:${new Date(start).toISOString()}/${new Date(end).toISOString()}`];
+  const proposed = entry && candidates.find((f) => f.includes(`_${String(entry.reportSha256).slice(0, 16)}.json`));
+  const latest = candidates.map((f) => ({ f, at: Date.parse(JSON.parse(readFileSync(f, "utf8")).generated_at ?? 0) })).sort((a, b) => b.at - a.at)[0].f;
+  const pick = proposed ?? latest;
+  console.log(`--period ${day}: ${relative(process.cwd(), pick)} (${proposed ? `the report proposal #${entry.transactionIndex} carries` : `the latest of ${candidates.length} report(s) for the period; none has been proposed`})`);
+  return pick;
 }
 const raw = readFileSync(file, "utf8");
 // Raw evidence lives next to the report's data folder (<data>/reports/<mandate>/<file>), e.g. demo-data/.

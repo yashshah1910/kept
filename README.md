@@ -110,7 +110,7 @@ CoinGecko keeps no history of order-book depth, so Kept builds its own: every fi
 ```bash
 npm install
 npm run demo        # dashboard at http://localhost:4747 on recorded data in demo-data/ (marked REPLAY)
-ls demo-data/reports/kmno-illustrative/                              # reports are named <start>_<end>_<sha256 prefix>.json
+npm run verify -- --period 2026-12-10 --data demo-data               # a held day: verifies, then NOT PAYABLE (exit 3)
 npm run verify -- demo-data/reports/kmno-illustrative/<report>.json   # re-checks a report against the recorded raw data
 npm run tamper -- demo-data/reports/kmno-illustrative/<report>.json   # and shows forged copies failing
 ```
@@ -191,9 +191,10 @@ npm run squads -- execute <index>                    # payee receives the test U
 ### Verify a report
 
 ```bash
+npm run verify -- --period 2026-12-10                                  # the report that counts for a day: the one proposed, else the latest
 npm run verify -- data/reports/kmno-illustrative/<report>.json           # re-derive the payable amount from the raw responses
 npm run verify -- data/reports/kmno-illustrative/<report>.json --chain   # also check published evidence-chain heads and the devnet vault transaction
-npm run tamper -- data/reports/kmno-illustrative/<report>.json           # nineteen forgeries that recompute score and hash; verify must catch each
+npm run tamper -- data/reports/kmno-illustrative/<report>.json           # nineteen forgeries that recompute score and hash; verify must catch each (held reports too)
 ```
 
 `verify` doesn't take the report's word for anything. It:
