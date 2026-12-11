@@ -54,6 +54,12 @@ const fetchSource = (() => {
 })();
 
 const computed = (note: string): FactSource => ({ kind: "computed", note });
+/** A figure computed from stored samples, citing every response those samples came from. */
+const computedFrom = (note: string, rows: Array<{ fetch_id?: number | null }>): FactSource => ({
+  kind: "computed",
+  note,
+  fetch_ids: [...new Set(rows.map((r) => r.fetch_id).filter((x): x is number => typeof x === "number"))].sort((a, b) => a - b),
+});
 
 /** submit_finding's input. Exported so the investigator can accept a valid finding without another request. */
 export const FindingZ = z.object({
@@ -147,12 +153,12 @@ export function buildTools(ctx: ToolContext) {
           max_spread: F.ref(`${venue} mandate max spread`, o.max_spread_bps / 100, fmt.pct(o.max_spread_bps / 100), computed(`mandate ${m.id}`)),
           min_depth_each_side: F.ref(`${venue} mandate min ±2% depth`, o.min_depth_2pct_usd, fmt.usd(o.min_depth_2pct_usd), computed(`mandate ${m.id}`)),
         },
-        samples_in_incident: F.ref(`${venue} samples in the incident`, inside.length, fmt.int(inside.length), computed(`count of ${m.sample_interval_min}-minute slots in the incident window with a stored sample (the latest one per slot, as the scorer counts)`)),
+        samples_in_incident: F.ref(`${venue} samples in the incident`, inside.length, fmt.int(inside.length), computedFrom(`count of ${m.sample_interval_min}-minute slots in the incident window with a stored sample (the latest one per slot, as the scorer counts)`, inside)),
         breaching_samples_in_incident: o ? F.ref(`${venue} samples below thresholds in the incident`, inside.filter(isBreach).length, fmt.int(inside.filter(isBreach).length), computed("rule engine")) : "venue not in mandate",
         stale_samples_in_incident: inside.filter((r) => r.is_stale).length,
-        median_spread_in_incident: mSpread === null ? null : F.ref(`${venue} median spread in the incident`, mSpread, fmt.pct(mSpread), computed("median of the incident's samples")),
+        median_spread_in_incident: mSpread === null ? null : F.ref(`${venue} median spread in the incident`, mSpread, fmt.pct(mSpread), computedFrom("median of the incident's samples", live)),
         max_spread_in_incident: maxSpread ? F.ref(`${venue} widest spread in the incident`, maxSpread.spread_pct!, fmt.pct(maxSpread.spread_pct!), src(maxSpread)) : null,
-        median_thinner_side_depth_in_incident: mDepth === null ? null : F.ref(`${venue} median thinner-side ±2% depth in the incident`, mDepth, fmt.usd(mDepth), computed("median of the incident's samples")),
+        median_thinner_side_depth_in_incident: mDepth === null ? null : F.ref(`${venue} median thinner-side ±2% depth in the incident`, mDepth, fmt.usd(mDepth), computedFrom("median of the incident's samples", live)),
         shortfall_began_earlier: since
           ? { at: F.ref(`${venue} start of the same shortfall`, since.sampled_at, fmt.time(since.sampled_at), src(since)), note: `The venue was already below its thresholds before this incident's window (for example in the previous settlement period). This incident is the part inside this period.${sinceFirstData ? " This is Kept's first sample of the venue in the last 48 hours, so the shortfall began at or before it." : ""}` }
           : back.length ? "no: the sample just before the incident met the obligation or had no data" : "unknown: Kept has no samples of this venue from before the incident",
@@ -176,32 +182,49 @@ export function buildTools(ctx: ToolContext) {
     inputSchema: z.object({ exchange: z.string().describe('CoinGecko exchange id, e.g. "poloniex", "mxc", "binance", "orca"') }),
     run: traced(ctx, "exchange_across_tokens", ({ exchange }: { exchange: string }) => {
       const w = window(ctx, 0, 0);
-      const rows = db().prepare(`SELECT coin_id, venue, spread_pct, depth_up_usd, depth_down_usd, is_stale FROM tickers
+      const rows = db().prepare(`SELECT coin_id, venue, sampled_at, spread_pct, depth_up_usd, depth_down_usd, is_stale, fetch_id FROM tickers
         WHERE exchange = ? AND sampled_at >= ? AND sampled_at < ? AND venue NOT LIKE '%#%'`)
         .all(exchange, new Date(w.from).toISOString(), new Date(w.to).toISOString()) as any[];
-      const by = new Map<string, any[]>();
-      for (const r of rows) (by.get(r.coin_id) ?? by.set(r.coin_id, []).get(r.coin_id)!).push(r);
-      // Each token's own usual on this exchange: the median live spread over the hours before the window.
-      const prior = db().prepare(`SELECT coin_id, spread_pct FROM tickers WHERE exchange = ? AND sampled_at >= ? AND sampled_at < ? AND venue NOT LIKE '%#%' AND spread_pct IS NOT NULL AND NOT is_stale`)
+      // One pair per token, one sample per slot: for the incident token the mandate's pair on this exchange,
+      // for the others the pair with the most samples. Overlapping runs and second pairs would otherwise
+      // inflate counts and blend in a different book.
+      const mandatePair = m.venues.find((o) => !o.pool && exchangeOf(o.venue) === exchange)?.venue;
+      const byVenue = new Map<string, any[]>();
+      for (const r of rows) (byVenue.get(r.venue) ?? byVenue.set(r.venue, []).get(r.venue)!).push(r);
+      const pairs = new Map<string, Array<{ venue: string; rs: any[] }>>();
+      for (const [venue, vr] of byVenue) {
+        const coin = vr[0].coin_id;
+        (pairs.get(coin) ?? pairs.set(coin, []).get(coin)!).push({ venue, rs: onePerSlot(vr, m.sample_interval_min) });
+      }
+      const by = new Map<string, { venue: string; rs: any[] }>();
+      for (const [coin, ps] of pairs) {
+        const pick = (coin === m.coin_id && ps.find((p) => p.venue === mandatePair)) || ps.reduce((a, b) => (b.rs.length > a.rs.length ? b : a));
+        by.set(coin, pick);
+      }
+      // Each token's own usual on this exchange: the median live spread over the hours before the window, same pair.
+      const prior = db().prepare(`SELECT venue, sampled_at, spread_pct FROM tickers WHERE exchange = ? AND sampled_at >= ? AND sampled_at < ? AND venue NOT LIKE '%#%' AND spread_pct IS NOT NULL AND NOT is_stale`)
         .all(exchange, new Date(w.from - BASELINE_HOURS * 3600_000).toISOString(), new Date(w.from).toISOString()) as any[];
-      const usual = new Map<string, number[]>();
-      for (const r of prior) (usual.get(r.coin_id) ?? usual.set(r.coin_id, []).get(r.coin_id)!).push(r.spread_pct);
+      const usual = new Map<string, any[]>();
+      for (const r of prior) (usual.get(r.venue) ?? usual.set(r.venue, []).get(r.venue)!).push(r);
       const tokens = loadTokens();
-      const per = [...by.entries()].map(([coin, rs]) => {
+      const per = [...by.entries()].map(([coin, { venue, rs }]) => {
         const live = rs.filter((r) => r.spread_pct !== null && !r.is_stale);
         const sym = tokens.find((t) => t.coin_id === coin)?.symbol ?? coin;
         const ms = median(live.map((r) => r.spread_pct));
         const md = median(live.map((r) => Math.min(r.depth_up_usd ?? 0, r.depth_down_usd ?? 0)));
-        const base = median(usual.get(coin) ?? []);
+        const before = onePerSlot(usual.get(venue) ?? [], m.sample_interval_min);
+        const base = median(before.map((r) => r.spread_pct));
+        const stale = rs.filter((r) => r.is_stale).length;
         return {
           token: sym,
+          pair: venue,
           is_incident_token: coin === m.coin_id,
-          usual_spread: base === null ? null : F.ref(`${exchange} ${sym} median spread over the ${BASELINE_HOURS} h before`, base, fmt.pct(base), computed(`median over the ${BASELINE_HOURS} hours before the incident`)),
+          usual_spread: base === null ? null : F.ref(`${exchange} ${sym} median spread over the ${BASELINE_HOURS} h before`, base, fmt.pct(base), computed(`median over the ${BASELINE_HOURS} hours before the incident, one sample per slot`)),
           spread_vs_usual: base && ms !== null ? F.ref(`${exchange} ${sym} spread vs its usual`, ms / base, `${(ms / base).toFixed(1)}x`, computed("incident median / prior median")) : null,
           samples: rs.length,
-          stale_share: F.ref(`${exchange} ${sym} stale share`, (100 * rs.filter((r) => r.is_stale).length) / rs.length, fmt.pct((100 * rs.filter((r) => r.is_stale).length) / rs.length), computed("percent of samples flagged is_stale")),
-          median_spread: ms === null ? null : F.ref(`${exchange} ${sym} median spread`, ms, fmt.pct(ms), computed("median over incident window")),
-          median_thinner_side_depth: md === null ? null : F.ref(`${exchange} ${sym} median thinner ±2% depth`, md, fmt.usd(md), computed("median over incident window")),
+          stale_share: F.ref(`${exchange} ${sym} stale share`, (100 * stale) / rs.length, fmt.pct((100 * stale) / rs.length), computedFrom("percent of slots whose sample is flagged is_stale", rs)),
+          median_spread: ms === null ? null : F.ref(`${exchange} ${sym} median spread`, ms, fmt.pct(ms), computedFrom("median over the incident window, one sample per slot", live)),
+          median_thinner_side_depth: md === null ? null : F.ref(`${exchange} ${sym} median thinner ±2% depth`, md, fmt.usd(md), computedFrom("median over the incident window, one sample per slot", live)),
         };
       });
       return {

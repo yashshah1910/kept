@@ -270,8 +270,8 @@ function mdToHtml(md, facts) {
   const fact = (id) => {
     const x = byId[id]; if (!x) return esc(`{{${id}}}`);
     const s = x.source || {};
-    const src = s.url ? `${s.url}\nfetched ${s.fetched_at}\nsha256 ${s.sha256}` : s.note || s.kind;
-    return `<span class="fact" data-tip="${esc(x.label + "\n" + src)}" ${s.fetch_id ? `data-f="${s.fetch_id}"` : ""}>${esc(x.display)}</span>`;
+    const src = s.url ? `${s.url}\nfetched ${s.fetched_at}\nsha256 ${s.sha256}` : (s.note || s.kind) + (s.fetch_ids?.length ? `\ncomputed from ${s.fetch_ids.length} stored CoinGecko response${s.fetch_ids.length === 1 ? "" : "s"} (click for the first)` : "");
+    return `<span class="fact" data-tip="${esc(x.label + "\n" + src)}" ${s.fetch_id || s.fetch_ids?.length ? `data-f="${s.fetch_id || s.fetch_ids[0]}"` : ""}>${esc(x.display)}</span>`;
   };
   const inline = (t) => esc(t).replace(/\{\{\s*(f\d+)\s*\}\}/g, (_, id) => fact(id)).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
   const out = []; let list = false;

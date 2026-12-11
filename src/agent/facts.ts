@@ -13,6 +13,8 @@ export interface FactSource {
   sha256?: string;
   raw_path?: string;
   fetch_id?: number;
+  /** For a computed figure (a median, a count): the stored responses it was computed from. */
+  fetch_ids?: number[];
   note?: string;
 }
 
