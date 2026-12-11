@@ -1,0 +1,106 @@
+--- 2026-12-10T19:57:12.415Z [warn]
+🟠 Kept investigator: no Anthropic credential
+
+Incidents are detected and scored, but Claude cannot investigate them until ANTHROPIC_API_KEY is set in .env (or `ant auth login` is run). Retrying in an hour.
+
+--- 2026-12-10T19:57:12.416Z [warn]
+🟠 KMNO (illustrative mandate): mxc:KMNO/USDT below the mandate since 19:20 UTC
+
+35 min so far (7 samples). The investigator has no Anthropic credential yet, so this incident waits for one. Until it is investigated it counts as unresolved and blocks settlement.
+
+--- 2026-12-10T19:57:12.416Z [warn]
+🟠 KMNO (illustrative mandate): poloniex:KMNO/USDT below the mandate since 19:20 UTC
+
+35 min so far (7 samples). The investigator has no Anthropic credential yet, so this incident waits for one. Until it is investigated it counts as unresolved and blocks settlement.
+
+--- 2026-12-10T21:01:30.065Z [warn]
+🟠 Kept investigator: no Anthropic credential
+
+Incidents are detected and scored, but Claude cannot investigate them until ANTHROPIC_API_KEY is set in .env (or `ant auth login` is run). Retrying in an hour.
+
+--- 2026-12-10T22:06:30.073Z [warn]
+🟠 Kept investigator: no Anthropic credential
+
+Incidents are detected and scored, but Claude cannot investigate them until ANTHROPIC_API_KEY is set in .env (or `ant auth login` is run). Retrying in an hour.
+
+--- 2026-12-11T00:01:30.102Z [warn]
+🟠 KMNO (illustrative mandate): period 2026-12-10T00:00 → 2026-12-11T00:00 UTC closed: blocked, needs a human (289.93 of 1000 USDC would be payable)
+
+Evidence coverage 19.4% is below the 90.0% minimum.
+binance:KMNO/USDT has evidence for only 19.4% of the period, below the 90.0% minimum every venue must meet.
+Kept's own collector ran in only 19.4% of the period's slots; that gap is the monitor's, not the market maker's.
+Blended uptime 84.9% on a curve of 0% pay at 80.0% to full pay at 95.0% gives 33.0%.
+2 outage(s) longer than 120 min cost 4.00%.
+Pay is the lower of the contract default (50.0%) and the measured 29.0%: 29.0%. A human must accept thin evidence before it is paid.
+
+Not proposed:
+- 2 incident(s) unresolved; investigate them or pass --accept-unresolved to settle with them counted as breaches.
+- evidence coverage is below the mandate minimum; a human must review it and pass --accept-thin-evidence (pay would be the lower of the default and the measured amount).
+- loaned-inventory balances were read in only 52 of 288 slots, below the 90% minimum; a human must review and pass --accept-inventory.
+
+After reviewing, a human can settle it with:
+DRY_RUN=0 npm run settle -- kmno-illustrative --period 2026-12-10 --accept-unresolved --accept-thin-evidence --accept-inventory
+
+Report sha256 a3e51763396b8ac7782c2b8e07ac4d07f9f19e95133e6c708e5e86d89090bf57
+
+--- 2026-12-11T00:26:30.051Z [warn]
+🟠 KMNO (illustrative mandate): mxc:KMNO/USDT below the mandate since 00:00 UTC
+
+30 min so far (6 samples). The investigator has no Anthropic credential yet, so this incident waits for one. Until it is investigated it counts as unresolved and blocks settlement.
+
+--- 2026-12-11T00:26:30.053Z [warn]
+🟠 KMNO (illustrative mandate): poloniex:KMNO/USDT below the mandate since 00:00 UTC
+
+30 min so far (6 samples). The investigator has no Anthropic credential yet, so this incident waits for one. Until it is investigated it counts as unresolved and blocks settlement.
+
+--- 2026-12-11T05:54:21.039Z [warn]
+🟠 KMNO (illustrative mandate): period 2026-12-10T00:00 → 2026-12-11T00:00 UTC closed: blocked, needs a human (289.93 of 1000 USDC would be payable)
+
+Evidence coverage 19.4% is below the 90.0% minimum.
+binance:KMNO/USDT has evidence for only 19.4% of the period, below the 90.0% minimum every venue must meet.
+Kept's own collector ran in only 19.4% of the period's slots; that gap is the monitor's, not the market maker's.
+Blended uptime 84.9% on a curve of 0% pay at 80.0% to full pay at 95.0% gives 33.0%.
+2 outage(s) longer than 120 min cost 4.00%.
+Pay is the lower of the contract default (50.0%) and the measured 29.0%: 29.0%. A human must accept thin evidence before it is paid.
+
+Not proposed:
+- 1 incident(s) unresolved; investigate them or pass --accept-unresolved to settle with them counted as breaches.
+- evidence coverage is below the mandate minimum; a human must review it and pass --accept-thin-evidence (pay would be the lower of the default and the measured amount).
+- loaned-inventory balances were read in only 52 of 288 slots, below the 90% minimum; a human must review and pass --accept-inventory.
+
+After reviewing, a human can settle it with:
+DRY_RUN=0 npm run settle -- kmno-illustrative --period 2026-12-10 --accept-unresolved --accept-thin-evidence --accept-inventory
+
+Report sha256 56375819a3bc96d8c69223e3eec6bcb7e3ed98c5149955cf965abf4e2dec34ea
+
+--- 2026-12-11T07:06:46.687Z [alert]
+🔴 KMNO (illustrative mandate): mxc:KMNO/USDT 00:00–07:10 UTC · MM breach (high confidence)
+
+KMNO on MEXC stayed far below its ±2% depth obligation from 2026-12-11 00:00 UTC to 2026-12-11 07:10 UTC while the exchange and other KMNO venues were working normally.
+
+**What happened:** From 2026-12-11 00:00 UTC to 2026-12-11 07:10 UTC (7.2 hours), mxc:KMNO/USDT was below the mandate's thresholds in 88 of 88 samples. The median spread was 0.65%, with a peak of 1.09% against the 1.00% limit. The main problem was depth: the median thinner side within ±2% was $1,261 against a minimum of $10,000. This continues a shortfall that started at or before 2026-12-10 19:21 UTC, which was classified as a breach last period.
+
+**What we checked:**
+- **Exchange health:** 10 tokens were sampled on MEXC. The code check found that none of the other tokens were degraded, and none of the samples were stale.
+- **Other KMNO venues:** At 2026-12-11 03:30 UTC, only 2 of 9 venues were failing. For example, Binance held $149,661 on its thinner side.
+- **Market:** The largest 1h moves were +1.37% (2026-12-11 00:15 UTC to 2026-12-11 01:10 UTC) for SOL and -1.53% (2026-12-11 02:05 UTC to 2026-12-11 03:05 UTC) for BTC, both inside the 5.00% excuse threshold.
+
+**Why it is not excused:** The exchange was working normally, the market was calm, and KMNO was deep on other venues. None of the mandate's excuses apply.
+
+**Next step:** Count this period as a breach and ask for a plan to restore depth on MEXC.
+
+--- 2026-12-11T07:07:10.110Z [warn]
+🟠 KMNO (illustrative mandate): poloniex:KMNO/USDT 00:00–07:10 UTC · Needs a human (medium confidence)
+
+Poloniex KMNO/USDT stayed below the mandate's thresholds from 2026-12-11 00:00 UTC to 2026-12-11 07:10 UTC, and other Poloniex books were also empty, but this is not corroborated as exchange degradation, so a person must decide.
+
+Poloniex KMNO/USDT was below the mandate's thresholds from 2026-12-11 00:00 UTC to 2026-12-11 07:10 UTC (7.2 hours). This continues a shortfall Kept first saw at 2026-12-10 19:21 UTC. All 88 of 88 samples breached. The median spread was 5.51% (peak 6.40%) against a 1.00% cap, and median thinner-side depth was $0.00 against the $10,000 minimum.
+
+What we checked:
+- **Market moves:** the largest one-hour moves were SOL +1.37% (2026-12-11 00:15 UTC to 2026-12-11 01:10 UTC) and BTC -1.53% (2026-12-11 02:05 UTC to 2026-12-11 03:05 UTC), both under the 5.00% excuse threshold. Stale samples: 0.00%.
+- **Other KMNO venues:** only 2 of 9 were failing at 2026-12-11 03:30 UTC. Binance showed a 0.11% spread and $149,661 depth.
+- **Other Poloniex tokens:** PYTH showed a 99.2% spread with $0.00 depth, and JUP 53.3% with $0.00. But PYTH was just as wide before (1.0x its usual) and JUP has no baseline. So the exchange-degradation check is **not corroborated**, and an excuse would not move money.
+- **News:** nothing relevant.
+
+The evidence still conflicts, so this matches last period's needs_human verdict. **Next step:** a person should ask Poloniex whether its order books are working normally. Note that KMNO still reported $371,192 24h volume at 2026-12-11 00:00 UTC. They should also request the market maker's order logs for this venue.
+

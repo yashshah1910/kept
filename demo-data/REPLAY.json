@@ -1,0 +1,19 @@
+{
+  "kind": "kept.replay",
+  "exported_at": "2026-12-11T07:59:41.295Z",
+  "window": {
+    "from": "2026-12-10T00:00:00.000Z",
+    "to": "2026-12-11T07:59:16.547Z"
+  },
+  "counts": {
+    "tickers": 44719,
+    "prices": 2076,
+    "pools": 3440,
+    "inventory": 165,
+    "transfers": 3711,
+    "runs": 174,
+    "fetches": 4649,
+    "raw_files": 716
+  },
+  "note": "Recorded CoinGecko data replayed by `npm run demo`. Not live."
+}

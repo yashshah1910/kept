@@ -1,0 +1,39 @@
+{
+  "cluster": "devnet",
+  "programId": "SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf",
+  "multisig": "3d6VFzYRLYn772VSZLHnofqBjopcjzb6PSZwN4TyMewX",
+  "vault": "2vmHfMQ8o5aCAiEX1NEvRQnmuUbf45PtxMCWgZAzZ3ha",
+  "vaultIndex": 0,
+  "threshold": 2,
+  "members": [
+    {
+      "role": "approver A (human)",
+      "pubkey": "G2fQB5WZXCxJBZ4i4NXbCYFwfttH2DwjZzdAH4SYqDqb",
+      "permissions": [
+        "Vote",
+        "Execute"
+      ]
+    },
+    {
+      "role": "approver B (human)",
+      "pubkey": "2jTTb6eeNqrxF81m9nuuQ3LC3yrLvrw5RygJfsV6H4s3",
+      "permissions": [
+        "Vote",
+        "Execute"
+      ]
+    },
+    {
+      "role": "Kept agent",
+      "pubkey": "Bkqe1MzRKMpatUL4NwjY3Zjfewh16yJFBRAmQbrMTfLc",
+      "permissions": [
+        "Initiate"
+      ]
+    }
+  ],
+  "usdcMint": "GfnBSc1ScNzFdpHvHeX1r9bgSgaWTJR6PuCvF9cDUaUi",
+  "usdcLabel": "Kept test USDC (devnet, no value)",
+  "vaultAta": "ECUYVvaLeEQrQAaND66w1AVkjFE9tD9L74ukU5z9Z9BR",
+  "payee": "7oXd5nVnyvAMdw3MsCtWiZvNxaUDX9SGCpDFwtTRoqGF",
+  "payeeAta": "6E6wVyzpfGyYowpN38x66P3oYiX54wcyRiJmPKJfYjGE",
+  "createdAt": "2026-12-11T05:44:32.283Z"
+}

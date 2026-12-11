@@ -1,0 +1,77 @@
+2026-12-10T19:56:41.326Z agent loop started pid=45158; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-10T19:56:41.347Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-10T19:20:00.000Z → 2026-12-10T19:55:00.000Z (35 min)
+2026-12-10T19:56:41.363Z investigation failed: Could not resolve authentication method. Expected one of apiKey, authToken, credentials, config, or profile to be set. Or for the "Authorization" header to be explicitly omitted
+2026-12-10T19:56:41.363Z notice noauth:2026-12-10T19
+2026-12-10T19:56:41.364Z notice open:kmno-illustrative:poloniex:KMNO/USDT:2026-12-10T19:20:00.000Z
+2026-12-10T19:57:12.369Z agent loop started pid=45327; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-10T19:57:12.389Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-10T19:20:00.000Z → 2026-12-10T19:55:00.000Z (35 min)
+2026-12-10T19:57:12.414Z investigation failed: Could not resolve authentication method. Expected one of apiKey, authToken, credentials, config, or profile to be set. Or for the "Authorization" header to be explicitly omitted
+2026-12-10T19:57:12.415Z notice noauth:2026-12-10T19
+2026-12-10T19:57:12.416Z notice open:kmno-illustrative:mxc:KMNO/USDT:2026-12-10T19:20:00.000Z
+2026-12-10T19:57:12.416Z notice open:kmno-illustrative:poloniex:KMNO/USDT:2026-12-10T19:20:00.000Z
+2026-12-10T19:57:51.583Z agent loop started pid=45762; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-10T20:00:23.407Z agent loop started pid=47253; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-10T20:09:41.176Z agent loop started pid=50735; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-10T20:09:41.623Z agent loop started pid=50749; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-10T20:10:22.496Z agent loop started pid=51054; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-10T20:23:09.612Z agent loop started pid=55598; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-10T20:34:01.591Z agent loop started pid=58372; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-10T20:42:24.720Z agent loop started pid=60674; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-10T20:53:43.065Z agent loop started pid=63663; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-10T21:01:30.034Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-10T19:20:00.000Z → 2026-12-10T21:05:00.000Z (105 min)
+2026-12-10T21:01:30.064Z investigation failed: Could not resolve authentication method. Expected one of apiKey, authToken, credentials, config, or profile to be set. Or for the "Authorization" header to be explicitly omitted
+2026-12-10T21:01:30.065Z notice noauth:2026-12-10T21
+2026-12-10T21:10:58.443Z agent loop started pid=78582; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-10T21:10:58.472Z evidence chain at run 33, head 0dfad18f51c8548551ce045cb3d6e3a78c57684211bab25b887d7a9636ae17c3: not published, no devnet setup yet (npm run squads -- setup)
+2026-12-10T21:18:38.417Z agent loop started pid=79819; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-10T21:18:38.446Z evidence chain at run 37, head f342fcc66e9fbc41c0d9f705471028f6e0f4b9c9a2cd23222a8e65fafbe18732: not published, no devnet setup yet (npm run squads -- setup)
+2026-12-10T21:19:36.942Z agent loop started pid=80408; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-10T21:26:14.978Z agent loop started pid=81649; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-10T21:33:42.728Z agent loop started pid=83847; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-10T21:41:28.104Z agent loop started pid=85765; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-10T21:46:33.300Z agent loop started pid=87096; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-10T22:06:30.044Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-10T19:20:00.000Z → 2026-12-10T22:10:00.000Z (170 min)
+2026-12-10T22:06:30.073Z investigation failed: Could not resolve authentication method. Expected one of apiKey, authToken, credentials, config, or profile to be set. Or for the "Authorization" header to be explicitly omitted
+2026-12-10T22:06:30.073Z notice noauth
+2026-12-10T22:21:30.046Z evidence chain at run 56, head d2fe5b6f06dd44c67869432248e749e01f107eb3385f3e87635c107649273125: not published, no devnet setup yet (npm run squads -- setup)
+2026-12-10T23:11:30.036Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-10T19:20:00.000Z → 2026-12-10T23:15:00.000Z (235 min)
+2026-12-10T23:11:30.049Z investigation failed: Could not resolve authentication method. Expected one of apiKey, authToken, credentials, config, or profile to be set. Or for the "Authorization" header to be explicitly omitted
+2026-12-10T23:26:30.029Z evidence chain at run 69, head 431574cd0d7509a3794c08cb02748285866693aa9da72b58e000595dfbba6f1b: not published, no devnet setup yet (npm run squads -- setup)
+2026-12-11T00:01:30.103Z notice settle:kmno-illustrative:2026-12-10T00:00:00.000Z/2026-12-11T00:00:00.000Z:0e3ff658319c2ce3
+2026-12-11T00:01:30.104Z settle kmno-illustrative:2026-12-10T00:00:00.000Z/2026-12-11T00:00:00.000Z: blocked
+2026-12-11T00:11:30.057Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-10T19:20:00.000Z → 2026-12-11T00:00:00.000Z (280 min)
+2026-12-11T00:11:30.068Z investigation failed: Could not resolve authentication method. Expected one of apiKey, authToken, credentials, config, or profile to be set. Or for the "Authorization" header to be explicitly omitted
+2026-12-11T00:26:30.052Z notice open:kmno-illustrative:mxc:KMNO/USDT:2026-12-11T00:00:00.000Z
+2026-12-11T00:26:30.053Z notice open:kmno-illustrative:poloniex:KMNO/USDT:2026-12-11T00:00:00.000Z
+2026-12-11T00:26:30.102Z evidence chain at run 81, head 835221e1c431c9b7ed53deb3b37d4720b865cf5aa17d89c978c4c245b567ab9c: not published, no devnet setup yet (npm run squads -- setup)
+2026-12-11T01:16:30.055Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-10T19:20:00.000Z → 2026-12-11T00:00:00.000Z (280 min)
+2026-12-11T01:16:30.065Z investigation failed: Could not resolve authentication method. Expected one of apiKey, authToken, credentials, config, or profile to be set. Or for the "Authorization" header to be explicitly omitted
+2026-12-11T01:31:30.093Z evidence chain at run 94, head ff1ee9e089436a369a8462b1e458a9e604bc5c1efb577e4cdaff75792f49b683: not published, no devnet setup yet (npm run squads -- setup)
+2026-12-11T02:21:30.055Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-10T19:20:00.000Z → 2026-12-11T00:00:00.000Z (280 min)
+2026-12-11T02:21:30.065Z investigation failed: Could not resolve authentication method. Expected one of apiKey, authToken, credentials, config, or profile to be set. Or for the "Authorization" header to be explicitly omitted
+2026-12-11T02:31:30.100Z evidence chain at run 106, head 8d157765287552cb3405dec0749dea798e89298833c68e8338b6da06efb22878: not published, no devnet setup yet (npm run squads -- setup)
+2026-12-11T03:26:30.060Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-10T19:20:00.000Z → 2026-12-11T00:00:00.000Z (280 min)
+2026-12-11T03:26:30.071Z investigation failed: Could not resolve authentication method. Expected one of apiKey, authToken, credentials, config, or profile to be set. Or for the "Authorization" header to be explicitly omitted
+2026-12-11T03:31:30.103Z evidence chain at run 118, head bbb897c8002ec7bf0eb428367fac59de353d0ed1c16e211bc716250376bf7c89: not published, no devnet setup yet (npm run squads -- setup)
+2026-12-11T04:31:30.066Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-10T19:20:00.000Z → 2026-12-11T00:00:00.000Z (280 min)
+2026-12-11T04:31:30.076Z investigation failed: Could not resolve authentication method. Expected one of apiKey, authToken, credentials, config, or profile to be set. Or for the "Authorization" header to be explicitly omitted
+2026-12-11T04:31:30.125Z evidence chain at run 130, head d9f5295b7f60666fa06f3014525b44611e8dbf371bae35dacc83c4e337dbbe12: not published, no devnet setup yet (npm run squads -- setup)
+2026-12-11T05:36:30.071Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-10T19:20:00.000Z → 2026-12-11T00:00:00.000Z (280 min)
+2026-12-11T05:36:30.085Z investigation failed: Could not resolve authentication method. Expected one of apiKey, authToken, credentials, config, or profile to be set. Or for the "Authorization" header to be explicitly omitted
+2026-12-11T05:36:30.136Z evidence chain at run 143, head 69bf2aa6404fdbb7665564ade66ee7529c1c4701a8ee8c8e73a7f27d64880743: not published, no devnet setup yet (npm run squads -- setup)
+2026-12-11T05:44:49.976Z agent loop started pid=96198; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-11T05:44:51.299Z evidence chain head for run 144 published on devnet: 2TGGYhzMFoQhjxVRNxPGnk4Z3rer23e3bHqXb2HZMpvSPiR2zcZYWkrFTPGyWZRrb5sPiRe3cuUbgMdTapzk2Uj5
+2026-12-11T05:50:55.943Z agent loop started pid=97912; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-11T05:54:20.948Z agent loop started pid=98801; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-11T05:54:21.040Z notice settle:kmno-illustrative:2026-12-10T00:00:00.000Z/2026-12-11T00:00:00.000Z:7de18d3effb6c8b2
+2026-12-11T06:06:44.238Z agent loop started pid=4479; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-11T06:16:41.767Z evidence chain head for run 153 published on devnet: q9ttVh9NZt7cNMqrkPiZ61EZT6kBQmX1xnM6JJaM6XqWKos1DuZENGKbob6Mj7vEtE9MeqU4DMzLFGJoqNtABbw
+2026-12-11T06:44:09.659Z agent loop started pid=13596; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-11T06:51:31.505Z evidence chain head for run 160 published on devnet: 5FuGDkkXUrndeamJauzWjNCS8M6NgNJVBrv7QYFQrvjGFjgiZ2GoZ9audGeiKi6fNJcvGabfvkwgREy8Z1KsETm5
+2026-12-11T07:06:30.091Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-11T00:00:00.000Z → 2026-12-11T07:10:00.000Z (430 min)
+2026-12-11T07:06:46.687Z notice inv:kmno-illustrative:mxc:KMNO/USDT:2026-12-11T00:00:00.000Z:2026-12-11T07:10:00.000Z
+2026-12-11T07:06:46.691Z investigating kmno-illustrative poloniex:KMNO/USDT 2026-12-11T00:00:00.000Z → 2026-12-11T07:10:00.000Z (430 min)
+2026-12-11T07:07:10.111Z notice inv:kmno-illustrative:poloniex:KMNO/USDT:2026-12-11T00:00:00.000Z:2026-12-11T07:10:00.000Z
+2026-12-11T07:26:31.192Z evidence chain head for run 167 published on devnet: 2tgZPsXFbVLx6fz9UEx2uXo5tuevTNdqyGCc1vf4owrsjf2ffgGukpttHbubLx6v5A8oZLfuozE4zy9JA1rTSSNM
+2026-12-11T07:57:33.133Z agent loop started pid=29408; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-11T07:57:34.677Z evidence chain head for run 173 published on devnet: 2zRqibRsxGR7L5d57yhr3J86sJguXgiXgiUM8w4HTkgNFViSbbo8yrFGqRUNmmeHR6wJAEZfjCRL1D7JURVdM1WM
