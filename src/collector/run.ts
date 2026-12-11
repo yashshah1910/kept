@@ -128,7 +128,7 @@ export async function runOnce(): Promise<{ ok: boolean; errors: string[] }> {
   const nWallets = await collectInventory(runId, errors);
 
   const finishedAt = new Date().toISOString();
-  d.prepare(`UPDATE runs SET finished_at = ?, ok = ?, errors = ? WHERE id = ?`).run(finishedAt, errors.length ? 0 : 1, errors.join("\n") || null, runId);
+  d.prepare(`UPDATE runs SET finished_at = ?, ok = ?, errors = ?, plan = ? WHERE id = ?`).run(finishedAt, errors.length ? 0 : 1, errors.join("\n") || null, cg.plan(), runId);
   // Extend the evidence hash chain with this run (and any earlier run not yet in it).
   try { extendAnchors(runId); } catch (e) { errors.push(`anchors: ${(e as Error).message}`); }
   writeFileSync(join(DATA_DIR, "heartbeat.json"), JSON.stringify({ runId, startedAt, finishedAt, plan: cg.plan(), tickers: nTickers, pools: nPools, wallets: nWallets, errors }, null, 2));
