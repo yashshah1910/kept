@@ -58,8 +58,8 @@ loan:
 
 squads:
   cluster: devnet
-  multisig: ""               # paste the lines `npm run squads -- setup` prints; verify --chain then checks against them
+  multisig: "3d6VFzYRLYn772VSZLHnofqBjopcjzb6PSZwN4TyMewX"               # paste the lines `npm run squads -- setup` prints; verify --chain then checks against them
   vault_index: 0
-  payee: ""
-  usdc_mint: ""
-  agent: ""                  # the agent's key: verify --chain reads evidence-chain heads signed by it
+  payee: "7oXd5nVnyvAMdw3MsCtWiZvNxaUDX9SGCpDFwtTRoqGF"
+  usdc_mint: "GfnBSc1ScNzFdpHvHeX1r9bgSgaWTJR6PuCvF9cDUaUi"
+  agent: "Bkqe1MzRKMpatUL4NwjY3Zjfewh16yJFBRAmQbrMTfLc"                  # the agent's key: verify --chain reads evidence-chain heads signed by it
