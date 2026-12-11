@@ -55,11 +55,11 @@ const REF = /\{\{\s*(f\d+)\s*\}\}/g;
  * Plain-text phrases with digits that name a measurement convention rather than a
  * measured value: the ±2% depth band, 24h volume, 1h moves, the 5-minute sample.
  */
-const ALLOWED_LITERALS = [/±\s?2\s?%/g, /\b2\s?%\s+depth/gi, /\b24\s?h\b/gi, /\b1\s?h\b/gi, /\b5-minute\b/gi, /\+2%|-2%/g];
+const ALLOWED_LITERALS = [/±\s?2\s?%/g, /\b2\s?%\s+depth/gi, /\b24\s?h\b/gi, /\b1\s?h\b/gi, /\b5-minute\b/gi, /[+-]2%\s+(?:depth|side|band)/gi];
 
 /** Quantities in words would slip past the digit check ("three times", "half"). "one" is allowed: it is mostly a pronoun. */
 const NUMBER_WORDS =
-  /\b(zero|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|billions?|dozens?|half|halves|halved|halving|quarters?|thirds|twice|thrice|double[ds]?|doubling|triple[ds]?|tripling|quadrupled?|tenfold|hundredfold|percent)\b/gi;
+  /\b(zero|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|billions?|dozens?|half|halves|halved|halving|quarters?|thirds?|fourths?|fifths?|sixths?|sevenths?|eighths?|ninths?|tenths?|twice|thrice|double[ds]?|doubling|triple[ds]?|tripling|quadrupled?|tenfold|hundredfold|percent)\b/gi;
 
 export interface VerifyResult {
   ok: boolean;

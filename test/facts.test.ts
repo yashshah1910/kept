@@ -50,3 +50,9 @@ test("verifier also catches zero, quarters and thirds, and digits from other scr
   assert.equal(verifyNotice("Spread was ٣٫٢ wide.", reg()).ok, false, "Arabic-Indic digits");
   assert.equal(verifyNotice("Spread was ３％ wide.", reg()).ok, false, "full-width digits");
 });
+
+test("ordinal fractions need a fact; ±2% band wording is allowed but a bare -2% move is not", () => {
+  assert.equal(verifyNotice("A fifth of the samples were stale.", reg()).ok, false);
+  assert.equal(verifyNotice("Depth on the -2% side was thin at {{f3}}.", reg()).ok, true);
+  assert.equal(verifyNotice("SOL fell -2% in the hour.", reg()).ok, false);
+});
