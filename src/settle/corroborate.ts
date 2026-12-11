@@ -143,7 +143,9 @@ export function decide(ex: string, windows: Map<string, TokenWindow>): Corrobora
     ok: false,
     basis: x.total
       ? `only ${x.degraded} of ${x.total} other tokens on ${ex} were degraded (needs half and at least ${MIN_OTHER_TOKENS})`
-      : `no other token on ${ex} to compare with`,
+      : windows.size
+        ? `none of the ${windows.size} other tokens on ${ex} has data from before the incident to compare with`
+        : `no other token on ${ex} to compare with`,
   };
 }
 
