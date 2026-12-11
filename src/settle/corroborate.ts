@@ -134,6 +134,9 @@ export function windowsFromResponses(ex: string, responses: TickersResponse[], s
   return by;
 }
 
+/** Other tokens the exchange actually listed around the incident (a response without the exchange doesn't count). */
+const listed = (windows: Map<string, TokenWindow>) => [...windows.values()].filter((w) => w.before.length || w.during.length).length;
+
 /** Pure: the corroboration decision from the windows. */
 export function decide(ex: string, windows: Map<string, TokenWindow>): Corroboration {
   const x = exchangeWideShare(windows);
@@ -143,8 +146,8 @@ export function decide(ex: string, windows: Map<string, TokenWindow>): Corrobora
     ok: false,
     basis: x.total
       ? `only ${x.degraded} of ${x.total} other tokens on ${ex} were degraded (needs half and at least ${MIN_OTHER_TOKENS})`
-      : windows.size
-        ? `none of the ${windows.size} other tokens on ${ex} has data from before the incident to compare with`
+      : listed(windows)
+        ? `none of the ${listed(windows)} other token(s) listed on ${ex} has data from before the incident to compare with`
         : `no other token on ${ex} to compare with`,
   };
 }
