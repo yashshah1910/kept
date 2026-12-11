@@ -108,21 +108,39 @@ export function buildTools(ctx: ToolContext) {
       );
       if (!rows.length) return { venue, samples: 0, note: "No stored samples for this venue in the window." };
       const o = ob(venue);
-      const breaching = o ? rows.filter((s) => classify(s, o, m, Date.parse(s.sampled_at)).status === "breach").length : null;
-      const live = rows.filter((r) => r.spread_pct !== null);
+      const isBreach = (s: Sample) => !!o && classify(s, o, m, Date.parse(s.sampled_at)).status === "breach";
+      // Figures for the incident itself; the samples before and after are context only, and say so.
+      const iS = Date.parse(ctx.incident.start), iE = Date.parse(ctx.incident.end);
+      const inInc = (s: Sample) => { const t = Date.parse(s.sampled_at); return t >= iS && t < iE; };
+      const inside = rows.filter(inInc);
+      const before = rows.filter((s) => Date.parse(s.sampled_at) < iS);
+      const live = inside.filter((r) => r.spread_pct !== null);
+      const thinner = (s: Sample) => Math.min(s.depth_up_usd ?? 0, s.depth_down_usd ?? 0);
       const src = (s: Sample) => fetchSource(s.fetch_id!);
+      const mSpread = median(live.map((s) => s.spread_pct!));
+      const mDepth = median(live.map(thinner));
+      const maxSpread = live.reduce<Sample | null>((a, s) => (!a || s.spread_pct! > a.spread_pct! ? s : a), null);
+      // Where the same shortfall began, if it began before this incident's window (e.g. in the previous period).
+      let since: Sample | null = null;
+      for (let i = before.length - 1; i >= 0 && isBreach(before[i]); i--) since = before[i];
       return {
         venue,
+        incident_window: `${ctx.incident.start} to ${ctx.incident.end}; the figures below are for this window only. Series points outside it are marked in_incident: false and are context.`,
         obligation: o && {
           max_spread: F.ref(`${venue} mandate max spread`, o.max_spread_bps / 100, fmt.pct(o.max_spread_bps / 100), computed(`mandate ${m.id}`)),
           min_depth_each_side: F.ref(`${venue} mandate min ±2% depth`, o.min_depth_2pct_usd, fmt.usd(o.min_depth_2pct_usd), computed(`mandate ${m.id}`)),
         },
-        samples: F.ref(`${venue} samples in window`, rows.length, fmt.int(rows.length), computed("count of stored samples")),
-        breaching_samples: breaching === null ? "venue not in mandate" : F.ref(`${venue} samples below thresholds`, breaching, fmt.int(breaching), computed("rule engine")),
-        stale_samples: rows.filter((r) => r.is_stale).length,
-        median_spread: F.ref(`${venue} median spread`, median(live.map((s) => s.spread_pct!))!, fmt.pct(median(live.map((s) => s.spread_pct!)) ?? 0), computed("median of samples")),
-        median_thinner_side_depth: F.ref(`${venue} median thinner-side ±2% depth`, median(live.map((s) => Math.min(s.depth_up_usd ?? 0, s.depth_down_usd ?? 0)))!, fmt.usd(median(live.map((s) => Math.min(s.depth_up_usd ?? 0, s.depth_down_usd ?? 0))) ?? 0), computed("median of samples")),
+        samples_in_incident: F.ref(`${venue} samples in the incident`, inside.length, fmt.int(inside.length), computed("count of stored samples in the incident window")),
+        breaching_samples_in_incident: o ? F.ref(`${venue} samples below thresholds in the incident`, inside.filter(isBreach).length, fmt.int(inside.filter(isBreach).length), computed("rule engine")) : "venue not in mandate",
+        stale_samples_in_incident: inside.filter((r) => r.is_stale).length,
+        median_spread_in_incident: mSpread === null ? null : F.ref(`${venue} median spread in the incident`, mSpread, fmt.pct(mSpread), computed("median of the incident's samples")),
+        max_spread_in_incident: maxSpread ? F.ref(`${venue} widest spread in the incident`, maxSpread.spread_pct!, fmt.pct(maxSpread.spread_pct!), src(maxSpread)) : null,
+        median_thinner_side_depth_in_incident: mDepth === null ? null : F.ref(`${venue} median thinner-side ±2% depth in the incident`, mDepth, fmt.usd(mDepth), computed("median of the incident's samples")),
+        shortfall_began_earlier: since
+          ? { at: F.ref(`${venue} start of the same shortfall`, since.sampled_at, fmt.time(since.sampled_at), src(since)), note: "The venue was already below its thresholds before this incident's window (for example in the previous settlement period). This incident is the part inside this period." }
+          : before.length ? "no: the sample just before the incident met the obligation or had no data" : "unknown: no samples before the incident (Kept was not collecting yet, or minutes_before was 0)",
         series: thin(rows, 24).map((s) => ({
+          in_incident: inInc(s),
           time: F.ref(`${venue} sample time`, s.sampled_at, fmt.time(s.sampled_at), src(s)),
           spread: s.spread_pct === null ? null : F.ref(`${venue} spread at ${s.sampled_at}`, s.spread_pct, fmt.pct(s.spread_pct), src(s)),
           depth_plus_2pct: s.depth_up_usd === null ? null : F.ref(`${venue} +2% depth at ${s.sampled_at}`, s.depth_up_usd, fmt.usd(s.depth_up_usd), src(s)),
@@ -223,7 +241,7 @@ export function buildTools(ctx: ToolContext) {
   const marketContext = betaZodTool({
     name: "market_context",
     description:
-      "SOL, BTC and this token's price moves around the incident (CoinGecko /simple/price samples Kept stores every 5 minutes, plus a live /coins/{id}/market_chart call). The mandate excuses breaches during large market-wide moves.",
+      "SOL, BTC and this token's price moves around the incident, including the largest one-hour move inside it (the one to compare with the mandate's one-hour excuse threshold) (CoinGecko /simple/price samples Kept stores every 5 minutes, plus a live /coins/{id}/market_chart call). The mandate excuses breaches during large market-wide moves.",
     inputSchema: z.object({}),
     run: traced(ctx, "market_context", async () => {
       const start = Date.parse(ctx.incident.start), end = Date.parse(ctx.incident.end);
@@ -240,11 +258,29 @@ export function buildTools(ctx: ToolContext) {
       const out: Record<string, unknown> = {
         mandate_excuse_threshold_1h: m.excuses.market_move_pct_1h === undefined ? "none" : F.ref("mandate market-move excuse threshold", m.excuses.market_move_pct_1h, fmt.pct(m.excuses.market_move_pct_1h), computed(`mandate ${m.id}`)),
       };
+      // The mandate's excuse is about a move within one hour: the largest such move inside the incident is
+      // what compares with it, not the net move across a long incident.
+      const largestHourly = (coin: string) => {
+        const ps = db().prepare(`SELECT usd, fetch_id, sampled_at FROM prices WHERE coin_id = ? AND sampled_at >= ? AND sampled_at < ? ORDER BY sampled_at`)
+          .all(coin, new Date(start - 60 * MIN).toISOString(), new Date(end).toISOString()) as any[];
+        let best: { pct: number; a: any; b: any } | null = null;
+        for (let j = 0, i = 0; j < ps.length; j++) {
+          const tj = Date.parse(ps[j].sampled_at);
+          if (tj < start) continue;
+          while (i < j && Date.parse(ps[i].sampled_at) < tj - 62 * MIN) i++;
+          for (let k = i; k < j && Date.parse(ps[k].sampled_at) <= tj - 55 * MIN; k++) {
+            const pct = ((ps[j].usd - ps[k].usd) / ps[k].usd) * 100;
+            if (!best || Math.abs(pct) > Math.abs(best.pct)) best = { pct, a: ps[k], b: ps[j] };
+          }
+        }
+        return best ? F.ref(`${coin} largest one-hour move in the incident`, best.pct, `${fmt.signedPct(best.pct)} (${fmt.time(best.a.sampled_at)} to ${fmt.time(best.b.sampled_at)})`, computed(`from stored /simple/price fetches ${best.a.fetch_id} and ${best.b.fetch_id}`)) : null;
+      };
       for (const coin of ["solana", "bitcoin", m.coin_id]) {
         const p = at(coin, start);
         out[coin] = {
           hour_before_incident: move(coin, "in the hour before the incident", start - 60 * MIN, start),
-          during_incident: move(coin, "during the incident", start, end),
+          largest_one_hour_move_in_incident: largestHourly(coin),
+          net_move_over_whole_incident: move(coin, "over the whole incident", start, end),
           change_24h_at_start: p?.change_24h == null ? null : F.ref(`${coin} 24h change at incident start`, p.change_24h, fmt.signedPct(p.change_24h), fetchSource(p.fetch_id)),
         };
       }
