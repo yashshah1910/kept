@@ -32,7 +32,7 @@ import { gunzipSync } from "node:zlib";
 import { DATA_DIR, ROOT } from "../env.ts";
 import { canonical, hashReport, type Report } from "../report.ts";
 import { fromMicro, incidentsFrom, outageSlots, scorePeriod } from "../sla/score.ts";
-import { loadMandate } from "../sla/mandate.ts";
+import { loadMandate, mandateVersions } from "../sla/mandate.ts";
 import { balanceOf, scoreInventory, transfersOf, type InventoryScore, type TransferRow } from "../sla/inventory.ts";
 import { matchPools, normalizeTickers } from "../collector/normalize.ts";
 import { BASELINE_HOURS, decide, exchangeOf, windowsFromResponses, type TickersResponse } from "../settle/corroborate.ts";
@@ -201,8 +201,10 @@ function otherCoinDirs(): string[] {
 // 3a. The mandate is the contract on file.
 const mandateFile = join(ROOT, "config", "mandates", `${r.mandate.id}.yaml`);
 if (existsSync(mandateFile)) {
-  const same = canonical(loadMandate(r.mandate.id)) === canonical(r.mandate);
-  ok(same, `mandate matches ${relative(process.cwd(), mandateFile)}`);
+  // The terms in force for this period: a later change to the mandate never rewrites an earlier period.
+  const old = mandateVersions(r.mandate.id).find((v) => Date.parse(r.period.start) < v.until);
+  const same = canonical(loadMandate(r.mandate.id, Date.parse(r.period.start))) === canonical(r.mandate);
+  ok(same, `mandate matches ${relative(process.cwd(), old?.file ?? mandateFile)}${old ? ", the terms in force for this period" : ""}`);
 } else ok(false, `no mandate file ${relative(process.cwd(), mandateFile)} to compare with`);
 
 // 3b. Every sample is what the raw CoinGecko response says, for the venue it is scored under.

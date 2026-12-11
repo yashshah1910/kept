@@ -17,7 +17,7 @@ import { settle } from "../settle/propose.ts";
 const args = process.argv.slice(2);
 const id = args.find((a) => !a.startsWith("--") && !/^\d{4}-/.test(a)) ?? "kmno-illustrative";
 const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
-const m = loadMandate(id);
+let m = loadMandate(id);
 const def = defaultPeriod(m, { closedSlots: true });
 let start: number, end: number;
 const dryRun = process.env.DRY_RUN !== "0";
@@ -49,6 +49,7 @@ if (opt("--period")) {
   ({ start, end } = closed);
 }
 
+m = loadMandate(id, start); // the terms in force for this period, not the latest
 const plan = planSettlement(m, start, end, { approveReclass: args.includes("--approve-reclass"), acceptUnresolved: args.includes("--accept-unresolved"), acceptInventory: args.includes("--accept-inventory"), acceptThinEvidence: args.includes("--accept-thin-evidence") });
 console.log(summarize(plan.final));
 console.log("");

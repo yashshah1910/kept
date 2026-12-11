@@ -101,7 +101,7 @@ function latestGrid(m: Mandate) {
 }
 
 function overview(id: string, asked: "current" | "closed" | "auto" = "auto") {
-  const m = loadMandate(id);
+  let m = loadMandate(id);
   // The open settlement period so far (from the first sample if collection began inside it), or the
   // latest closed one: what the agent settled or is waiting on.
   const lastClosed = closedPeriods(m).at(-1);
@@ -110,6 +110,7 @@ function overview(id: string, asked: "current" | "closed" | "auto" = "auto") {
   const view = asked === "auto" ? (lastClosed && open.end - open.start < 3 * 3600_000 ? "closed" : "current") : asked;
   const cur = view === "closed" && lastClosed ? { ...lastClosed, periodStart: lastClosed.start, periodEnd: lastClosed.end } : currentPeriod(m);
   const { start, end } = cur;
+  m = loadMandate(id, start); // the terms in force for the period shown
   const base = buildReport(m, start, end);
   const items = investigationsFor(m, base);
   const { excused, unresolved, applied } = verdictOverrides(m, items, corroborator(m));

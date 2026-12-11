@@ -9,6 +9,6 @@ const m = loadMandate(id);
 const def = defaultPeriod(m, { closedSlots: true });
 const start = opt("--from") ? Date.parse(opt("--from")!) : def.start;
 const end = opt("--to") ? Math.min(Date.parse(opt("--to")!), def.end) : def.end;
-const r = buildReport(m, start, end);
+const r = buildReport(loadMandate(id, start), start, end); // the terms in force for the window
 console.log(summarize(r));
 if (args.includes("--save")) console.log(`\nSaved ${saveReport(r)}  sha256 ${r.sha256}`);

@@ -71,7 +71,7 @@ export async function collectInventory(runId: number, errors: string[]): Promise
   for (const id of listMandates()) {
     let m: Mandate;
     try {
-      m = loadMandate(id);
+      m = loadMandate(id, Date.now());
     } catch (e) {
       errors.push(`mandate ${id}: ${(e as Error).message.split("\n")[0]}`);
       continue;

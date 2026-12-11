@@ -12,12 +12,13 @@ const args = process.argv.slice(2);
 const id = args.find((a) => !a.startsWith("--") && !/^\d+$/.test(a)) ?? "kmno-illustrative";
 const opt = (k: string) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : undefined; };
 const max = Number(opt("--max") ?? 3);
-const m = loadMandate(id);
-if (opt("--min-minutes")) m.incident_min_minutes = Number(opt("--min-minutes"));
+const m0 = loadMandate(id);
 const day = opt("--period");
-const period = day ? closedPeriods(m, 366).find((p) => p.start === Date.parse(`${day}T00:00:00Z`)) : currentPeriod(m);
-if (!period) { console.error(`--period ${day}: not a closed settlement period of ${m.id} with data`); process.exit(2); }
+const period = day ? closedPeriods(m0, 366).find((p) => p.start === Date.parse(`${day}T00:00:00Z`)) : currentPeriod(m0);
+if (!period) { console.error(`--period ${day}: not a closed settlement period of ${m0.id} with data`); process.exit(2); }
 const { start, end } = period;
+const m = loadMandate(id, start); // the terms in force for this period
+if (opt("--min-minutes")) m.incident_min_minutes = Number(opt("--min-minutes"));
 const report = buildReport(m, start, end);
 let incidents = report.incidents;
 if (opt("--venue")) incidents = incidents.filter((i) => i.venue === opt("--venue"));

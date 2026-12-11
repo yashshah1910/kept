@@ -175,16 +175,19 @@ async function tick() {
     try {
       const cur = currentPeriod(m);
       const curEnd = new Date(cur.end).toISOString();
-      const open = buildReport(m, cur.start, cur.end);
+      // Each period under the terms in force for it (mandates change only from a date on).
+      const mOf = (start: number) => loadMandate(id, start);
+      const mCur = mOf(cur.start);
+      const open = buildReport(mCur, cur.start, cur.end);
       // Every closed period not yet proposed (up to a week back), oldest first: none is forgotten when a newer one closes.
       const ledger = readLedger(m);
       const unsettled = closedPeriods(m)
-        .map((p) => ({ p, r: buildReport(m, p.start, p.end) }))
+        .map((p) => ({ p, mp: mOf(p.start), r: buildReport(mOf(p.start), p.start, p.end) }))
         .filter(({ r }) => ledger[`${m.id}:${r.period.start}/${r.period.end}`]?.status !== "proposed");
 
       // 2–3. Incidents: closed periods' first (they gate settlement), then the open period's.
-      for (const { r } of unsettled) await handleIncidents(m, r.incidents, r.period.end, state, true);
-      await handleIncidents(m, open.incidents, curEnd, state);
+      for (const { mp, r } of unsettled) await handleIncidents(mp, r.incidents, r.period.end, state, true);
+      await handleIncidents(mCur, open.incidents, curEnd, state);
 
       // 3. Loaned-inventory alerts.
       for (const a of open.inventory?.alerts ?? []) {
@@ -199,9 +202,9 @@ async function tick() {
       }
 
       // 4. Settle each closed, unsettled period.
-      for (const { p } of unsettled) {
-        const plan = planSettlement(m, p.start, p.end);
-        const o = await settle(m, plan, p.start, p.end, { dryRun: process.env.DRY_RUN !== "0" });
+      for (const { p, mp } of unsettled) {
+        const plan = planSettlement(mp, p.start, p.end);
+        const o = await settle(mp, plan, p.start, p.end, { dryRun: process.env.DRY_RUN !== "0" });
         const pay = fromMicro(plan.amountMicro).toFixed(2);
         // Keyed on what the notice says, so a new blocking reason is always sent and a repeat never is.
         const said = createHash("sha256").update(`${o.kind}\n${o.kind === "blocked" ? o.reasons.join("\n") : o.detail}`).digest("hex").slice(0, 16);
