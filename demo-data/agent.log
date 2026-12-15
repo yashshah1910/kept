@@ -101,3 +101,140 @@
 2026-12-11T12:31:30.004Z collector heartbeat is 11 min old but its process is alive; leaving it
 2026-12-11T12:46:31.348Z evidence chain head for run 233 published on devnet: NapbJwT85ZNXJGS9tmaJFzRcsJ2vHRECzp3Smgmzh2kyBBBZrnrMnPLYEQN3JD5gWr1pHd6efF7ENtz44qX6dJu
 2026-12-11T12:53:26.860Z agent loop started pid=71303; notices to notices.log; DRY_RUN=1; budget 4 investigations/hour
+2026-12-11T13:06:32.532Z evidence chain head for run 237 published on devnet: 2Thv35V58ipHuYbPdPsjP5DyKh1Yfjgo2Chc9NAJKvAUb3FoG7FVJdqeuGvXpmjYYhZFHGmU5eM5L73NCD3KthGf
+2026-12-11T13:26:31.167Z evidence chain head for run 241 published on devnet: 3nWNHKGsRQJyEhmVCRgZ8Kc1ykmSa6KNY6Yi5LKnY5doGRy1R5b8AverW614uCzvfi44KzJss2CCWsuJ5sNGkE5B
+2026-12-11T13:46:31.260Z evidence chain head for run 245 published on devnet: e2ym6U179LWZjT78jFCRqbeAzaUXcXWzaVyH5tTwuaPJDYzfSji7jAvgUdT7LvNyHexKjZm4iErNFbPQJanoPRX
+2026-12-11T14:06:31.265Z evidence chain head for run 249 published on devnet: SsrtdM8A1m1qCCb4mkCLzWGGXcP4DL2ndXXEE8ThzCsGnUggcEryKrBS8ps5m7mRtvcemTsC6PnQrh9dRwRxLit
+2026-12-11T14:26:31.279Z evidence chain head for run 253 published on devnet: 365MxwcERxaW8eu9VoPgBRaWeigNJHAGNpCXfhfiTvQqy4qkaRvbFSQ2ic3yjFKGqBTgEEVuDZet861AqX7y9sXt
+2026-12-11T14:46:31.396Z evidence chain head for run 257 published on devnet: 3CjDYhNQuh7YYs2ziwtmBVUqpnqtx6yN5ME1dCGNVMqprd6M4n96Jbkq4CdPA3guRGBGV7CzRr1NZfUL39TGBDoh
+2026-12-11T15:06:31.293Z evidence chain head for run 261 published on devnet: 5m4JVREzMXU9RMirTCeLARwy7PwSG1vFxwDTD9bdVxxneotT21nPzxJyfgKpqiRRsnKShRGARLR3rbf3sN4S5J6k
+2026-12-11T15:56:39.458Z collector heartbeat is 46 min old but its process is alive; leaving it
+2026-12-11T15:56:40.824Z evidence chain head for run 262 published on devnet: 4cGk8X3VAmG9K6GvqyvidA7YRLu2ivWTCzmwQVsyCaMVRqvWEsZQ8ntPRmwwWbw4bbXu8WPXcrczAzzLY7ndQzcU
+2026-12-11T16:06:30.115Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-11T00:00:00.000Z → 2026-12-11T16:10:00.000Z (970 min)
+2026-12-11T16:06:43.134Z notice inv:kmno-illustrative:mxc:KMNO/USDT:2026-12-11T00:00:00.000Z:2026-12-11T16:10:00.000Z
+2026-12-11T16:06:43.137Z investigating kmno-illustrative poloniex:KMNO/USDT 2026-12-11T00:00:00.000Z → 2026-12-11T16:10:00.000Z (970 min)
+2026-12-11T16:07:03.008Z notice inv:kmno-illustrative:poloniex:KMNO/USDT:2026-12-11T00:00:00.000Z:2026-12-11T16:10:00.000Z
+2026-12-11T16:16:31.189Z evidence chain head for run 267 published on devnet: 3rpHa3SSWDmBF19xNpZUJsCgdHn3GKohZzMoEnThGfhHGZiDerBjKE2Djfm72aJd5JGqmmfxEWUFXTTLPivmhWRi
+2026-12-11T16:36:31.269Z evidence chain head for run 271 published on devnet: 2f4TfLzSGzFZgLhaGM41n3xcAvzRSXE3iHhwVBLSAfGzBPZ6viRUL5VGhKdeXTbdQxoYJkYYEwJeYBgoS4kqF3o6
+2026-12-11T18:25:18.855Z evidence chain head for run 274 published on devnet: 3VwCDCuokG1KurNgViTexmWFdtqX9cvtPBgJWbdFgS5sfe9uijAKJ3DMuAfegGPQffD9NqJ4Dc7jeuFkSFVbMfqD
+2026-12-11T18:41:31.401Z evidence chain head for run 277 published on devnet: 5nXAWGRjMT5Xjcizy8no6YPmLFKBvvDddSfKLQA4QNF3tFrhdZ99uxJUD6Gx2kYcbyrfYv5hD4EiUbEX1ioXvTdE
+2026-12-11T19:01:32.564Z evidence chain head for run 281 published on devnet: 2sMPSwZ8w63XbBy15KU35uKbLpW2FtVPV5gD2rGSPvGrhrP9r6i7s2iRJQsGURBvwWf4NwMP8dwMvwWUjYMX8dSN
+2026-12-11T20:16:07.275Z collector heartbeat is 61 min old but its process is alive; leaving it
+2026-12-11T20:16:08.984Z evidence chain head for run 284 published on devnet: EYaQFYM6mviawAchahfjiE5cwGuyMEAisLAdEj5zdAFc2JijiGBPsyvnczGPfBikjg9QdHFJag9PFa4SyRVHpfM
+2026-12-11T20:27:09.764Z collector heartbeat is 72 min old but its process is alive; leaving it
+2026-12-11T20:45:03.196Z collector heartbeat is 90 min old but its process is alive; leaving it
+2026-12-12T00:19:59.918Z collector heartbeat is 305 min old but its process is alive; leaving it
+2026-12-12T02:28:28.021Z collector heartbeat is 433 min old but its process is alive; leaving it
+2026-12-12T02:31:30.149Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-11T00:00:00.000Z → 2026-12-11T19:20:00.000Z (1160 min)
+2026-12-12T02:31:43.211Z notice inv:kmno-illustrative:mxc:KMNO/USDT:2026-12-11T00:00:00.000Z:2026-12-11T19:20:00.000Z
+2026-12-12T02:31:43.214Z investigating kmno-illustrative poloniex:KMNO/USDT 2026-12-11T00:00:00.000Z → 2026-12-11T19:20:00.000Z (1160 min)
+2026-12-12T02:32:02.243Z notice inv:kmno-illustrative:poloniex:KMNO/USDT:2026-12-11T00:00:00.000Z:2026-12-11T19:20:00.000Z
+2026-12-12T02:32:02.408Z notice settle:kmno-illustrative:2026-12-11T00:00:00.000Z/2026-12-12T00:00:00.000Z:e5e43bba787eb26e
+2026-12-12T02:32:02.409Z drafting the decision brief for held period kmno-illustrative:2026-12-11T00:00:00.000Z/2026-12-12T00:00:00.000Z
+2026-12-12T02:32:15.048Z notice brief:kmno-illustrative:2026-12-11T00:00:00.000Z/2026-12-12T00:00:00.000Z:e5e43bba787eb26e
+2026-12-12T02:32:15.049Z settle kmno-illustrative:2026-12-11T00:00:00.000Z/2026-12-12T00:00:00.000Z: blocked
+2026-12-12T02:32:16.122Z evidence chain head for run 286 published on devnet: 5dLe7s5qox4TxSRsiFndtmDMS58NKT223LXn69BeTeRaEo94LgrUmcUGFeUGWt8k4gZSuj4j6CVXcckDmMfKt2Jn
+2026-12-12T03:48:07.684Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-12T02:25:00.000Z → 2026-12-12T03:50:00.000Z (85 min)
+2026-12-12T03:48:32.977Z notice inv:kmno-illustrative:mxc:KMNO/USDT:2026-12-12T02:25:00.000Z:2026-12-12T03:50:00.000Z
+2026-12-12T03:48:34.173Z evidence chain head for run 289 published on devnet: 4JdUy8Svi8iT6r4G4kpQ6j79tShfiT3wBuQncQCmHProFfmbZC6P9vgkvu34HndPaeioHbWYtsa82w72x3nFcxbT
+2026-12-12T04:58:14.176Z collector heartbeat is 28 min old but its process is alive; leaving it
+2026-12-12T05:05:13.592Z publishing the evidence chain head failed (retrying every tick): Signature 55EgWnQjufzY84vELcxK2Jocm2gVtgdyf6BEeEruPEQjyV4Rw7fUUB4VugfoDpXxz78e6V2DGPQhF7K8rKcoUVU8 has expired: block height exceeded.
+2026-12-12T05:05:13.594Z notice anchor-behind
+2026-12-12T05:11:49.406Z collector heartbeat is 41 min old but its process is alive; leaving it
+2026-12-12T05:11:50.640Z evidence chain head for run 294 published on devnet: 4tk39RZ3UgMw5Dz2nz3Vk8iRaBa7pw2aBnF7xvWAk4XMta3RM2hVbpeFG8TFCDxJ1Wt4YUqFBjt6yf7chVHYLoHF
+2026-12-12T06:55:15.249Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-12T02:25:00.000Z → 2026-12-12T07:00:00.000Z (275 min)
+2026-12-12T06:55:38.207Z notice inv:kmno-illustrative:mxc:KMNO/USDT:2026-12-12T02:25:00.000Z:2026-12-12T07:00:00.000Z
+2026-12-12T06:55:39.558Z evidence chain head for run 296 published on devnet: 4Xvbzi4WQAxaUKLRzFpRHwEnu2JDTTu1s85VwfM8Y5WNDi4nVZXDqvg2enhHb1got5PvXLj9pet2TarhipT8b4dz
+2026-12-12T07:11:31.579Z evidence chain head for run 299 published on devnet: 3q3q26P4NXL73c8d2cmfwCBvwAnN2Yqy1SdaKkTncz6VxPrTycPVzE1MwgkBCELVFpX1ewhaCws7p8dbDqtS2FBy
+2026-12-12T07:31:31.533Z evidence chain head for run 303 published on devnet: 5TVg822Qrd4EaU8q2fswVVZAo6T6m9u7keDejZDDMFb5pfzuDEaLQkGVUd8wbeP1s2cTpxGXZeGS79T9geDA9YRg
+2026-12-12T07:51:31.295Z evidence chain head for run 307 published on devnet: 2Bgjpy2kaAjuGn4k5W1ZUJ8dLnjuVAiPrsU9jbB6qc6FuDX9R52nZG6xxtApchvXLCUyL3ybeezRiR7sSadwbq6z
+2026-12-12T08:11:31.672Z evidence chain head for run 311 published on devnet: Bm8BW6Ld6VSAtvkgoz8Sg6i31gWyhM2yPPs2WiHyFARAh9ZqtDYzBwnfVH1sich7JfcxEpFHZF4tHrjCXz8Ac3w
+2026-12-12T08:31:31.560Z evidence chain head for run 315 published on devnet: WJA2ZtE6ABVWd9YWChgkcuP31BtR9SrzoCinbqRtpdPYJAZfsKVonjSiego9jgNrhHEaZi7FkEys6cxP84JbsqR
+2026-12-12T08:51:31.696Z evidence chain head for run 319 published on devnet: 65HH5RKEDb6ixEdEsW4yGSQBo1PgySjEDsfjVAiAbwHXECXA9GL32UCeWtqkXw7bqczhrrfiuVAEPiXFfLHBSUXg
+2026-12-12T09:11:31.280Z evidence chain head for run 323 published on devnet: 2s7nEceUVRxcjsqNaXqw2868tiTfHxwN9LLuKu3SnQkPd1dEgiBvNWTGWzt4skHA8hhrAfsiyxtEaDWTkZa6RPfV
+2026-12-12T09:16:30.129Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-12T02:25:00.000Z → 2026-12-12T09:20:00.000Z (415 min)
+2026-12-12T09:16:50.122Z notice inv:kmno-illustrative:mxc:KMNO/USDT:2026-12-12T02:25:00.000Z:2026-12-12T09:20:00.000Z
+2026-12-12T09:31:31.467Z evidence chain head for run 327 published on devnet: B2gRMLBjgonAfcroNgjky1oPPcPJX61E97efduBf6BTSF5jZRJPTbKX85ANVQEJCxBwW1exYiChzRPngHD2GxT8
+2026-12-12T09:51:31.301Z evidence chain head for run 331 published on devnet: 4k4TgRsU8z9kgu5vDjYUcJjMJsEpxwJ1evJu2mk6BVfNfosJp259VJko9Hk9BbzdNUUTfkkcEHo4Yh3zs6TST9pd
+2026-12-12T10:11:31.357Z evidence chain head for run 335 published on devnet: 33AVUgYDz29WJhfCMJZMQ5U1sNGw1ejFY6Rh4x1qbXuUD8393ea8Ur82VZpqMRUpHNUshPjcQ1jKT3JrLLoGvFJ1
+2026-12-12T10:31:31.272Z evidence chain head for run 339 published on devnet: 4ybBrF8c5SEdP2vZYKPasrHvLfrvsWtCzsGKjS6zRA4sLMoQQHLSsf4yun2TGN9c4kpmzfYwhqj1QhYmfe3Rxbaq
+2026-12-12T10:51:31.190Z evidence chain head for run 343 published on devnet: 5mmAeSZQchQ2REv7LGDt1UiwFgrUCeHAz7o7an1xpLgXcDK9Csf2bLnP11tZfKSceJ6t3CNFmaGBBw5toHPJJkLp
+2026-12-12T11:11:31.847Z evidence chain head for run 347 published on devnet: 1WWEGto3kDah2iGGUYH5cxQ34wYZrTkn8pNRwu5dXigPeR4jjg3S6wHn2aSzrjyT3EdGEHnkUrQJhpqSAnWySYB
+2026-12-12T11:31:31.342Z evidence chain head for run 351 published on devnet: 2ChXvMM4Ap9i9TWghKYg4tLmb8myBc5psBe8NkBMNym54piLSJHMq9Cz5qFLsuz8GCogLH1Fb5Q9uZkV8TA3sk7J
+2026-12-12T11:51:31.206Z evidence chain head for run 355 published on devnet: 3ouFdaFpqMGYfYQi9pDmsEdSrFZiKohtsRp2duZvGWz7o26H6u2eSz5szEJLdTENbNS8xjHW1DQYADRVz1XXtRCH
+2026-12-12T12:11:31.273Z evidence chain head for run 359 published on devnet: XXQW7m1rRzRC2bPudCGKt3og1TNWEHStfUT9CuobPKsuReAhg5WTMMiF2dTRm9QLpZCLXV2wS4LHoHitqPaNPUt
+2026-12-12T12:31:31.369Z evidence chain head for run 363 published on devnet: 5BarN2226UgKjb6jFgGHYAZzCe9sSqFZ7FVh5U69Bz1ctizFhMTfyfjz87qgNeGv5bZZdk1VPqrixorr8vz4py6T
+2026-12-12T12:46:30.139Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-12T02:25:00.000Z → 2026-12-12T12:50:00.000Z (625 min)
+2026-12-12T12:46:45.984Z notice inv:kmno-illustrative:mxc:KMNO/USDT:2026-12-12T02:25:00.000Z:2026-12-12T12:50:00.000Z
+2026-12-12T12:46:47.232Z evidence chain head for run 366 published on devnet: 5aGjGkfc5ARRQFUBqz4jWTf99wjoLAhmir8nZqm5FFcXBZGpva54nY8JRLnw1QMoxj5WTqD7APcwRGhmVGtEkZVD
+2026-12-12T13:06:31.510Z evidence chain head for run 370 published on devnet: 4bJyKNVcvG7Bnrwk1vyaRsEnKrSBUhKeGReMmVFqcsAwvb3yEDCbmoGYjvdyhp1pQocdzK57XxryxsMiVU9u8zg
+2026-12-12T13:26:31.407Z evidence chain head for run 374 published on devnet: 54thZEAqGbyebeD6cFs8gDrd3ZUHyv9GhayNYRVFXfcngvdAVrQv5NpzGaoTsjZxfjzC3f3d6qVcWcHfyWBhyL3f
+2026-12-12T13:46:31.573Z evidence chain head for run 378 published on devnet: 45QNPY6HTJfisu7MfLEXdpPVdmQMF9Fkf59cr8ucGHYRfpZpTyakn8Dsfwo3MafoQuopeqpU1Le3s7YwTGrHa6yY
+2026-12-12T14:06:31.573Z evidence chain head for run 382 published on devnet: jBNR9LNYSZazbcxgRrQEKACPRXvxrpK6ELWYe9LUnkzQKoRSVBzgbnTFRhV2nd7KYspJJM1jaYxjgwAMjgG8GcS
+2026-12-12T14:26:31.526Z evidence chain head for run 386 published on devnet: 4ZF4mQygmmGNkbRj1eWNL4hid2hp3QNX3SzXfDinbPaUd35xr2JE4z4WKeveJTR4SrvCdu8tgzcwNct4ijJDjAuG
+2026-12-12T14:46:31.613Z evidence chain head for run 390 published on devnet: 4sStrEkCRqBaTJsZoh6C2emgEQXekpugJR1nvscppt6UR6nkRJBRTM8Cfd6gGH8kwDPyFrbQE248Xxvyy8cvNXCP
+2026-12-12T15:06:31.438Z evidence chain head for run 394 published on devnet: 2yPDz9aj9M2jqFHXWJAFiQ5PUWo8Ju7vCBGvQ6We9hnrobMAzhD3r4DEWWwpt1WHtbfA9Q75ow2ptHgbCnixy9wP
+2026-12-12T15:26:31.576Z evidence chain head for run 398 published on devnet: rKoVQF5caFfkNcTs4BD2HLqun2S6QXA4yq5AsvCE5eWkRJ87pzwYwhu8sfuU7PVMPRkCMN5WxSVzR7XphxbHGZf
+2026-12-12T15:46:31.222Z evidence chain head for run 402 published on devnet: 4uAGH66MpJfmxGo89p8eVWPDuBacMypDj55jvGu2cX471kr757FZ7am8S842v8yMHJE3Cgz6eB5btSgwK2qapb84
+2026-12-12T16:06:31.347Z evidence chain head for run 406 published on devnet: BmWGuVPCDVmoDmhG7V6gkiG6XZn5UN2Rky1xPRj96aT8TUfebzca3M4Fjx6uKsXz46QKBwcSCKMbiKhzwkjUhjd
+2026-12-12T16:26:31.353Z evidence chain head for run 410 published on devnet: 4B5Vq5EZsCVmQjNbh6Bu7wazHxhjsB3EaTVgGvsJKmNdF46gaKwoiUEznFqySX7SjT2gGbHmY7TTXkQQ71okrr5i
+2026-12-12T16:46:31.250Z evidence chain head for run 414 published on devnet: b6iB6eFXL7gQfdU796wvSJTiAdeRa4XMwLdPJwjJMWRmLqa9k66nUdnx9ZhN24CtGF1wCbFctASY72yB4hrMJHG
+2026-12-12T17:06:31.133Z evidence chain head for run 418 published on devnet: 32b3AZpTwjEskeERp1WXW8e2DkpaEXG7UoNNJWz3y7hmWq7Fd2FZYtYaR916wyMaALxW4hQqytgLcEe9iV7MHErM
+2026-12-12T17:26:31.279Z evidence chain head for run 422 published on devnet: 4hXn5BzNVcNcjnrfB4th3VUYywMZCEEhQc4hRT6FcW26rykdBpd2EtEy6hdb5SBYhY47n4EiHJkYYJ68hJonNc5W
+2026-12-12T17:46:31.362Z evidence chain head for run 426 published on devnet: 5a8zwgxm41RHwAr6b2s5oZYgns6UfVUpEXPBJkp2xn9Z2uqQuB1k5JzfKjqsjLnhXorkaYHJ393zBg2ebZnJu4nY
+2026-12-12T18:01:30.149Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-12T02:25:00.000Z → 2026-12-12T18:05:00.000Z (940 min)
+2026-12-12T18:01:48.869Z notice inv:kmno-illustrative:mxc:KMNO/USDT:2026-12-12T02:25:00.000Z:2026-12-12T18:05:00.000Z
+2026-12-12T18:01:50.152Z evidence chain head for run 429 published on devnet: 2ikwHhr3k7a4oUZtzCNGmvHSTqkFCzYxL33nrHJGNreWT1VsHfmAzfSYoEPrqicStq8JFgEQwkgtah2YUB4PZVbV
+2026-12-12T18:21:31.319Z evidence chain head for run 433 published on devnet: 5Wo8Cmh33BK7m1phF7as96TSuABVfvgVNyKZghULy21EpZxoE6oReSGo9myaLqDX4NvZMiKFf2MLNqruu2hwzwXQ
+2026-12-12T18:41:31.536Z evidence chain head for run 437 published on devnet: 65kWQYkVH7SW6Mk176ZiDF2moJHVpEDdKzvf188LU5HHqbySypn1HDrugXUioLsXp5zKMvjS8tqUAuaMoizjgBEP
+2026-12-12T19:01:31.448Z evidence chain head for run 441 published on devnet: 5RzM31e4mJCR4xVUjYPskpAScfS4bCdB65axBnuzth3F9jku8cXahMAxVFAg1vFaPHP3N2t1GzTajvMYwBqbkVHT
+2026-12-12T19:21:31.295Z evidence chain head for run 445 published on devnet: 63LFJKXqWw7CKykrK3XhkJXXr3mkXog6vqNdR28Aeq7vxjn67CkYvb4m9YEfSJnovGTnmyjtstHGWbqqwPa9zg5M
+2026-12-12T19:41:31.548Z evidence chain head for run 449 published on devnet: 7cHV3TWdHEgcP1Jwuq2jtda9FzTCehGMcCiLjpzSDvSmDz8w2kiGNYwvmRyqbBjLoy8Nnb6npCTNj4bR4G4LruJ
+2026-12-12T20:01:31.452Z evidence chain head for run 453 published on devnet: 4Meg3wz5esu2NYj4JWaEYh9kteieXRWn53xs1vHicD5BYMVjUeivJGNThvZVcqoQq451PJrT3NuB1fDqAHQ2VuBV
+2026-12-12T20:21:31.606Z evidence chain head for run 457 published on devnet: MH6i7pcNtnqzsonQPf3Kbxye4f2G7FxyTxSva9up9T1fTdMNqGND9ohPXwbhUF2y8RSPS1nX3fCw6rWCMTXHwLA
+2026-12-12T20:41:31.704Z evidence chain head for run 461 published on devnet: q3X6bAGsUabkkNpjmrwKHRD62en1SZ6essDhc3tfcYVT5B4trRSP9kQUhDSudLb6CaZKeSVH2L6ALZ9AMWvZYHT
+2026-12-12T21:01:31.208Z evidence chain head for run 465 published on devnet: 3ea49pQsdDZCE1h6dXKSpCFhnKZ9JTgPNzf3UJ3DryZJZxDZ4aUTn5kZGs95xKbF3NhHzQfUiHt5gvGjJAHDr5hy
+2026-12-12T21:21:31.407Z evidence chain head for run 469 published on devnet: 3uVcuJqEt2Zo2N455qHGQv4WsJE9FRTqeVGCAdyeMJuMH5A4hGR72hwpdbdWB9Y1mwJAXs4MDGyHU28akcVAVc7P
+2026-12-12T21:41:31.424Z evidence chain head for run 473 published on devnet: 2wXey8urbNRxNvfiLrMYVj4TaCSSEhBNSeMKC7xVHsQm2HLSijxDvL2wDoQJ5y6wgR1YkDycbhQpD9kgEFtn1dm
+2026-12-12T22:01:31.292Z evidence chain head for run 477 published on devnet: 3oKFPB6L6PRto5DBQyme9ZugcA68QLD2jQceobw63U9YwBk2E5tMm5Wc3pQaVpLjM9mXAfY8vJJT2dyzwxqTad32
+2026-12-12T22:21:31.276Z evidence chain head for run 481 published on devnet: 49Tahkgt1na4WTKPVGWU13Pgchw1knuqqKaTg3aMoRWFBAtt9gPbhj4toPVkBeJEAFThyoa9EoaSfZY6c3Fjdn8P
+2026-12-12T22:41:31.371Z evidence chain head for run 485 published on devnet: 3A76TiMpxy248dhih66M61ymWmdqpvaHKQ61DihjtwNhT13VzAqXTqD8BGR49GAvfYHN3LfNc41cYcpiQiRTYmCY
+2026-12-12T23:01:31.654Z evidence chain head for run 489 published on devnet: KoLntd3jrJE1Qhetomd3dFoGNXezhK7p6m8JFokCmi3fp9xJ8zjJ18mpBvDNWn2fpLMFy52KipBUaYjCgtYgJLf
+2026-12-12T23:21:31.810Z evidence chain head for run 493 published on devnet: 4ns7GHmJqZLdA8HmLsQy3NNHaibyFwjTqidSnt6G5qNJeEAZiomJGDDSjreRzGTMacj2ADq2Zz8nbWAjam7r8tx2
+2026-12-12T23:41:31.423Z evidence chain head for run 497 published on devnet: 2BDn27XY1WnihJBEGMhgUVSdcNC53R49mtRWeNDxZX871ZtBzqzu7AXN9ekeZcPtaeKk3va5QMpUMmjqhThiVdiy
+2026-12-13T00:01:30.164Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-12T02:25:00.000Z → 2026-12-13T00:00:00.000Z (1295 min)
+2026-12-13T00:01:52.211Z notice inv:kmno-illustrative:mxc:KMNO/USDT:2026-12-12T02:25:00.000Z:2026-12-13T00:00:00.000Z
+2026-12-13T00:01:52.432Z notice settle:kmno-illustrative:2026-12-12T00:00:00.000Z/2026-12-13T00:00:00.000Z:4f98b88e342a6cdd
+2026-12-13T00:01:52.432Z drafting the decision brief for held period kmno-illustrative:2026-12-12T00:00:00.000Z/2026-12-13T00:00:00.000Z
+2026-12-13T00:02:03.574Z notice brief:kmno-illustrative:2026-12-12T00:00:00.000Z/2026-12-13T00:00:00.000Z:4f98b88e342a6cdd
+2026-12-13T00:02:03.575Z settle kmno-illustrative:2026-12-12T00:00:00.000Z/2026-12-13T00:00:00.000Z: blocked
+2026-12-13T00:02:04.889Z evidence chain head for run 501 published on devnet: 46jVLmwyqBBUsgWjdCpfFa2LmczyQHsENqpbHaZ6JhzWrGxybXzioAYwcwW6rAw52c9EW7fVV5qXJxT6sLRVACCL
+2026-12-13T00:21:31.383Z evidence chain head for run 505 published on devnet: 2AXowiFFEbXRJfVBs92opMYLrFkECwEU86nUvabVrQ9vMzp4xhtwFJWNcCmRmvQbD1qnTmRzT89NB8iByEWXVLMm
+2026-12-13T00:26:30.165Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-13T00:00:00.000Z → 2026-12-13T00:30:00.000Z (30 min)
+2026-12-13T00:26:41.332Z notice inv:kmno-illustrative:mxc:KMNO/USDT:2026-12-13T00:00:00.000Z:2026-12-13T00:30:00.000Z
+2026-12-13T00:41:31.463Z evidence chain head for run 509 published on devnet: 42QyXN9jPUeKANcqP4kZ5T8NHtth2dsYtGQMKMub3HYCkYkV8Evg6ii4XEXYDER9hWey485Vq5ji5WTfU1UcivCV
+2026-12-13T01:01:31.299Z evidence chain head for run 513 published on devnet: 5a49dBpRMpBvyuyaWmyRi36fH4DBcRrFBBom2oRmcJqBwSHpGjtLkAo5RBk6MoZSWKoEMsjLZrXgesfcrgX6NQn5
+2026-12-13T01:21:31.279Z evidence chain head for run 517 published on devnet: 36Ki52umbf3XNE3hi7nK1KTsDHrXAWmCuMt4fGo4X7kdjx2evE5t64fjmmKyP1t1RWc3rKSC4J3wGXph7C16388S
+2026-12-13T01:26:30.164Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-13T00:00:00.000Z → 2026-12-13T01:30:00.000Z (90 min)
+2026-12-13T01:26:45.116Z notice inv:kmno-illustrative:mxc:KMNO/USDT:2026-12-13T00:00:00.000Z:2026-12-13T01:30:00.000Z
+2026-12-13T01:41:31.494Z evidence chain head for run 521 published on devnet: 2xGrXuv7KrWEW5kHhPSVvckZVSnMWWxqLa541Sf4qfatzqCc8oJibakiuU1EnZk9hiDP6F6BG298RjhtcyXxk5qi
+2026-12-13T02:01:31.302Z evidence chain head for run 525 published on devnet: 5JfJYtpgNTM6h2i1KsqMmaUk8Kbyk17U3dZXqcGAXptihS91yptK259Lm7vwzN8xgumq7RwqvQAP8HtQ7VjJoJvX
+2026-12-13T02:21:31.385Z evidence chain head for run 529 published on devnet: SSuJ8z1c79hjpSVk8UqR3JCb5nrGgj5AtaSeygsrwrRBXrT2b5Kyx38fsZ3xtHx65EzcNjQAAGvWJGsRSRUageJ
+2026-12-13T02:26:30.163Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-13T00:00:00.000Z → 2026-12-13T02:30:00.000Z (150 min)
+2026-12-13T02:26:47.883Z notice inv:kmno-illustrative:mxc:KMNO/USDT:2026-12-13T00:00:00.000Z:2026-12-13T02:30:00.000Z
+2026-12-13T02:41:31.452Z evidence chain head for run 533 published on devnet: mpX4XZPrQ3iqZk3DqD36Ax74NQ5BCCstaHPAMAKQmwwqkHQV5YDhW3VASCFbGwZeFevgbCF7Lo3ifjLm5niERue
+2026-12-13T02:51:30.157Z investigating kmno-illustrative binance:KMNO/USDT 2026-12-13T02:25:00.000Z → 2026-12-13T02:55:00.000Z (30 min)
+2026-12-13T02:51:41.402Z notice inv:kmno-illustrative:binance:KMNO/USDT:2026-12-13T02:25:00.000Z:2026-12-13T02:55:00.000Z
+2026-12-13T03:01:30.152Z investigating kmno-illustrative binance:KMNO/USDT 2026-12-13T02:25:00.000Z → 2026-12-13T03:00:00.000Z (35 min)
+2026-12-13T03:01:44.778Z notice inv:kmno-illustrative:binance:KMNO/USDT:2026-12-13T02:25:00.000Z:2026-12-13T03:00:00.000Z
+2026-12-13T03:01:46.336Z evidence chain head for run 537 published on devnet: 2iPwhSWmxwEgbRyrB1G6UPpM5Nod8ds1KCKjL1ieb43WBJLYToJgUoYxPRYGxtnFhRNn5wNAjKV6PPk6qHDYNgkG
+2026-12-13T03:21:31.527Z evidence chain head for run 541 published on devnet: NMxGykv8micSsLVQVrj7srUCfc3C5a34jEK9yiPLbisdNECo11xTvv3DLXGoCmnzHKHDzobreiAhszmvrMGguGJ
+2026-12-13T03:41:30.170Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-13T00:00:00.000Z → 2026-12-13T03:45:00.000Z (225 min)
+2026-12-13T03:41:45.195Z notice inv:kmno-illustrative:mxc:KMNO/USDT:2026-12-13T00:00:00.000Z:2026-12-13T03:45:00.000Z
+2026-12-13T03:41:46.517Z evidence chain head for run 545 published on devnet: 23X3S9SL4jiUHzn196R3F5i93SAaAJLPDN7hF2oeoYDSqGHXgGfCTzF6N16N6DDMdR6FcmmYqVo4EFwaiWWn1VLN
+2026-12-13T04:01:31.722Z evidence chain head for run 549 published on devnet: 2MHjkqttW8sMRepsePFRC9dhCjB75xc4DTq799sExRU9q4tHjmBdy1Q411jtSDoKHjun33vVdMgsMBZmpMTJA8g5
+2026-12-13T04:21:31.677Z evidence chain head for run 553 published on devnet: 2ZL3jCtDjuZLUGh3kQwA64pqxNZmWtDPu94Crf13vJW7BwggzJH4qgJtjicQEwVjFtx2T2TLFsNoQaMtFMrjSRse
+2026-12-13T04:41:32.349Z evidence chain head for run 557 published on devnet: 5bseujzusLVyqcjLCj8B64hDtzduUZStptjs2ZJg3F6423kVsNuuwrYmLabyHQFUAhred9orCZ4TkBeDTUHLp8fc
+2026-12-13T05:01:31.617Z evidence chain head for run 561 published on devnet: 3LyRxfojfpqzb6qgfxSJBj7BHDSrFWAz2YN1RA7DwpurULgiBapHckfb5zwyDF5J5i6sWdns5TmiPAXrQUxNkgNf
+2026-12-13T09:51:31.126Z collector heartbeat is 281 min old but its process is alive; leaving it
+2026-12-13T09:51:34.659Z investigating kmno-illustrative mxc:KMNO/USDT 2026-12-13T00:00:00.000Z → 2026-12-13T09:55:00.000Z (595 min)

@@ -147,3 +147,321 @@ Poloniex KMNO/USDT stayed below thresholds from 2026-12-11 00:00 UTC to 2026-12-
 
 **What changed since last period:** we now have a baseline. It shows no new exchange outage, but Poloniex books look empty across tokens, so the cause could be the exchange as much as the market maker. **Next step:** a person should ask Poloniex whether this pair was quoting and matching normally, and decide whether the venue should stay in the mandate.
 
+--- 2026-12-11T16:06:43.133Z [alert]
+🔴 KMNO (illustrative mandate): mxc:KMNO/USDT 00:00–16:10 UTC · MM breach (high confidence)
+
+MEXC KMNO/USDT depth stayed far below the mandate minimum from 2026-12-11 00:00 UTC to 2026-12-11 16:10 UTC while the exchange and other KMNO venues were working normally.
+
+**What happened:** From 2026-12-11 00:00 UTC to 2026-12-11 16:10 UTC (16.2 hours), mxc:KMNO/USDT was below the mandate's thresholds in 185 of 185 samples. The shortfall continues one that began at or before 2026-12-10 19:21 UTC, in the previous period. The minimum is $10,000 on each side within ±2%, but the median thinner-side depth was only $1,014. The median spread of 0.65% was inside the 1.00% limit, but it peaked at 1.09%. None of the samples were stale.
+
+**What we checked:**
+- On the same exchange, 10 tokens are listed. The code check found none of the other tokens degraded, so it does not support an exchange-side excuse.
+- At 2026-12-11 08:02 UTC, 2 of 9 KMNO venues were failing. Larger venues were deep, for example binance at $135,831.
+- The largest one-hour moves were -1.75% (2026-12-11 06:55 UTC to 2026-12-11 07:55 UTC) for SOL and +2.42% (2026-12-11 15:00 UTC to 2026-12-11 15:57 UTC) for BTC. Both were below the 5.00% excuse threshold.
+
+**Verdict:** The venue was below its obligation while the exchange was working, and no excuse in the mandate applies. This is consistent with the previous period's verdict. Compare the outage with the mandate's longest allowed single outage of 2.0 hours.
+
+**Next step:** Count this as a market-maker breach and ask for depth on this venue to be restored.
+
+--- 2026-12-11T16:07:03.008Z [warn]
+🟠 KMNO (illustrative mandate): poloniex:KMNO/USDT 00:00–16:10 UTC · Needs a human (medium confidence)
+
+The Poloniex KMNO/USDT book stayed empty from 2026-12-11 00:00 UTC to 2026-12-11 16:10 UTC (16.2 hours). Other Poloniex books were also empty, but the code check does not confirm an exchange-side cause.
+
+**Recommendation: a person should review this.** Poloniex KMNO/USDT was below the mandate's thresholds from 2026-12-11 00:00 UTC to 2026-12-11 16:10 UTC (16.2 hours, against a longest allowed single outage of 2.0 hours). **185 of 185** samples breached. The median spread was 6.25% (cap 1.00%) and the median ±2% depth on the thinner side was $0.00 (minimum $10,000). The shortfall had already started by 2026-12-10 19:21 UTC.
+
+What we checked:
+- **Market:** SOL's largest 1h move was -1.75% (2026-12-11 06:55 UTC to 2026-12-11 07:55 UTC) and BTC's was +2.42% (2026-12-11 15:00 UTC to 2026-12-11 15:57 UTC). Both are under the 5.00% excuse threshold.
+- **Other venues:** 2 of 9 venues failed. Binance quoted 0.17% with $135,831 of depth.
+- **Poloniex:** PYTH also had $0.00 depth at a 99.1% spread, but that is its usual 99.2%. JUP and W have no baseline to compare. The code check does **not** hold, so excusing this would not move money.
+- No relevant news was found, and the data was fresh (0.00% stale).
+
+This matches last period's needs_human verdict, and the evidence has not changed. **Next step:** ask Poloniex whether its Solana-token books are effectively dormant, and ask the market maker whether quotes were live on this venue.
+
+--- 2026-12-12T02:31:43.210Z [alert]
+🔴 KMNO (illustrative mandate): mxc:KMNO/USDT 00:00–19:20 UTC · MM breach (high confidence)
+
+KMNO on MEXC stayed below its ±2% depth obligation from 2026-12-11 00:00 UTC to 2026-12-11 19:20 UTC while the exchange and other KMNO venues were working normally.
+
+**What happened:** mxc:KMNO/USDT was below the mandate's thresholds from 2026-12-11 00:00 UTC to 2026-12-11 19:20 UTC (19.3 hours). All 204 of 204 samples breached. The obligation is at least $10,000 on each side within ±2%, but the median thinner-side depth was only $866. The median spread of 0.65% was mostly within the 1.00% cap, although it peaked at 1.31%. This continues the shortfall Kept first recorded at 2026-12-10 19:21 UTC.
+
+**What we checked:**
+- **Exchange health:** 10 tokens on this exchange were sampled, and the code check found no degradation among the other tokens (10 listed). None had stale data, and their spreads were near their usual levels. The corroboration rule does not hold.
+- **Other KMNO venues:** at 2026-12-11 09:35 UTC, only 2 of 9 venues failed. Binance showed $146,772 on its thinner side.
+- **Market moves:** SOL's largest 1h move was -1.75% (2026-12-11 06:55 UTC to 2026-12-11 07:55 UTC) and BTC's was +2.42% (2026-12-11 15:00 UTC to 2026-12-11 15:57 UTC), both under the 5.00% excuse threshold.
+- **News:** no maintenance or listing notice.
+
+**Verdict:** not excused. This is consistent with the previous period's verdict. Next step: count the full window against the mandate and ask for depth on this venue to be restored.
+
+--- 2026-12-12T02:32:02.243Z [warn]
+🟠 KMNO (illustrative mandate): poloniex:KMNO/USDT 00:00–19:20 UTC · Needs a human (medium confidence)
+
+Poloniex KMNO/USDT stayed below the mandate's thresholds from 2026-12-11 00:00 UTC to 2026-12-11 19:20 UTC, but other Poloniex tokens had the same empty books before and during the incident, so a person needs to decide.
+
+**What happened:** From 2026-12-11 00:00 UTC to 2026-12-11 19:20 UTC (19.3 hours), poloniex:KMNO/USDT was below the mandate's thresholds in 204 of 204 samples. The median spread was 5.93% against a maximum of 1.00%, and the median thinner-side ±2% depth was $0.00 against a minimum of $10,000. The shortfall had already begun by 2026-12-10 19:21 UTC, and the mandate's longest allowed outage is 2.0 hours.
+
+**What we checked:**
+- Other KMNO venues: only 2 of 9 were failing. Binance had a spread of 0.17% with $146,772 of depth.
+- Market moves: SOL's largest 1h move was -1.75% (2026-12-11 06:55 UTC to 2026-12-11 07:55 UTC) and BTC's was +2.42% (2026-12-11 15:00 UTC to 2026-12-11 15:57 UTC), both under the 5.00% threshold.
+- Poloniex itself: PYTH had a median spread of 99.0%, about the same as its usual 99.2%. JUP had 46.4% stale samples and W a spread of 98.0%, but neither has a baseline to compare against. The exchange check did **not** confirm an exchange-wide problem, so this cannot count as excused.
+
+**Why it needs a person:** Several Poloniex tokens had empty books both before and during the incident. The cause could be the exchange or the market maker. The previous period was also classified as needing a person, and that hasn't changed. What's new is that PYTH now has a baseline, and it shows its book was already empty before the incident.
+
+**Next step:** Ask Poloniex whether its KMNO order book and API were working normally, and ask the market maker for its quoting logs on this venue.
+
+--- 2026-12-12T02:32:02.408Z [warn]
+🟠 KMNO (illustrative mandate): period 2026-12-11T00:00 → 2026-12-12T00:00 UTC closed: blocked, needs a human (280.26 of 1000 USDC would be payable)
+
+Evidence coverage 70.8% is below the 90.0% minimum.
+binance:KMNO/USDT has evidence for only 70.8% of the period, below the 90.0% minimum every venue must meet.
+Kept's own collector ran in only 70.8% of the period's slots; that gap is the monitor's, not the market maker's.
+Blended uptime 84.8% on a curve of 0% pay at 80.0% to full pay at 95.0% gives 32.0%.
+2 outage(s) longer than 120 min cost 4.00%.
+Pay is the lower of the contract default (50.0%) and the measured 28.0%: 28.0%. A human must accept thin evidence before it is paid.
+
+Not proposed:
+- 1 incident(s) unresolved; investigate them or pass --accept-unresolved to settle with them counted as breaches.
+- evidence coverage is below the mandate minimum; a human must review it and pass --accept-thin-evidence (pay would be the lower of the default and the measured amount).
+- loaned-inventory balances were read in only 204 of 288 slots, below the 90% minimum; a human must review and pass --accept-inventory.
+
+After reviewing, a human can settle it with:
+DRY_RUN=0 npm run settle -- kmno-illustrative --period 2026-12-11 --accept-unresolved --accept-thin-evidence --accept-inventory
+
+Report sha256 c67bdd50584a3aab03614a517097ba58221bf4d5c383fa3ccefe9cb7047845a8
+
+--- 2026-12-12T02:32:15.048Z [warn]
+🟠 KMNO (illustrative mandate): decision brief for the held period 2026-12-11
+
+For 2026-12-11 00:00 UTC to 2026-12-12 00:00 UTC, weighted uptime was 84.8% (full pay at 95.0%) and evidence coverage was 70.8%, below the 90.0% minimum. If the guardrails are cleared, 280.26 USDC of the 1000.00 USDC retainer would be paid and 719.74 USDC withheld. The MEXC (mxc) incident is the market maker's breach: the book there was too thin while the exchange worked normally. The Poloniex incident is unresolved and is already counted as a breach in the payable amount. I recommend overriding the unresolved and thin-evidence flags, but holding payment until the loaned-inventory balances have been confirmed.
+
+**Decisions for a person:**
+- `--accept-unresolved`: **override**. The Poloniex incident (19.3 hours) is already counted as a breach in 280.26 USDC, so overriding cannot overpay. Kept could not tell an exchange fault from the market maker's here, and waiting would not change the amount.
+- `--accept-thin-evidence`: **override**. Coverage of 70.8% is below the 90.0% minimum. Pay would be the lower of the default and the measured amount, so thin evidence cannot raise the payout. The breaches that were seen are clear and well documented.
+- `--accept-inventory`: **keep holding**. Loaned-inventory balances were read in only 204 of 288 slots (alerts: 0). Gaps that large leave the loaned tokens unverified. Hold until the balances are confirmed directly or the reads recover.
+
+**Draft note to the market maker:**
+On mxc:KMNO/USDT, the median thinner-side ±2% depth was $866 against the required $10,000, for the whole window from 2026-12-11 00:00 UTC to 2026-12-11 19:20 UTC. This continues the shortfall first recorded at 2026-12-10 19:21 UTC. Please restore depth on that venue. For poloniex:KMNO/USDT, please share your quoting logs covering 2026-12-11 00:00 UTC to 2026-12-11 19:20 UTC.
+
+Drafted …
+
+--- 2026-12-12T03:48:32.976Z [warn]
+🟠 KMNO (illustrative mandate): mxc:KMNO/USDT 02:25–03:50 UTC · Needs a human (medium confidence)
+
+MEXC KMNO/USDT stayed below the depth minimum from 2026-12-12 02:25 UTC to 2026-12-12 03:50 UTC while other KMNO venues were deep; exchange-side cause cannot be ruled out or confirmed.
+
+**MEXC KMNO/USDT was below the mandate's depth threshold from 2026-12-12 02:25 UTC to 2026-12-12 03:50 UTC (85 minutes).** All 5 of 5 samples breached: the spread stayed within the 1.00% limit (median 0.81%), but the thinner side held a median of $581 against the $10,000 minimum. The shortfall had already begun by 2026-12-10 19:21 UTC.
+
+- **Token-wide?** No. At 2026-12-12 02:40 UTC, 1 of 8 venues failed; Binance showed $167,649 on its thinner side.
+- **Market move?** No 1h move was recorded inside the window. SOL moved +1.66% in the hour before, below the 5.00% threshold.
+- **Exchange?** Most MEXC pairs looked normal (PYTH spread 0.07%), but DRIFT showed $0.00 depth and CLOUD $371. Kept has no earlier baseline for these pairs, so the exchange check is **not corroborated** and an excuse cannot move money.
+- No relevant news. MEXC's trust score is 8/10.
+
+**Next step:** the evidence points toward a shortfall on this venue only. Before settling, a person should confirm whether DRIFT and CLOUD are normally this thin on MEXC and why the KMNO book figures stayed the same from sample to sample.
+
+--- 2026-12-12T05:05:13.593Z [warn]
+🟠 Kept: evidence chain heads are not reaching devnet
+
+Runs since 03:50 UTC are not anchored yet. If none is anchored within an hour of collection, verify --chain will not accept reports that rely on them. Check the agent key's devnet SOL and SQUADS_RPC_URL.
+
+--- 2026-12-12T06:55:38.206Z [alert]
+🔴 KMNO (illustrative mandate): mxc:KMNO/USDT 02:25–07:00 UTC · MM breach (medium confidence)
+
+MEXC KMNO/USDT was below the mandate's depth minimum from 2026-12-12 02:25 UTC to 2026-12-12 07:00 UTC, while other KMNO venues and most MEXC tokens were healthy.
+
+**MEXC KMNO/USDT was below the mandate's depth obligation from 2026-12-12 02:25 UTC to 2026-12-12 07:00 UTC (4.6 hours).** All 12 of the 12 fresh samples breached. The median ±2% depth on the thinner side was $581, against a minimum of $10,000. The spread stayed under the 1.00% cap (median 0.70%).
+
+- **Exchange:** All 10 tokens on MEXC returned fresh data. JTO, PYTH, ORCA and JUP kept deep books ($45,737, $28,949, $26,119, $59,439). DRIFT and CLOUD were also thin, but there is no earlier baseline, so the code check does not support an exchange excuse.
+- **Token:** At 2026-12-12 04:15 UTC, 1 of 8 KMNO venues failed. Binance showed $150,139.
+- **Market:** The largest 1h move inside the window was unavailable. Over the whole window, SOL moved +0.80% and BTC +0.40%, far below the 5.00% threshold. We found no relevant news, and MEXC's trust score was 8/10.
+- The shortfall already existed at 2026-12-10 19:21 UTC, so it was ongoing, not a sudden outage.
+
+**Not excused.** Count this as a breach and ask for depth on this venue to be restored. A reviewer may also want to check DRIFT's and CLOUD's usual depth on MEXC.
+
+--- 2026-12-12T09:16:50.121Z [alert]
+🔴 KMNO (illustrative mandate): mxc:KMNO/USDT 02:25–09:20 UTC · MM breach (high confidence)
+
+MEXC KMNO/USDT held only $581 median thinner-side depth against the required $10,000 from 2026-12-12 02:25 UTC to 2026-12-12 09:20 UTC, while the exchange and other venues were working normally.
+
+**What happened:** KMNO/USDT on MEXC was below the mandate's thresholds from 2026-12-12 02:25 UTC to 2026-12-12 09:20 UTC (6.9 hours). All 40 of 40 fresh samples breached. The spread stayed within the 1.00% cap (median 0.81%), but the thinner (bid) side held a median of $581 within ±2%, against the required $10,000. The shortfall was already present at 2026-12-10 19:21 UTC.
+
+**What we checked:**
+- Other venues: at 2026-12-12 04:15 UTC, only 1 of 8 KMNO venues failed; Binance had $150,139 on its thinner side.
+- Same exchange: other tokens had no stale samples (0.00%), and JTO, PYTH and JUP kept deep books ($55,753, $24,278, $67,465). DRIFT and CLOUD were thin, but there is no earlier baseline to compare with, so the code check does not support an exchange-side cause.
+- Market: SOL's largest 1h move was -0.48% (2026-12-12 07:45 UTC to 2026-12-12 08:45 UTC) and BTC's was +0.68% (2026-12-12 08:20 UTC to 2026-12-12 09:15 UTC), both well under the 5.00% threshold. No relevant news.
+
+**Verdict:** a breach, not excused. **Next step:** count these slots toward pay and ask for bid-side depth on this venue to be restored, since the shortfall began before this period.
+
+--- 2026-12-12T12:46:45.983Z [alert]
+🔴 KMNO (illustrative mandate): mxc:KMNO/USDT 02:25–12:50 UTC · MM breach (high confidence)
+
+KMNO on mxc was below its depth obligation from 2026-12-12 02:25 UTC to 2026-12-12 12:50 UTC while the exchange and other KMNO venues worked normally.
+
+**KMNO on mxc:KMNO/USDT was below the mandate's thresholds from 2026-12-12 02:25 UTC to 2026-12-12 12:50 UTC (10.4 hours).** All 82 of the 82 samples in that window failed the thresholds. The median depth on the thinner side within ±2% was $581, against a minimum of $10,000. The median spread was 0.87% and reached 1.35%, against a cap of 1.00%. The venue was already below its thresholds at Kept's earliest sample, at 2026-12-10 19:21 UTC.
+
+What we checked:
+- **Exchange health:** other tokens on mxc had no stale samples (0.00%), and several had deep books, such as JUP at $72,494 and ORCA at $35,340. The code check did not find an exchange-wide problem.
+- **Other venues:** at 2026-12-12 07:35 UTC, only 1 of 8 KMNO venues were failing. Binance showed $150,163.
+- **Market:** the largest 1h moves were +0.55% (2026-12-12 09:25 UTC to 2026-12-12 10:25 UTC) for SOL and +0.68% (2026-12-12 08:20 UTC to 2026-12-12 09:15 UTC) for BTC, both below the 5.00% threshold.
+
+**Verdict:** none of the mandate's excuses applies, so this counts as a market-maker breach. **Next step:** raise the mxc depth shortfall with the market maker and note that it started before this period.
+
+--- 2026-12-12T18:01:48.869Z [alert]
+🔴 KMNO (illustrative mandate): mxc:KMNO/USDT 02:25–18:05 UTC · MM breach (high confidence)
+
+KMNO/USDT on MEXC was below its ±2% depth obligation from 2026-12-12 02:25 UTC to 2026-12-12 18:05 UTC while the exchange and every other KMNO venue were working normally.
+
+**What happened:** mxc:KMNO/USDT was below the mandate's thresholds from 2026-12-12 02:25 UTC to 2026-12-12 18:05 UTC (15.7 hours), well beyond the longest allowed single outage of 2.0 hours. All 145 of 145 samples breached. The thinner side's median depth was $528 against the $10,000 minimum. The median spread of 0.87% was mostly within the 1.00% cap but reached 1.35%. The shortfall had already begun by 2026-12-10 19:21 UTC.
+
+**What we checked:**
+- **Exchange:** none of the 10 tokens sampled on MEXC had stale data (0.00% stale for JTO, for example). JUP ($68,339) and ORCA ($35,595) kept deep books. MEXC trust score is 8/10.
+- **Token:** at 2026-12-12 10:10 UTC, only 1 of 8 KMNO venues was failing. Binance, for example, held $167,493.
+- **Market:** the largest one-hour moves were SOL +0.71% (2026-12-12 13:20 UTC to 2026-12-12 14:20 UTC) and BTC +0.84% (2026-12-12 13:20 UTC to 2026-12-12 14:20 UTC), both below the 5.00% excuse threshold. The news showed no listing or maintenance event.
+
+**Why it is not excused:** the exchange was working, and the shortfall affected only this venue. DRIFT and CLOUD also had thin books on MEXC, but code_check does not hold because no other token has a pre-incident baseline.
+
+**Next step:** count this period as a breach and ask for depth on this venue to be restored.
+
+--- 2026-12-13T00:01:52.210Z [alert]
+🔴 KMNO (illustrative mandate): mxc:KMNO/USDT 02:25–00:00 UTC · MM breach (medium confidence)
+
+MEXC KMNO/USDT was below the depth obligation for the whole window from 2026-12-12 02:25 UTC to 2026-12-13 00:00 UTC while the exchange and the token's other venues were healthy.
+
+**MEXC KMNO/USDT was below the mandate's thresholds from 2026-12-12 02:25 UTC to 2026-12-13 00:00 UTC (21.6 hours).** All 216 fresh samples breached (216). Median thinner-side depth was $528 against the $10,000 minimum. The spread had a median of 0.87% and peaked at 1.46% against the 1.00% cap. The shortfall was already present at 2026-12-10 19:21 UTC, before this period began.
+
+What we checked:
+- **Exchange:** MEXC's other pairs had fresh data throughout (JUP stale share 0.00%). JUP and ORCA kept deep books ($65,153 and $35,032). DRIFT ($9) and CLOUD ($202) were also thin, but there is no earlier baseline for them, so the exchange-outage check is not corroborated.
+- **Token:** at 2026-12-12 13:10 UTC, 1 of 8 venues was failing. Binance held $148,935.
+- **Market:** the largest one-hour moves were -1.18% (2026-12-12 22:30 UTC to 2026-12-12 23:25 UTC) for SOL and -1.26% (2026-12-12 22:30 UTC to 2026-12-12 23:25 UTC) for BTC, both below the 5.00% excuse threshold. We found no relevant news.
+
+**Recommendation:** count this as a breach. Ask for the MEXC book to be brought back to at least $10,000 per side, and check the duration against the 2.0 hours single-outage limit.
+
+--- 2026-12-13T00:01:52.432Z [warn]
+🟠 KMNO (illustrative mandate): period 2026-12-12T00:00 → 2026-12-13T00:00 UTC closed: blocked, needs a human (500.00 of 1000 USDC would be payable)
+
+Evidence coverage 75.0% is below the 90.0% minimum.
+binance:KMNO/USDT has evidence for only 75.0% of the period, below the 90.0% minimum every venue must meet.
+Kept's own collector ran in only 75.0% of the period's slots; that gap is the monitor's, not the market maker's.
+Blended uptime 92.1% on a curve of 0% pay at 80.0% to full pay at 95.0% gives 80.6%.
+1 outage(s) longer than 120 min cost 2.00%.
+Pay is the lower of the contract default (50.0%) and the measured 78.6%: 50.0%. A human must accept thin evidence before it is paid.
+
+Not proposed:
+- evidence coverage is below the mandate minimum; a human must review it and pass --accept-thin-evidence (pay would be the lower of the default and the measured amount).
+- loaned-inventory balances were read in only 216 of 288 slots, below the 90% minimum; a human must review and pass --accept-inventory.
+
+After reviewing, a human can settle it with:
+DRY_RUN=0 npm run settle -- kmno-illustrative --period 2026-12-12 --accept-thin-evidence --accept-inventory
+
+Report sha256 d8c28b962fbd9c75e4175ea72b5f4792bfe697f9b6b788584f4ee18593db73ec
+
+--- 2026-12-13T00:02:03.573Z [warn]
+🟠 KMNO (illustrative mandate): decision brief for the held period 2026-12-12
+
+For the period 2026-12-12 00:00 UTC to 2026-12-13 00:00 UTC, weighted uptime was 92.1% against 95.0% for full pay, and evidence coverage was 75.0%, below the 90.0% minimum. If the guardrails are cleared, 500.00 USDC of the 1000.00 USDC retainer would be paid and 500.00 USDC withheld. The main shortfall is MEXC: its uptime was 0.00% because the KMNO book stayed thin from 2026-12-12 02:25 UTC to 2026-12-13 00:00 UTC (21.6 hours), and the investigator found this was the market maker's fault. I recommend passing the thin-evidence flag now but holding on inventory until the missing balance reads are explained.
+
+**Decisions for a person:**
+- `--accept-thin-evidence`: **override**. Coverage was 75.0% against a minimum of 90.0%. Passing this flag pays the lower of the default and the measured amount, so thin evidence cannot raise the payment, and unresolved incidents are already counted as breaches in 500.00 USDC.
+- `--accept-inventory`: **keep holding**. Loaned-inventory balances were read in only 216 of 288 slots (alerts: 0), so for part of the period nobody can confirm the loaned tokens were where they should be. Hold until the missing reads are backfilled or the market maker gives balance attestations for those slots.
+
+**Draft note to the market maker:**
+On MEXC KMNO/USDT, every one of the 216 fresh samples breached between 2026-12-12 02:25 UTC and 2026-12-13 00:00 UTC. Median thinner-side depth was $528 against the $10,000 minimum, and the spread peaked at 1.46% against the 1.00% cap. Other MEXC pairs kept deep books, so please bring the KMNO book back to at least $10,000 per side within ±2%. Please also send balance confirmations for the loaned-inventory slots we could not read.
+
+Drafted by Claude from the report and the investigations; a person decides.
+To clear every guardrail after review…
+
+--- 2026-12-13T00:26:41.331Z [alert]
+🔴 KMNO (illustrative mandate): mxc:KMNO/USDT 00:00–00:30 UTC · MM breach (high confidence)
+
+KMNO on MEXC stayed below the mandate's spread and depth thresholds from 2026-12-13 00:00 UTC to 2026-12-13 00:30 UTC, while the exchange and the token's other venues were working normally.
+
+**mxc:KMNO/USDT was below the mandate's thresholds from 2026-12-13 00:00 UTC to 2026-12-13 00:30 UTC (30 minutes).** All 6 of 6 samples breached. The median spread was 1.20% and the widest was 1.29%, against a maximum of 1.00%. Median thinner-side depth was $543, against a minimum of $10,000 per side.
+
+What we checked:
+- **Venue history:** the shortfall started at or before 2026-12-11 00:00 UTC. This window continues it; it is not a new outage.
+- **The exchange:** 10 tokens sampled on MEXC, none stale. The code check is not corroborated: 6 samples each, and none of the other tokens were degraded.
+- **The token's other venues:** at 2026-12-13 00:10 UTC, only 1 of 8 venues was failing. Binance, for example, showed 0.11% spread and $60,371 depth.
+- **Market moves:** SOL's largest one-hour move was -0.90% (2026-12-12 23:00 UTC to 2026-12-13 00:00 UTC) and BTC's was -0.96% (2026-12-12 23:00 UTC to 2026-12-13 00:00 UTC). Both were below the 5.00% excuse threshold.
+
+**Not excused.** The breach is specific to this venue, and this is consistent with last period's mm_breach verdict. **Next step:** count it against the market maker and ask for a plan to restore depth on MEXC.
+
+--- 2026-12-13T01:26:45.116Z [alert]
+🔴 KMNO (illustrative mandate): mxc:KMNO/USDT 00:00–01:30 UTC · MM breach (high confidence)
+
+KMNO on MEXC stayed below the mandate's spread and depth thresholds from 2026-12-13 00:00 UTC to 2026-12-13 01:30 UTC while the exchange and other KMNO venues were working normally.
+
+**What happened:** From 2026-12-13 00:00 UTC to 2026-12-13 01:30 UTC (90 minutes), the mxc:KMNO/USDT book was below the mandate's thresholds in 18 of 18 samples. The median spread was 1.20% and the widest was 1.29%, against a maximum of 1.00%. The median depth on the thinner side was $543, against a minimum of $10,000. The shortfall continues from the last period and has been visible since at least 2026-12-11 00:00 UTC.
+
+**What we checked:**
+- **The exchange:** the other tokens on MEXC had fresh data and spreads close to their usual levels. The exchange-outage check did not hold, and MEXC's trust score is 8/10.
+- **The token's other venues:** only 1 of 8 venues was failing at 2026-12-13 00:40 UTC. Binance had $63,301 of depth on its thinner side.
+- **Market moves:** the largest 1h moves were -0.90% (2026-12-12 23:00 UTC to 2026-12-13 00:00 UTC) for SOL and -0.96% (2026-12-12 23:00 UTC to 2026-12-13 00:00 UTC) for BTC, both under the 5.00% threshold. No relevant news.
+
+**Verdict:** this is a breach by the market maker, not excused. It matches the previous period's finding.
+
+**Next step:** count these slots against the venue's obligation and ask for a plan to bring MEXC depth back above the thresholds.
+
+--- 2026-12-13T02:26:47.882Z [alert]
+🔴 KMNO (illustrative mandate): mxc:KMNO/USDT 00:00–02:30 UTC · MM breach (high confidence)
+
+MEXC KMNO/USDT stayed below the mandate's spread and depth thresholds from 2026-12-13 00:00 UTC to 2026-12-13 02:30 UTC while the exchange and every other KMNO venue were working normally.
+
+**MEXC KMNO/USDT was below the mandate's thresholds from 2026-12-13 00:00 UTC to 2026-12-13 02:30 UTC (2.5 hours).** This continues the shortfall from the previous period.
+
+- All 30 of 30 samples breached. The median spread was 1.24% (max 1.62%) against a cap of 1.00%. Median ±2% depth on the thinner side was $665 against the $10,000 required. Stale data share: 0.00%.
+- MEXC itself was working normally. No other token there was degraded, so the code corroboration check did not hold. MEXC's trust score is 8/10.
+- KMNO was healthy on its other venues. At 2026-12-13 01:10 UTC, only 1 of 8 venues was failing, and that venue was MEXC.
+- SOL's largest 1h move was -0.90% (2026-12-12 23:00 UTC to 2026-12-13 00:00 UTC) and BTC's was -0.96% (2026-12-12 23:00 UTC to 2026-12-13 00:00 UTC). Both are under the 5.00% excuse threshold. We found no news about a listing change or maintenance.
+
+**Verdict: market-maker breach.** This matches the previous period's verdict, and nothing has changed since. The venue has been short since at least 2026-12-11 00:00 UTC, so check that against the 2.0 hours maximum single-outage limit. **Next step:** count this window against pay and ask for a date by which MEXC depth will be restored.
+
+--- 2026-12-13T02:51:41.401Z [alert]
+🔴 KMNO (illustrative mandate): binance:KMNO/USDT 02:25–02:55 UTC · MM breach (high confidence)
+
+Binance KMNO/USDT had less bid-side ±2% depth than the mandate requires from 2026-12-13 02:25 UTC to 2026-12-13 02:55 UTC, and Binance itself was working normally.
+
+**What happened:** From 2026-12-13 02:25 UTC to 2026-12-13 02:55 UTC (30 minutes), binance:KMNO/USDT was below the mandate's depth threshold in 6 of 6 samples. The spread stayed fine at a median of 0.11%, under the 0.50% cap. The problem was depth: the median thinner side was $47,454 against the required $50,000. The bid side was the short one, for example $46,829 at 2026-12-13 02:30 UTC.
+
+**What we checked:**
+- **Binance as an exchange:** it was working normally. Only 10 of the other tokens we track there were degraded, so the code check for an exchange-side excuse does not hold.
+- **Other KMNO venues** at 2026-12-13 02:35 UTC: most met their obligations, for example OKX with $118,906 of depth.
+- **Market moves:** the largest one-hour move in SOL was +0.51% (2026-12-13 01:35 UTC to 2026-12-13 02:30 UTC) and in BTC +0.29% (2026-12-13 01:30 UTC to 2026-12-13 02:30 UTC), both well under the 5.00% excuse threshold.
+- **Data freshness:** there were no stale samples.
+
+**Verdict:** this is a breach by the market maker on this venue, and no excuse in the mandate applies. The shortfall was small and short; compare it with the mandate's 2.0 hours single-outage limit.
+
+**Next step:** count this period as a breach and ask for bid-side depth on Binance to be restored to at least $50,000.
+
+--- 2026-12-13T03:01:44.777Z [alert]
+🔴 KMNO (illustrative mandate): binance:KMNO/USDT 02:25–03:00 UTC · MM breach (high confidence)
+
+Bid-side depth on binance:KMNO/USDT was below the mandate minimum from 2026-12-13 02:25 UTC to 2026-12-13 03:00 UTC while Binance and the market were calm.
+
+**What happened:** From 2026-12-13 02:25 UTC to 2026-12-13 03:00 UTC (35 minutes), binance:KMNO/USDT was below the mandate's depth threshold in 7 of 7 samples. The spread stayed within limits (median 0.11% against a maximum of 0.50%). The thinner side of the book, the bid side within ±2%, had a median of $47,646 against the $50,000 minimum, with a low of $46,325 at 2026-12-13 02:40 UTC.
+
+**What we checked:**
+- **Binance:** 8 other tokens trade there and none were degraded. The code check did not hold.
+- **Other KMNO venues:** at 2026-12-13 02:40 UTC, 2 of 8 venues were failing. OKX, Bybit and Gate were all deep.
+- **Market:** SOL's largest one-hour move was +0.51% (2026-12-13 01:35 UTC to 2026-12-13 02:30 UTC) and BTC's was +0.29% (2026-12-13 01:30 UTC to 2026-12-13 02:30 UTC). Both are well under the 5.00% excuse threshold.
+- **Data:** none of the samples were stale.
+
+**Why it is not excused:** the shortfall was limited to this venue and token. The exchange was working normally and no excuse in the mandate applies.
+
+**Recommended next step:** count this as a breach and ask the market maker to restore bid depth on this venue.
+
+--- 2026-12-13T03:41:45.194Z [alert]
+🔴 KMNO (illustrative mandate): mxc:KMNO/USDT 00:00–03:45 UTC · MM breach (high confidence)
+
+KMNO on MEXC stayed below its ±2% depth obligation for all 45 samples from 2026-12-13 00:00 UTC to 2026-12-13 03:45 UTC, while the exchange and other KMNO venues worked normally.
+
+**What happened:** From 2026-12-13 00:00 UTC to 2026-12-13 03:45 UTC (3.8 hours), the mxc:KMNO/USDT book was below the mandate's thresholds in **45 of 45** samples. The minimum is $10,000 on each side. The median thinner side held only **$548**. The median spread was 0.86%, inside the 1.00% cap, but the spread peaked at 1.62%. This shortfall began at or before 2026-12-11 00:00 UTC, so it continues last period's breach.
+
+**What we checked:**
+- **Other tokens on MEXC:** only 10 tokens were sampled. None of the other tokens were degraded against their own baseline, and the code check does not hold.
+- **KMNO's other venues:** at 2026-12-13 01:50 UTC, only 1 of 8 venues was failing. For example, Binance held $79,707 on its thinner side.
+- **Market moves:** SOL's largest 1h move was -0.90% (2026-12-12 23:00 UTC to 2026-12-13 00:00 UTC) and BTC's was -0.96% (2026-12-12 23:00 UTC to 2026-12-13 00:00 UTC), both under the 5.00% excuse threshold.
+- **News:** we found no listing or maintenance notice.
+
+**Why it is not excused:** The shortfall affected only this venue and token, and no mandate excuse applies. This matches last period's **mm_breach** verdict.
+
+**Next step:** Count the incident as a breach and ask for depth on MEXC to be restored.
+
