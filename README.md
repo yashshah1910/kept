@@ -6,13 +6,15 @@
 
 Built for the CoinGecko × Superteam *Long Tail* hackathon, AI Agents track. Everything in this repository was written from 10 December 2026.
 
-**Where it stands (11 Dec 2026, 13:00 UTC).** Collecting since 10 Dec 19:19 UTC, every 5 minutes, about 240 runs.
+**Where it stands.** Kept ran unattended on a laptop from 10 Dec 19:19 UTC to 13 Dec 09:51 UTC: 564 collection runs, Claude investigations as incidents opened and grew, and evidence-chain heads signed on devnet every 15 to 20 minutes from 11 Dec 05:40. All of it is replayable from `demo-data/`. All three closed days were **held**, each for reasons the agent stated and a person has to clear, and for each one Claude drafted a decision brief on its own:
 
-| Period | Outcome |
-|---|---|
-| 10 Dec (from 19:19) | **Held** by three guardrails: an unresolved Poloniex incident, thin evidence (collection began at 19:19) and loaned-inventory coverage. Claude drafted the [decision brief](#decision-brief) on its own. `npm run verify -- --period 2026-12-10 --data demo-data` passes and prints NOT PAYABLE (exit 3). |
-| 11 Dec | Closes at midnight. Expected held: Poloniex is `needs_human` under that day's terms. |
-| 12 Dec | First day under the new terms (Poloniex dropped) and anchored on devnet from its first run. If no guardrail trips, the agent proposes the payment in Squads by itself after midnight, and `verify --chain` checks it against devnet. |
+| Period | Agent's decision | Claude's brief |
+|---|---|---|
+| 10 Dec (from 19:19) | Held: an unresolved Poloniex incident, thin evidence (collection began at 19:19) and loaned-inventory coverage. 289.93 of 1,000 USDC would be payable. | [Below](#decision-brief). |
+| 11 Dec | Held: Poloniex `needs_human`, thin evidence (70.8% coverage) and inventory coverage. 280.26 USDC would be payable. | Override unresolved and thin evidence; keep holding on inventory. |
+| 12 Dec | Held: evidence coverage 75.0% (the laptop slept with its lid closed on battery from 11 Dec 19:15 UTC, with brief wakes, until 12 Dec 06:53; Kept counts its own gaps against nobody, and will not pay on them without a person) and inventory coverage. MEXC was a breach all day (`mm_breach`, median thinner-side depth $528 against $10,000). 500.00 USDC would be payable, the contract default, below the measured 78.6%. | Override thin evidence; keep holding on inventory until the missing balance reads are explained. |
+
+Each held day verifies and prints NOT PAYABLE (exit 3): `npm run verify -- --period 2026-12-12 --data demo-data`. The autonomous Squads proposal path is built and was tested on devnet (multisig transaction #1, a 0-USDC self-test), but no day met every guardrail, so the agent proposed no payment. That is the guardrails working as designed, on a laptop that was not always awake.
 
 ---
 
@@ -153,7 +155,7 @@ Two processes run on their own from here:
 - **collector** samples CoinGecko every 5 minutes (`data/collector.log`).
 - **agent** (`npm run agent`) wakes 90 seconds after each sample. It sends Claude every incident that is new or has run on (within `KEPT_MAX_INVESTIGATIONS_PER_HOUR`, default 4), posts each verdict notice and each loaned-inventory alert, and when a settlement period closes, plans it and proposes the payment in Squads (only with `DRY_RUN=0`, and only if nothing blocks it). Otherwise it posts why not. It also restarts the collector if its heartbeat goes stale. It never passes a human's `--accept-*` flag.
 
-The agent proposes on its own only when `.env` has `DRY_RUN=0` (devnet only; restart with `scripts/collector.sh restart`). The first day Kept collected (10 Dec) is partial, so it settles as thin evidence and waits for a human. 11 Dec is held too: Poloniex's `needs_human` verdicts leave its incidents unresolved under the terms of that day. 12 Dec, the first day under the terms without Poloniex, is the first one the agent can settle by itself.
+The agent proposes on its own only when `.env` has `DRY_RUN=0` (devnet only; restart with `scripts/collector.sh restart`). The first day Kept collected (10 Dec) is partial, so it settles as thin evidence and waits for a human. 11 Dec is held too: Poloniex's `needs_human` verdicts leave its incidents unresolved under the terms of that day. 12 Dec, the first day under the terms without Poloniex, was the first one the agent could have settled by itself; it was held for thin evidence after the laptop slept (see *Where it stands*).
 
 Notices always go to `data/notices.log`. Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`, or `KEPT_WEBHOOK_URL` (a Discord or Slack incoming webhook), in `.env` to receive them in chat. Tokens are listed in `config/tokens.yaml`.
 
@@ -228,7 +230,7 @@ npm run tamper -- data/reports/kmno-illustrative/<report>.json           # twent
 - requires every stored tickers and price response in the period to be cited, so none can be dropped to hide a bad run;
 - requires the excused slots to be exactly those of the applied verdicts. Each verdict needs an unchanged, hash-named investigation file, and the exchange-wide corroboration is run again from the other tokens' cited responses, with the same code the agent used;
 - then re-scores the period and compares uptime and the payable amount;
-- applies the guardrails to what it re-derived. A settlement period that trips one with no human override in the hashed report is **HELD**: it verifies, but `verify` prints `NOT PAYABLE` and exits 3, and `--chain` then requires that no vault transaction pays it. That's how the agent's "blocked, needs a human" days look. The partial 10 Dec period is held this way, for an unresolved incident, thin evidence and inventory coverage. 10 and 11 Dec also predate devnet anchoring (the agent's first head covers run 144, collected at 05:40 UTC on 11 Dec), so `--chain` fails them on anchor latency, as it should: nothing on chain fixes their early runs. 12 Dec is the first period anchored from its first run.
+- applies the guardrails to what it re-derived. A settlement period that trips one with no human override in the hashed report is **HELD**: it verifies, but `verify` prints `NOT PAYABLE` and exits 3, and `--chain` then requires that no vault transaction pays it. That's how the agent's "blocked, needs a human" days look. The partial 10 Dec period is held this way, for an unresolved incident, thin evidence and inventory coverage. 10 and 11 Dec also predate devnet anchoring (the agent's first head covers run 144, collected at 05:40 UTC on 11 Dec), so `--chain` fails them on anchor latency, as it should: nothing on chain fixes their early runs. 12 Dec is the first period anchored from its first run, but the laptop's sleep left 4 of its 217 runs anchored more than 60 minutes after collection, so `--chain` fails it on anchor latency too.
 
 With `--chain` it also reads the evidence-chain heads the agent published on devnet. Each must agree with the chain, the chain must reach a head published after the period ended, and every run behind the report must have been anchored within an hour of collection. Then it checks that no other vault transaction pays a window overlapping the period, and decodes the Squads vault transaction. The memo must carry the report's hash, and there must be exactly one transfer: the payable amount of the test-USDC mint, from the vault to the market maker's account.
 
