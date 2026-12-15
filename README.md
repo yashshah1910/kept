@@ -1,30 +1,59 @@
+<div align="center">
+
 # Kept
 
-**Kept holds a token's market maker to the contract.** Every 5 minutes it measures spread and ±2% order-book depth on every venue where the token trades, centralised exchanges and Solana DEX pools alike, using CoinGecko data. When a venue falls below the mandate, Claude investigates and writes a notice in which every figure is a stored fact: a value read from a CoinGecko response (which you can open), computed from such responses (which it cites), or a mandate term. At the end of the period, Kept proposes the retainer payment in a Squads multisig, **scaled to the uptime the market maker delivered**. The agent can propose the payment; humans approve it.
+**An AI agent that holds a token's market maker to its contract, and pays them only for the liquidity they deliver.**
 
-> **Illustrative terms.** The mandates in this repo are example market-making terms applied to real CoinGecko venue data. Kept does not say who, if anyone, makes markets in these tokens. Findings describe venues that were below the mandate's thresholds, not anyone's intent. Settlement runs on Solana **devnet** with a test USDC mint that has no value.
+CoinGecko data · Claude (`claude-opus-5-5`) · Squads multisig on Solana devnet
 
-**▶ Demo video (2:24): https://youtu.be/xZeUBgc2Ndg**
+[![Kept demo video](docs/img/video.png)](https://youtu.be/xZeUBgc2Ndg)
+
+**[▶ Watch the demo (2:24)](https://youtu.be/xZeUBgc2Ndg)** · [Try it in one minute](#try-it-in-one-minute-no-keys) · [How it works](#what-the-agent-does) · [Where it stands](#where-it-stands)
+
+</div>
+
+---
+
+Every 5 minutes Kept measures spread and ±2% order-book depth on every venue where a token trades, centralised exchanges and Solana DEX pools alike, using CoinGecko data. When a venue falls below the mandate, **Claude investigates** and writes a notice in which every figure is a stored fact: a value read from a CoinGecko response (which you can open), computed from such responses (which it cites), or a mandate term. At the end of each period Kept proposes the retainer payment in a **Squads multisig**, scaled to the uptime the market maker delivered. **The agent can propose a payment; only humans can approve it.**
+
+> [!NOTE]
+> **Illustrative terms.** The mandates here are example market-making terms applied to real CoinGecko venue data. Kept does not say who, if anyone, makes markets in these tokens. Findings describe venues that were below the mandate's thresholds, not anyone's intent. Settlement runs on Solana **devnet** with a test USDC mint that has no value.
 
 Built for the CoinGecko × Superteam *Long Tail* hackathon, AI Agents track. Everything in this repository was written from 10 December 2026.
 
-**Where it stands.** Kept ran unattended on a laptop from 10 Dec 19:19 UTC to 13 Dec 09:51 UTC: 564 collection runs, Claude investigations as incidents opened and grew, and evidence-chain heads signed on devnet every 15 to 20 minutes from 11 Dec 05:40. All of it is replayable from `demo-data/`. All three closed days were **held**, each for reasons the agent stated and a person has to clear, and for each one Claude drafted a decision brief on its own. A person then settled 12 Dec on devnet:
+## Contents
 
-| Period | Agent's decision | Claude's brief |
-|---|---|---|
-| 10 Dec (from 19:19) | Held: an unresolved Poloniex incident, thin evidence (collection began at 19:19) and loaned-inventory coverage. 289.93 of 1,000 USDC would be payable. | [Below](#decision-brief). |
-| 11 Dec | Held: Poloniex `needs_human`, thin evidence (70.8% coverage) and inventory coverage. 280.26 USDC would be payable. | Override unresolved and thin evidence; keep holding on inventory. |
-| 12 Dec | Held: evidence coverage 75.0% (the laptop slept with its lid closed on battery from 11 Dec 19:15 UTC, with brief wakes, until 12 Dec 06:53; Kept counts its own gaps against nobody, and will not pay on them without a person) and inventory coverage. MEXC was a breach all day (`mm_breach`, median thinner-side depth $528 against $10,000). 500.00 USDC would be payable, the contract default, below the measured 78.6%. | Override thin evidence; keep holding on inventory until the missing balance reads are explained. **Settled by a person on 15 Dec**, passing both flags (inventory was 60.7M of 60M KMNO at the end, never under the floor, no alerts): multisig transaction #2, 500 test USDC, the agent's own vote refused on chain, approved by A and B, executed. |
+- [Try it in one minute (no keys)](#try-it-in-one-minute-no-keys)
+- [The problem](#the-problem)
+- [What the agent does](#what-the-agent-does) · [Guardrails](#guardrails)
+- [Where it stands](#where-it-stands)
+- [What it looks like](#what-it-looks-like)
+- [How the CoinGecko API is used](#how-the-coingecko-api-is-used)
+- [How Solana is used](#how-solana-is-used)
+- [Run it yourself](#run-it-yourself)
+- [Demo video](#demo-video)
+- [Data notes and limits](#data-notes-and-limits)
+- [Layout](#layout)
 
-`npm run verify -- --period 2026-12-10 --data demo-data` verifies a held day and prints NOT PAYABLE (exit 3). `npm run verify -- --period 2026-12-12 --data demo-data` picks the report payment #2 carries and passes. With `--chain`, every payment check passes (the memo carries the report's sha256; one transfer of exactly 500 USDC from the vault to the payee; no overlapping payment), and one check fails as it should: 4 of the day's 217 runs were anchored more than 60 minutes after collection, while the laptop slept. No day met every guardrail, so the agent never proposed a payment by itself: that path is built and was tested on devnet (multisig transaction #1, a 0-USDC self-test, rejected).
+## Try it in one minute (no keys)
 
----
+```bash
+npm install
+npm run demo        # dashboard at http://localhost:4747 on recorded data in demo-data/ (marked REPLAY)
+npm run verify -- --period 2026-12-10 --data demo-data               # a held day: verifies, then NOT PAYABLE (exit 3)
+npm run verify -- --period 2026-12-12 --data demo-data               # the day a person settled on devnet: all checks pass
+npm run verify -- --period 2026-12-10 --data demo-data --chain       # also against devnet (exit 4 if devnet can't be read)
+npm run verify -- demo-data/reports/kmno-illustrative/<report>.json   # re-checks a report against the recorded raw data
+npm run tamper -- demo-data/reports/kmno-illustrative/<report>.json   # and shows forged copies failing
+```
+
+`demo-data/` is a replay of real collected CoinGecko data, made with `npm run export-demo`. It includes Claude's investigations and the settlement reports. Traders' wallet addresses are left out: the raw wallet-transfers responses are withheld (the evidence chain still binds their hashes), so `verify` on demo-data checks the balance floor but can't re-derive transfer alerts.
 
 ## The problem
 
 Solana token teams pay market makers a monthly retainer and often lend them tokens. The contract sets KPIs: maximum spread, minimum depth within ±2% of mid on each side, and uptime. In practice the only evidence a team gets is the market maker's own report. Commercial trackers are daily, closed, CEX-only and not tied to payment.
 
-The first sample Kept stored shows why this matters. On 10 Dec 2026 at 19:21 UTC, KMNO/USDT on MEXC had **$54k of 24h volume, a 0.65% spread and $670 of bids within 2% of mid**: selling $670 of KMNO would have moved the price 2%. On Binance in the same minute, the same pair had a 0.11% spread and $165k+ on each side. MEXC stayed that thin all night, and Claude called it a market-maker breach (below).
+The first sample Kept stored shows why this matters. On 10 Dec 2026 at 19:21 UTC, KMNO/USDT on MEXC had **$54k of 24h volume, a 0.65% spread and $670 of bids within 2% of mid**: selling $670 of KMNO would have moved the price 2%. On Binance in the same minute, the same pair had a 0.11% spread and $165k+ on each side. MEXC stayed that thin all night, and Claude called it a market-maker breach.
 
 ## What the agent does
 
@@ -75,9 +104,21 @@ The first sample Kept stored shows why this matters. On 10 Dec 2026 at 19:21 UTC
 - Thin evidence (below 90% coverage) pays the lower of the default and the measured amount, and blocks settlement until a human passes `--accept-thin-evidence`. Kept never infers missing data.
 - When a guardrail blocks a closed period, the agent's notice says why and gives the command a human runs after reviewing it: `DRY_RUN=0 npm run settle -- <mandate> --period YYYY-MM-DD <flags>`. `verify` applies the same guardrails to the report, so a report that trips one without the override recorded in it is not payable.
 
+## Where it stands
+
+Kept ran unattended on a laptop from **10 Dec 19:19 UTC to 13 Dec 09:51 UTC**: 564 collection runs, Claude investigations as incidents opened and grew, and evidence-chain heads signed on devnet every 15 to 20 minutes from 11 Dec 05:40. All of it is replayable from `demo-data/`. All three closed days were **held**, each for reasons the agent stated and a person has to clear, and for each one Claude drafted a decision brief on its own. A person then settled 12 Dec on devnet.
+
+| Period | Agent's decision | Claude's brief |
+|---|---|---|
+| 10 Dec (from 19:19) | Held: an unresolved Poloniex incident, thin evidence (collection began at 19:19) and loaned-inventory coverage. 289.93 of 1,000 USDC would be payable. | [Decision brief](docs/live-runs.md#decision-brief). |
+| 11 Dec | Held: Poloniex `needs_human`, thin evidence (70.8% coverage) and inventory coverage. 280.26 USDC would be payable. | Override unresolved and thin evidence; keep holding on inventory. |
+| 12 Dec | Held: evidence coverage 75.0% (the laptop slept with its lid closed on battery from 11 Dec 19:15 UTC, with brief wakes, until 12 Dec 06:53; Kept counts its own gaps against nobody, and will not pay on them without a person) and inventory coverage. MEXC was a breach all day (`mm_breach`, median thinner-side depth $528 against $10,000). 500.00 USDC would be payable, the contract default, below the measured 78.6%. | Override thin evidence; keep holding on inventory until the missing balance reads are explained. **Settled by a person on 15 Dec**, passing both flags (inventory was 60.7M of 60M KMNO at the end, never under the floor, no alerts): multisig transaction #2, 500 test USDC, the agent's own vote refused on chain, approved by A and B, executed. |
+
+`npm run verify -- --period 2026-12-10 --data demo-data` verifies a held day and prints NOT PAYABLE (exit 3). `npm run verify -- --period 2026-12-12 --data demo-data` picks the report payment #2 carries and passes. With `--chain`, every payment check passes (the memo carries the report's sha256; one transfer of exactly 500 USDC from the vault to the payee; no overlapping payment), and one check fails as it should: 4 of the day's 217 runs were anchored more than 60 minutes after collection, while the laptop slept. No day met every guardrail, so the agent never proposed a payment by itself: that path is built and was tested on devnet (multisig transaction #1, a 0-USDC self-test, rejected).
+
 ## What it looks like
 
-These are screenshots of the dashboard on live data, taken on 11 Dec 2026 at 06:45 UTC.
+Screenshots of the dashboard on live data, 11 Dec 2026 06:45 UTC. `npm run demo` shows the same screens on the recorded data.
 
 **The overview and the agent's own notices.** The closed 10 Dec period is blocked for a human, and the agent says why.
 
@@ -118,22 +159,9 @@ CoinGecko keeps no history of order-book depth, so Kept builds its own: every fi
 - **Evidence anchors**: every 15 to 20 minutes, and at the first run after each UTC midnight, the agent key signs an SPL Memo `kept:anchor v1 run=<n> head=<sha256>`, the head of a hash chain over every raw CoinGecko response collected so far. `verify --chain` reads these back, so stored responses can't be edited or invented after the fact.
 - **Solana DEX venues** (Orca, Meteora, Raydium) are measured alongside CEX venues through CoinGecko tickers and onchain pool data.
 
-## Quick look, no keys needed
+## Run it yourself
 
-```bash
-npm install
-npm run demo        # dashboard at http://localhost:4747 on recorded data in demo-data/ (marked REPLAY)
-npm run verify -- --period 2026-12-10 --data demo-data               # a held day: verifies, then NOT PAYABLE (exit 3)
-npm run verify -- --period 2026-12-10 --data demo-data --chain       # also against devnet (exit 4 if devnet can't be read)
-npm run verify -- demo-data/reports/kmno-illustrative/<report>.json   # re-checks a report against the recorded raw data
-npm run tamper -- demo-data/reports/kmno-illustrative/<report>.json   # and shows forged copies failing
-```
-
-`demo-data/` is a replay of real collected CoinGecko data, made with `npm run export-demo`. It includes Claude's investigations and the settlement reports. Traders' wallet addresses are left out: the raw wallet-transfers responses are withheld (the evidence chain still binds their hashes), so `verify` on demo-data checks the balance floor but can't re-derive transfer alerts.
-
-## Setup
-
-Requires Node ≥ 22.13 (Kept uses the built-in `node:sqlite`).
+Requires **Node ≥ 22.13** (Kept uses the built-in `node:sqlite`).
 
 ```bash
 npm install
@@ -180,24 +208,7 @@ npm run brief -- kmno-illustrative --period 2026-12-10         # a held period: 
 
 Incidents are cut at period boundaries, as the agent and settlement see them, so each verdict settles its own period. Results are saved under `data/investigations/`, with the trace, facts and rendered notice.
 
-**Live runs, 11 Dec 2026.** These are Claude (`claude-opus-5-5`) verdicts on real collected data, measured against the illustrative mandate's thresholds. The thresholds are illustrative terms, not a real market maker's contract.
-
-| Incident | Verdict | Why |
-|---|---|---|
-| MEXC KMNO/USDT, 10 Dec 19:20–24:00 | `mm_breach` (medium) | Depth far under the $10,000 minimum while MEXC's other markets and the other KMNO venues were healthy. |
-| MEXC KMNO/USDT, 11 Dec 00:00–10:45 | `mm_breach` (high) | All 129 of 129 five-minute slots breached, with median thinner-side depth of $1,069 against a $10,000 minimum. Claude noted the shortfall continued from the previous period and kept the same verdict. None of the 9 other MEXC tokens Kept samples was degraded. The largest one-hour SOL and BTC moves were under 2%, against a 5% excuse. |
-| Poloniex KMNO/USDT, both periods | `needs_human` (medium) | The book was empty, but the other Poloniex tokens Kept samples were empty too. With no earlier baseline, the code check can't tell an exchange fault from a market-maker one, so Claude handed it to a person. The person's decision: Poloniex left the illustrative mandate from 12 Dec, because no contract should require quotes on an exchange whose books are empty for every token. |
-
-Each investigation took 13 to 32 seconds, with 2 to 4 model requests calling 4 to 6 data tools before it submitted a finding. An earlier run had called Poloniex on 11 Dec a breach. A reviewer caught the inconsistency and the window-scoping errors behind it. The prompt now carries the previous period's verdict and sends ambiguous exchange-wide cases to a human, and the tools report figures for the incident window only.
-
-<a id="decision-brief"></a>**Decision brief, 10 Dec 2026 (live).** The 10 Dec period closed held by three guardrails. The agent drafted a brief on its own and sent it as a notice; `npm run brief -- kmno-illustrative --period 2026-12-10` drafts one on demand (about 15 to 30 seconds, two or three requests). Every figure in it is a fact:
-
-- `--accept-unresolved`: drafts differ here, and both give reasons. One said **keep holding**: PYTH on Poloniex was just as wide (99.2% median spread) while Binance stayed healthy, which suggests the exchange, so ask Poloniex first. A later one said **override**: the Poloniex window is already counted as a breach in the amount, so clearing it can't overpay. This is a judgment call, and it is the person's.
-- `--accept-thin-evidence`: **override**. Coverage was 19.4% against a 90.0% minimum, but the flag pays the lower of the default and the measured amount, so the market maker gains nothing from missing data.
-- `--accept-inventory`: **keep holding**. Balances were read in only 52 of 288 slots, too few to confirm the loan was kept.
-- A draft note to the market maker on the MEXC shortfall: median thinner-side depth of $727 against the $10,000 minimum, while MEXC was otherwise serving fresh data.
-
-Before proposing any change of terms, the brief can look up a venue's verdicts across every period (`venue_record`). The later draft looked up Poloniex, saw `needs_human` on both days, and proposed no change of terms. Dropping Poloniex from 12 Dec was the person's decision.
+What Claude decided on the live data, and the decision brief it drafted for the first held day, are in [docs/live-runs.md](docs/live-runs.md).
 
 ### 4. Settle on devnet
 
@@ -212,7 +223,7 @@ npm run squads -- approve <index> b
 npm run squads -- execute <index>                    # payee receives the test USDC
 ```
 
-### Verify a report
+### 5. Verify a payment
 
 ```bash
 npm run verify -- --period 2026-12-10                                  # the report that counts for a day: the one proposed, else the latest
@@ -221,44 +232,32 @@ npm run verify -- data/reports/kmno-illustrative/<report>.json --chain   # also 
 npm run tamper -- data/reports/kmno-illustrative/<report>.json           # twenty forgeries that recompute score and hash; verify must catch each (held reports too)
 ```
 
-`verify` doesn't take the report's word for anything. It:
+`verify` takes nothing in a report on trust. It re-hashes the report and every raw CoinGecko response it cites, re-reads each sample from those responses, re-runs the corroboration behind every *excused* verdict, re-scores the period and compares the payable amount, and applies the guardrails to what it re-derived: a day that trips one with no human override is **HELD** (`NOT PAYABLE`, exit 3). With `--chain` it also checks the evidence-chain heads the agent signed on devnet and decodes the Squads vault transaction: the memo must carry the report's hash, and the one transfer must be exactly the payable amount, from the vault to the market maker. `tamper` forges a report twenty ways, each a route to higher pay, and shows `verify` rejecting every copy.
 
-- treats only a report covering one whole settlement period (a UTC day by default) as payable. Any other window, such as `npm run settle -- --from …` makes, is marked PREVIEW, and `--chain` rejects it;
-- re-hashes the report and every raw CoinGecko response it cites;
-- finds every cited response, with the same hash, in the run the collector chained it into (`data/anchors.jsonl`, below);
-- checks the mandate against the terms in force for that period. Terms change only from a date on: the old version moves to `config/mandates/history/<id>.until-YYYY-MM-DD.yaml`, so a later change never rewrites an earlier period;
-- finds each sample's ticker in the cited response, checking exchange, pair, fetch time, `last_fetch_at`, spread, ±2% depth both sides and volume, and re-matches pinned DEX pools against the same run's GeckoTerminal pools response;
-- checks every "Kept was sampling" slot and SOL/BTC price (value and time) against its cited response;
-- requires every stored tickers and price response in the period to be cited, so none can be dropped to hide a bad run;
-- requires the excused slots to be exactly those of the applied verdicts. Each verdict needs an unchanged, hash-named investigation file, and the exchange-wide corroboration is run again from the other tokens' cited responses, with the same code the agent used;
-- then re-scores the period and compares uptime and the payable amount;
-- applies the guardrails to what it re-derived. A settlement period that trips one with no human override in the hashed report is **HELD**: it verifies, but `verify` prints `NOT PAYABLE` and exits 3, and `--chain` then requires that no vault transaction pays it. That's how the agent's "blocked, needs a human" days look. The partial 10 Dec period is held this way, for an unresolved incident, thin evidence and inventory coverage. 10 and 11 Dec also predate devnet anchoring (the agent's first head covers run 144, collected at 05:40 UTC on 11 Dec), so `--chain` fails them on anchor latency, as it should: nothing on chain fixes their early runs. 12 Dec is the first period anchored from its first run, but the laptop's sleep left 4 of its 217 runs anchored more than 60 minutes after collection, so `--chain` fails it on anchor latency too.
+The full list of checks, the evidence chain and the limits are in [docs/verification.md](docs/verification.md).
 
-With `--chain` it also reads the evidence-chain heads the agent published on devnet. Each must agree with the chain, the chain must reach a head published after the period ended, and every run behind the report must have been anchored within an hour of collection. Then it checks that no other vault transaction pays a window overlapping the period, and decodes the Squads vault transaction. The memo must carry the report's hash, and there must be exactly one transfer: the payable amount of the test-USDC mint, from the vault to the market maker's account.
-
-`npm run tamper` edits a copy of a report twenty ways, each a route to higher pay for the market maker: rewriting the stored responses themselves, forging an "excused" investigation (and relabelling or planting other tokens' responses to corroborate it), pointing a breaching venue's samples at a healthy venue's ticker, dropping a whole run, backdating data and so on. It recomputes the score and hash each time, says whether the forgery would have raised pay on that report, and shows that `verify` rejects every copy. It also checks that the untouched report passes. One forgery is caught only on chain, on purpose: writing the human override flags into a held report (`approve`). Offline `verify` checks a report's integrity, and a flag is just text anyone holding the file can add. What makes a period paid is a Squads vault transaction carrying the report's hash, approved and executed by two human members, and `verify --chain` checks exactly that.
-
-**The evidence chain.** After every run the collector appends a line to `data/anchors.jsonl` with the run's file list and hashes, chained to the line before (`head = sha256(prev + digest)`). Every 15 to 20 minutes, and right after each UTC midnight, the agent signs the latest head into a devnet memo (`kept:anchor v1 run=… head=…`). Whoever runs Kept can edit its files, so the chain on disk proves nothing alone. A head on devnet, with the block time Solana gave it, fixes every response of every run up to it. Responses fabricated or edited later can't be put back into those runs. Each head also hashes its run number and time, so a rebuilt chain can't be renumbered or restamped around the heads already published, and a head published now can't anchor runs from days ago. Pin the agent key in the mandate (`squads.agent`), so `verify` reads heads signed only by that key and checks that it belongs to the multisig. `tamper` shows both: edited responses are caught offline, while a rebuilt chain (`rechain`, `renumber`) is caught only against published heads. Until the devnet setup is done and the agent has published heads, `tamper` reports that forgery as open, not caught.
-
-What `verify` cannot prove is that the raw responses came from CoinGecko, because CoinGecko doesn't sign them. Published heads prove the responses existed within an hour of collection, and the payment memo fixes the report at the moment of the proposal.
-
-### 5. Dashboard
+### 6. Dashboard
 
 ```bash
 npm run dashboard               # http://localhost:4747
 ```
 
-## 3-minute demo script
+## Demo video
 
-| Time | Screen | Say |
-|---|---|---|
-| 0:00 to 0:15 | Kept's notices (Telegram if configured, else `data/notices.log`), then the dashboard header | "Token teams pay market makers every month and lend them tokens. The only proof they get is the market maker's own report. Kept is an agent that checks the work on its own, every 5 minutes, and controls the payment. These notices arrived without anyone running a command." |
-| 0:15 to 0:45 | *Venues now* grid for KMNO | "Every 5 minutes Kept pulls spread and ±2% depth for every venue from CoinGecko, CEX and Solana DEX." Click the MEXC row and the raw CoinGecko response opens with its URL and hash. Read the figures off the screen: MEXC's ±2% depth against Binance's for the same pair, in the same minute. |
-| 0:45 to 1:05 | Mandate file, then the *Uptime by venue* heatmap | "This is the mandate: spread, depth on each side, uptime, the longest allowed outage. Each column is a 5-minute sample. Red bands are breaches." |
-| 1:05 to 1:45 | Incident card, expand the agent trace | "A breach over 30 minutes goes to Claude. It checks whether the exchange was degraded for the other tokens Kept tracks there, whether KMNO held up on other venues, whether SOL or BTC moved, and the news. Then it decides: excused, breach, or needs a human. An 'excused' only moves money if code confirms it: at least three other tokens on that exchange degraded at the same time. On Poloniex every token's book was empty, so Claude couldn't tell the exchange from the market maker and handed it to a person: needs a human. The person dropped Poloniex from the mandate." Switch to *Last closed period*: "When a day is held, Claude drafts the decision brief, override or keep holding for each guardrail, with its reasons. The person decides." Hover a figure in the notice to show its source. "Claude cannot type a number. Every figure is a reference that code fills from stored data, and a notice with a stray digit is rejected." |
-| 1:45 to 2:25 | The agent's held-day notice for 12 Dec and Claude's brief, then the terminal: the override, `npm run squads -- approve 2 agent`, the two approvals and `execute` | "12 Dec closed with 75% coverage, because the laptop slept. The agent would not pay on missing data and held it; Claude's brief recommended accepting the thin evidence, which pays the lower of the contract default and the measured amount. A person did. The agent tries to approve its own proposal: the chain refuses. Two humans approve and execute: 500 of 1,000 USDC, 500 withheld for MEXC's all-day breach." Show the memo on the explorer, with the report's sha256. |
-| 2:25 to 2:45 | Terminal: `npm run verify -- <report> --chain`, then `npm run tamper -- <report>` | "Nobody has to trust Kept. verify re-derives the amount from the raw CoinGecko responses and decodes the transfer on chain. tamper forges the report twenty ways, recomputing the hash each time. Every one fails, including a rebuilt evidence chain, once checked against the heads the agent published on devnet." |
-| 2:45 to 3:00 | *League table* | "The same standard mandate across ten Solana tokens: who gets the liquidity they pay for. Everything runs from the README in a few commands, on CoinGecko data." |
+**[youtu.be/xZeUBgc2Ndg](https://youtu.be/xZeUBgc2Ndg)** (2:24, narrated). Every figure in it comes from `demo-data/` or the 12 Dec devnet settlement.
+
+| Time | Scene |
+|---|---|
+| 0:00 | The problem: $670 of bids on MEXC, $165k+ on Binance, same token, same minute |
+| 0:24 | Kept checks every venue, every 5 minutes |
+| 0:36 | Scored against the mandate: the uptime heatmap |
+| 0:47 | A breach over 30 minutes goes to Claude |
+| 1:01 | Claude never types a number |
+| 1:11 | When Claude can't tell, a person decides (Poloniex) |
+| 1:20 | Money moves only when every guardrail holds: 12 Dec held at 75% coverage |
+| 1:33 | Claude drafts a decision brief |
+| 1:42 | Paid in a Squads multisig on devnet; the agent's own vote refused |
+| 2:03 | Nobody has to trust Kept: `verify --chain` and `tamper` |
 
 ## Data notes and limits
 
@@ -282,4 +281,4 @@ test/              node:test suites
 
 ## License
 
-MIT
+MIT. Data provided by [CoinGecko](https://www.coingecko.com/en/api).
