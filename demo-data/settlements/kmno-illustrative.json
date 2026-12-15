@@ -1,0 +1,13 @@
+{
+  "kmno-illustrative:2026-12-12T00:00:00.000Z/2026-12-13T00:00:00.000Z": {
+    "periodId": "kmno-illustrative:2026-12-12T00:00:00.000Z/2026-12-13T00:00:00.000Z",
+    "amountMicro": "500000000",
+    "reportSha256": "88b8a8ce2c82785f25a3429e05b825ac272deb486f2451f019c314c9fff634d6",
+    "at": "2026-12-15T18:53:39.919Z",
+    "status": "proposed",
+    "transactionIndex": "2",
+    "proposal": "FE6cEdvmXXtzbggc1UBf5yF5XEYDwGHEeSu3KfDNnNUM",
+    "createSig": "2dEahaT4c14yn3jafM4pSzd1LULuVhwqBrCXVCpzvPZvNauWVMr9JtgZKi7bj2xutYpnUCNkN1pNLGhuHK9WHb33",
+    "proposalSig": "2dEahaT4c14yn3jafM4pSzd1LULuVhwqBrCXVCpzvPZvNauWVMr9JtgZKi7bj2xutYpnUCNkN1pNLGhuHK9WHb33"
+  }
+}
