@@ -4,6 +4,8 @@
 
 > **Illustrative terms.** The mandates in this repo are example market-making terms applied to real CoinGecko venue data. Kept does not say who, if anyone, makes markets in these tokens. Findings describe venues that were below the mandate's thresholds, not anyone's intent. Settlement runs on Solana **devnet** with a test USDC mint that has no value.
 
+**▶ Demo video (2:24): https://youtu.be/xZeUBgc2Ndg**
+
 Built for the CoinGecko × Superteam *Long Tail* hackathon, AI Agents track. Everything in this repository was written from 10 December 2026.
 
 **Where it stands.** Kept ran unattended on a laptop from 10 Dec 19:19 UTC to 13 Dec 09:51 UTC: 564 collection runs, Claude investigations as incidents opened and grew, and evidence-chain heads signed on devnet every 15 to 20 minutes from 11 Dec 05:40. All of it is replayable from `demo-data/`. All three closed days were **held**, each for reasons the agent stated and a person has to clear, and for each one Claude drafted a decision brief on its own. A person then settled 12 Dec on devnet:
